@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 549" width="1200" height="549">
+<rect x="0" y="0" width="1200" height="549" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">对称 IRB 引入专用 L3 VNI，让每台 Leaf 仅按需加载本地子网</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比 EVPN 分布式网关（Anycast Gateway）的两种跨子网路由模型</text>
+<rect x="40" y="128" width="548" height="301" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="482.4" y="148" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="525.2" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">小规模受限</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 非对称 IRB (Asymmetric)</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">源端路由后直接二层桥接送达</text>
+<line x1="60" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="247" font-size="14" fill="#646A73">转发流水线</text>
+<text x="568" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Bridge → Route → Bridge</text>
+<line x1="60" y1="261" x2="568" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="285" font-size="14" fill="#646A73">跨柜封装 VNI</text>
+<text x="568" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">目的子网的二层 L2 VNI</text>
+<line x1="60" y1="299" x2="568" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="323" font-size="14" fill="#646A73">Leaf 子网配置</text>
+<rect x="361.6" y="308" width="206.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="323" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">须全量预配租户所有 VNI</text>
+<line x1="60" y1="337" x2="568" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="361" font-size="14" fill="#646A73">ARP/MAC 表项</text>
+<rect x="363.2" y="346" width="204.8" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="361" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">膨胀至全网所有子网主机</text>
+<line x1="60" y1="375" x2="568" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="399" font-size="14" fill="#646A73">Type-5 外部路由</text>
+<text x="568" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无法原生承载纯三层前缀</text>
+<rect x="612" y="128" width="548" height="301" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
+<rect x="1029" y="148" width="111" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="1084.5" y="164.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">大规模生产标准</text>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">✓ 对称 IRB (Symmetric)</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">双端三层查表 + 租户专属 L3 VNI</text>
+<line x1="632" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="247" font-size="14" fill="#646A73">转发流水线</text>
+<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Bridge → Route → Route → Bridge</text>
+<line x1="632" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="285" font-size="14" fill="#646A73">跨柜封装 VNI</text>
+<text x="1140" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">租户 VRF 绑定的独立 L3 VNI</text>
+<line x1="632" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="323" font-size="14" fill="#646A73">Leaf 子网配置</text>
+<text x="1140" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅按需加载本柜有主机的 VNI</text>
+<line x1="632" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="361" font-size="14" fill="#646A73">ARP/MAC 表项</text>
+<text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">严格收敛于本柜直连主机规模</text>
+<line x1="632" y1="375" x2="1140" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="399" font-size="14" fill="#646A73">Type-5 外部路由</text>
+<text x="1140" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">天然打通 VPC 前缀与外部边界</text>
+<rect x="40" y="447" width="1120" height="38" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="footline"/>
+<rect x="40" y="447" width="4" height="38" rx="2" fill="#FF8800"/>
+<text x="60" y="468.9" font-size="14" fill="#1F2329">对称 IRB 把交换机硬件表项开销与全网总规模解耦，是千柜 EVPN Fabric 的默认架构</text>
+<text x="40" y="525" font-size="12" fill="#646A73" data-role="source">来源：RFC 9135（Integrated Routing and Bridging in EVPN）</text>
+</svg>

@@ -1,0 +1,61 @@
+{
+  "type": "flow",
+  "title": "整机房逃逸禁先切 DNS，须按核容、切主、代转推进",
+  "subtitle": "严格遵循自底向上的五步逃逸序列，杜绝连接池打爆与新旧双主并发脏写",
+  "source": "来源：跨地域流量逃逸（Region Drain）标准操作规程",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "核验目标余量",
+      "lines": [
+        "确认目标区水位 ≤ 66.7%",
+        "预热连接池与配额上限"
+      ],
+      "metric": "≤ 66.7%",
+      "tone": "base"
+    },
+    {
+      "title": "隔离故障旧主",
+      "lines": [
+        "旧库置 super_read_only",
+        "递增 Fencing Epoch 锁"
+      ],
+      "metric": "0 脏写",
+      "tone": "risk"
+    },
+    {
+      "title": "切换数据所有权",
+      "lines": [
+        "下发新单元归属路由表",
+        "目标库晋升或有损降级"
+      ],
+      "metric": "< 5 s",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "网关秒级代转",
+      "lines": [
+        "源区存活网关代理转发",
+        "屏蔽客户端 DNS 滞后"
+      ],
+      "metric": "1–2 RTT",
+      "tone": "good"
+    },
+    {
+      "title": "收敛外网 GSLB",
+      "lines": [
+        "摘除故障区 VIP 权重",
+        "等待递归缓存自然排空"
+      ],
+      "metric": "150 s",
+      "tone": "base"
+    }
+  ],
+  "labels": [
+    "余量达标",
+    "旧主封禁",
+    "新主就绪",
+    "外网摘流"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "Service 故障按端点、数据面、源地址与生命周期四路排查",
+  "subtitle": "遇到 ClusterIP 不通、客户端真实 IP 丢失、滚动发布偶发 502 或扩容不均摊时，按四条分支逐层定界",
+  "root": {
+    "label": "K8s Service 访问异常",
+    "sub": "先查切片状态再查节点内核表",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 控制面切片",
+        "sub": "get endpointslices",
+        "tone": "main",
+        "children": [
+          {
+            "label": "ready=false 或空",
+            "sub": "核对 selector 与探针"
+          },
+          {
+            "label": "延迟指标超 1 s",
+            "sub": "查 kube-proxy 同步耗时"
+          }
+        ]
+      },
+      {
+        "label": "2. 节点数据面",
+        "sub": "nft / ipvs / cilium",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "IPVS 1 秒建连超时",
+            "sub": "核查 conn_reuse_mode"
+          },
+          {
+            "label": "Hairpin 自访挂死",
+            "sub": "开网桥 hairpin 或混杂"
+          }
+        ]
+      },
+      {
+        "label": "3. 源 IP 与长连接",
+        "sub": "NodePort / gRPC",
+        "tone": "good",
+        "children": [
+          {
+            "label": "源 IP 变节点地址",
+            "sub": "切 Local 或开 eBPF DSR"
+          },
+          {
+            "label": "HTTP/2 负载倾斜",
+            "sub": "配 dns:/// 或最大连接寿命"
+          }
+        ]
+      },
+      {
+        "label": "4. 缩容与陈旧状态",
+        "sub": "SIGTERM / conntrack",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "滚动发布报 502",
+            "sub": "加 preStop sleep 5–10 s"
+          },
+          {
+            "label": "UDP 重启仍黑洞",
+            "sub": "conntrack -D 清陈旧流"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章 Kubernetes Service 排障 Runbook"
+}

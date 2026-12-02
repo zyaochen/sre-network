@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认 5 s 超时让主 DNS 静默丢包直接拖慢整条请求</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">resolv.conf 默认 timeout:5 attempts:2 与调优配置在主节点静默丢包时的耗时对比</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">默认 5 s 超时等待</text>
+<rect x="203.5" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="225.5" y="141" font-size="13" fill="#646A73">调优 1 s 快速超时</text>
+<rect x="366.9" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="388.9" y="141" font-size="13" fill="#646A73">备节点正常应答窗口</text>
+<line x1="636.8" y1="186" x2="636.8" y2="322" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="636.8" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">默认首探超时 5 s</text>
+<text x="158.3" y="214" font-size="14" fill="#1F2329" text-anchor="end">单节点全丢包</text>
+<rect x="173.3" y="192" width="462.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="404.5" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">第 1 次等 5 s</text>
+<rect x="637.8" y="192" width="462.5" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="869" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">第 2 次等 5 s 报错</text>
+<text x="158.3" y="258" font-size="14" fill="#1F2329" text-anchor="end">默认主挂切备</text>
+<rect x="173.3" y="236" width="462.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="404.5" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">主节点超时 5 s</text>
+<rect x="637.8" y="236" width="90.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="683.2" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">备节点响应</text>
+<text x="158.3" y="302" font-size="14" fill="#1F2329" text-anchor="end">调优 timeout:1</text>
+<rect x="173.3" y="280" width="90.9" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="218.7" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">主超时 1 s</text>
+<rect x="266.2" y="280" width="90.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="311.6" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">切备恢复</text>
+<polyline points="172.3,332 1119.3,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,326 1129.3,332 1119.3,338" fill="#8F959E"/>
+<line x1="172.3" y1="328" x2="172.3" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="172.3" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="265.2" y1="328" x2="265.2" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="265.2" y="352" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<line x1="358.1" y1="328" x2="358.1" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="358.1" y="352" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<line x1="636.8" y1="328" x2="636.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="636.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="1101.3" y1="328" x2="1101.3" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="352" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="1137.3" y="336.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Linux man 5 resolv.conf 与本文示意算例</text>
+</svg>

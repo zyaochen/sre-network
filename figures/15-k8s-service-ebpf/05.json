@@ -1,0 +1,63 @@
+{
+  "type": "sequence",
+  "title": "Cilium 在 connect 阶段改地址，线缆全程零 NAT",
+  "subtitle": "挂载于根 cgroup v2 的 connect4 钩子直接覆写 sockaddr_in，彻底省去 ClusterIP 连接跟踪",
+  "actors": [
+    {
+      "name": "客户端进程",
+      "sub": "connect(10.96.0.10:80)",
+      "tone": "base"
+    },
+    {
+      "name": "cgroup/connect4",
+      "sub": "Socket 层 eBPF 钩子",
+      "tone": "main"
+    },
+    {
+      "name": "BPF Service Map",
+      "sub": "O(1) 哈希查后端",
+      "tone": "good"
+    },
+    {
+      "name": "后端 Pod",
+      "sub": "10.244.2.8:8080",
+      "tone": "base"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端进程",
+      "to": "cgroup/connect4",
+      "text": "1. 系统调用传入虚地址 10.96.0.10:80"
+    },
+    {
+      "from": "cgroup/connect4",
+      "to": "BPF Service Map",
+      "text": "2. 查 lb4_services_v2 哈希表选定后端"
+    },
+    {
+      "from": "BPF Service Map",
+      "to": "cgroup/connect4",
+      "text": "3. 返回 10.244.2.8:8080（UDP 另写逆向表）",
+      "reply": true
+    },
+    {
+      "from": "cgroup/connect4",
+      "to": "客户端进程",
+      "text": "4. 原地改写 user_ip4/user_port 绑定真实后端",
+      "reply": true
+    },
+    {
+      "from": "客户端进程",
+      "to": "后端 Pod",
+      "text": "5. 发出原生 TCP SYN（目的即 10.244.2.8:8080）"
+    },
+    {
+      "from": "后端 Pod",
+      "to": "客户端进程",
+      "text": "6. 原生回包 SYN+ACK，全程零数据包地址翻译",
+      "reply": true
+    }
+  ],
+  "source": "来源：Cilium kube-proxy Replacement 与 Linux bpf_sock_addr 架构"
+}

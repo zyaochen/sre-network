@@ -1,0 +1,85 @@
+{
+  "type": "timeline",
+  "title": "curl 相邻时间戳相减，一眼锁定 120 ms 卡在 DNS",
+  "subtitle": "一次总耗时 240 ms 的 HTTPS 请求在 curl -w 四个关键时间点上的分段拆解",
+  "source": "来源：curl man page 与本文第 5 章排障示意样本",
+  "axis": {
+    "min": 0,
+    "max": 240,
+    "ticks": [0, 60, 120, 148, 180, 240],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "DNS 解析阶段",
+      "spans": [
+        {
+          "start": 0,
+          "end": 120,
+          "text": "递归回源 120 ms",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "TCP 三次握手",
+      "spans": [
+        {
+          "start": 120,
+          "end": 148,
+          "text": "1 RTT = 28 ms",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "TLS 1.3 握手",
+      "spans": [
+        {
+          "start": 148,
+          "end": 180,
+          "text": "协商 32 ms",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "请求与首包",
+      "spans": [
+        {
+          "start": 180,
+          "end": 240,
+          "text": "业务处理 + 1 RTT = 60 ms",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 120,
+      "label": "namelookup 120 ms",
+      "tone": "risk"
+    },
+    {
+      "at": 180,
+      "label": "appconnect 180 ms",
+      "tone": "main"
+    }
+  ],
+  "legend": [
+    {
+      "label": "异常放大段（DNS 120 ms）",
+      "tone": "risk"
+    },
+    {
+      "label": "TLS 1.3 加密协商（32 ms）",
+      "tone": "main"
+    },
+    {
+      "label": "服务端处理与回传（60 ms）",
+      "tone": "good"
+    }
+  ]
+}

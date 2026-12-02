@@ -1,0 +1,45 @@
+{
+  "type": "bars",
+  "title": "TSO 与 GRO 聚包把协议栈遍历包率压低 97.7%",
+  "subtitle": "按 1538 B 以太网线速帧与 44×MSS（64,240 B 载荷）聚包对比每秒穿过协议栈的 sk_buff 数量",
+  "unit": " kpps",
+  "series": [
+    {
+      "name": "关闭卸载（1460 B 单包遍历）",
+      "tone": "risk"
+    },
+    {
+      "name": "开启 TSO/GRO（44×MSS 聚包）",
+      "tone": "good"
+    }
+  ],
+  "rows": [
+    {
+      "label": "10 Gbps 线速收发",
+      "values": [
+        812.7,
+        18.5
+      ]
+    },
+    {
+      "label": "25 Gbps 线速收发",
+      "values": [
+        2031.9,
+        46.2
+      ]
+    },
+    {
+      "label": "100 Gbps 线速收发",
+      "values": [
+        8127.4,
+        184.7
+      ]
+    }
+  ],
+  "callout": {
+    "label": "排障警示",
+    "text": "定位网卡固件校验和或切包 Bug 时可临时关 TSO，但在 25G/100G 生产节点误关 GRO 会瞬间打爆软中断 CPU",
+    "tone": "contrast"
+  },
+  "source": "来源：Linux Segmentation Offloads 文档与本文线速包率算例"
+}

@@ -1,0 +1,87 @@
+{
+  "type": "graph",
+  "title": "XDP 在分配 sk_buff 前截获报文，兼顾线速转发与内核控制面",
+  "subtitle": "Linux 网卡驱动 NAPI poll 循环内的原生 XDP 钩子与四条动作分流路径",
+  "stages": [
+    {
+      "name": "网卡与驱动收包",
+      "nodes": [
+        {
+          "id": "rx",
+          "title": "NIC RX Ring",
+          "sub": "DMA 写入 Page Pool",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "驱动内 eBPF 钩子",
+      "nodes": [
+        {
+          "id": "xdp",
+          "title": "Native XDP",
+          "sub": "早于 sk_buff 分配",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "四类动作分流",
+      "nodes": [
+        {
+          "id": "drop",
+          "title": "XDP_DROP",
+          "sub": "原地丢弃 DDoS 攻击包",
+          "tone": "risk"
+        },
+        {
+          "id": "tx",
+          "title": "XDP_TX",
+          "sub": "原口弹回（Katran LB）",
+          "tone": "good"
+        },
+        {
+          "id": "xsk",
+          "title": "XDP_REDIRECT",
+          "sub": "AF_XDP 零拷贝进 UMEM",
+          "tone": "contrast"
+        },
+        {
+          "id": "pass",
+          "title": "XDP_PASS",
+          "sub": "分配 sk_buff 进内核栈",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "rx",
+      "to": "xdp",
+      "label": "xdp_buff"
+    },
+    {
+      "from": "xdp",
+      "to": "drop",
+      "label": "24 Mpps"
+    },
+    {
+      "from": "xdp",
+      "to": "tx",
+      "label": "L4 封装"
+    },
+    {
+      "from": "xdp",
+      "to": "xsk",
+      "label": "绕过内核栈"
+    },
+    {
+      "from": "xdp",
+      "to": "pass",
+      "label": "BGP/SSH"
+    }
+  ],
+  "source": "来源：Høiland-Jørgensen et al. CoNEXT 2018 与 Meta Katran"
+}

@@ -1,0 +1,69 @@
+{
+  "type": "tree",
+  "title": "尾延迟毛刺与丢包按交换机水位、ECN 闭环与主机包率三路定界",
+  "subtitle": "区分浅缓冲微突发溢出、ECN 协商断裂与主机侧单核包率触顶的排障决策树",
+  "root": {
+    "label": "低均值带宽下 200 ms 毛刺",
+    "sub": "间隔 5 s 采样交换机与主机计数",
+    "children": [
+      {
+        "label": "交换机微突发丢包",
+        "sub": "出向队列冲破动态阈值",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "查 MMU 峰值水位",
+            "sub": "BST 与 tx_discards"
+          },
+          {
+            "label": "抓 Incast 扇入源",
+            "sub": "MoD 镜像被丢弃帧"
+          },
+          {
+            "label": "发端开 EDT 步调",
+            "sub": "tc fq 拆散 64 KiB"
+          }
+        ]
+      },
+      {
+        "label": "ECN 闭环断裂",
+        "sub": "退化回尾丢包等 RTO",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "核查 tcp_ecn 协商",
+            "sub": "ss -ti 查 ecn 标志"
+          },
+          {
+            "label": "核对交换机 K 阈值",
+            "sub": "对比 CE 与主机计数"
+          },
+          {
+            "label": "查中间设备洗白",
+            "sub": "抓包验 IP 头低 2 位"
+          }
+        ]
+      },
+      {
+        "label": "主机包率与旁路异常",
+        "sub": "软中断满或独占核抖动",
+        "tone": "main",
+        "children": [
+          {
+            "label": "验 XDP 挂载模式",
+            "sub": "确认 drv 而非 skb"
+          },
+          {
+            "label": "查 AF_XDP 环水位",
+            "sub": "xsk 漏包与独立绑核"
+          },
+          {
+            "label": "查 DPDK 核隔离",
+            "sub": "isolcpus 防抢占抖动"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章 12 项生产排障 Runbook"
+}

@@ -1,0 +1,100 @@
+{
+  "type": "graph",
+  "title": "单台卡死网卡发 PAUSE 逐跳反压，冻结全组无辜节点的跨机架流量",
+  "subtitle": "PFC 队头拥塞扩散（Congestion Spreading）路径与交换机 Watchdog 100–200 ms 熔断护栏",
+  "stages": [
+    {
+      "name": "发送端节点",
+      "nodes": [
+        {
+          "id": "s1",
+          "title": "训练节点 A",
+          "sub": "发往故障节点 C",
+          "tone": "base"
+        },
+        {
+          "id": "s2",
+          "title": "无辜节点 B",
+          "sub": "发往空闲节点 D（被连坐）",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "源接入层",
+      "nodes": [
+        {
+          "id": "l1",
+          "title": "源 Leaf #1",
+          "sub": "上联 Priority 3 队列停发",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "核心脊柱层",
+      "nodes": [
+        {
+          "id": "sp1",
+          "title": "共享 Spine #1",
+          "sub": "入向满水位向上游发 PAUSE",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "目的接入层",
+      "nodes": [
+        {
+          "id": "l2",
+          "title": "目的 Leaf #2",
+          "sub": "卡死网卡 C · Watchdog 100–200 ms",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "l3",
+          "title": "目的 Leaf #3",
+          "sub": "空闲节点 D 收不到 B 的包",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "s1",
+      "to": "l1"
+    },
+    {
+      "from": "s2",
+      "to": "l1"
+    },
+    {
+      "from": "l1",
+      "to": "sp1"
+    },
+    {
+      "from": "sp1",
+      "to": "l2"
+    },
+    {
+      "from": "sp1",
+      "to": "l3"
+    },
+    {
+      "from": "l2",
+      "to": "sp1",
+      "label": "PAUSE",
+      "dashed": true
+    },
+    {
+      "from": "sp1",
+      "to": "l1",
+      "label": "PAUSE",
+      "dashed": true
+    }
+  ],
+  "source": "来源：Guo et al. SIGCOMM 2016 PFC Storm 事故复盘与 SONiC PFC Watchdog 机制"
+}

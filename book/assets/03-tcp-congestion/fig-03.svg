@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TIME_WAIT 属正常护栏，CLOSE_WAIT 堆积必是进程漏关句柄</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">四次挥手阶段三类常见滞留状态的触发方、Linux 默认时长与处置方式</text>
+<rect x="40" y="128" width="1120" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="234" width="1118" height="62" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="230" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">连接状态</text>
+<text x="201.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">所在一端</text>
+<text x="328.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">默认驻留时长</text>
+<text x="548.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">产生机制与根因</text>
+<text x="910.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">排障与处置动作</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">TIME_WAI</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">T</text>
+<text x="201.4" y="196.9" font-size="14" fill="#1F2329">主动关连</text>
+<text x="201.4" y="218.9" font-size="14" fill="#1F2329">接方</text>
+<text x="328.3" y="207.9" font-size="14" fill="#1F2329">60 s</text>
+<text x="548.3" y="207.9" font-size="14" fill="#1F2329">防旧包串入新五元组并兜底末次 ACK</text>
+<text x="910.1" y="196.9" font-size="14" fill="#1F2329">出向客户端开</text>
+<text x="910.1" y="218.9" font-size="14" fill="#1F2329">tcp_tw_reuse=1</text>
+<text x="58" y="258.9" font-size="14" fill="#D83931" font-weight="bold">CLOSE_WA</text>
+<text x="58" y="280.9" font-size="14" fill="#D83931" font-weight="bold">IT</text>
+<text x="201.4" y="258.9" font-size="14" fill="#D83931" font-weight="bold">被动关连</text>
+<text x="201.4" y="280.9" font-size="14" fill="#D83931" font-weight="bold">接方</text>
+<text x="328.3" y="269.9" font-size="14" fill="#D83931" font-weight="bold">无上限（随进程存活）</text>
+<text x="548.3" y="269.9" font-size="14" fill="#D83931" font-weight="bold">应用读到 EOF (0 B) 后漏调 close()</text>
+<text x="910.1" y="258.9" font-size="14" fill="#D83931" font-weight="bold">ss -tp 定位进程修复句柄</text>
+<text x="910.1" y="280.9" font-size="14" fill="#D83931" font-weight="bold">泄漏</text>
+<text x="58" y="320.9" font-size="14" fill="#1F2329">FIN_WAIT_</text>
+<text x="58" y="342.9" font-size="14" fill="#1F2329">2</text>
+<text x="201.4" y="320.9" font-size="14" fill="#1F2329">主动关连</text>
+<text x="201.4" y="342.9" font-size="14" fill="#1F2329">接方</text>
+<text x="328.3" y="320.9" font-size="14" fill="#1F2329">60 s</text>
+<text x="328.3" y="342.9" font-size="14" fill="#1F2329">(tcp_fin_timeout)</text>
+<text x="548.3" y="320.9" font-size="14" fill="#1F2329">对端迟迟不发 FIN（对应对端</text>
+<text x="548.3" y="342.9" font-size="14" fill="#1F2329">CLOSE_WAIT）</text>
+<text x="910.1" y="320.9" font-size="14" fill="#1F2329">查对端业务线程阻塞或漏关</text>
+<text x="910.1" y="342.9" font-size="14" fill="#1F2329">连接</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：RFC 9293、RFC 7323 与 Linux ip-sysctl 文档</text>
+</svg>

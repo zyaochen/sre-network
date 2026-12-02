@@ -1,0 +1,15 @@
+{
+  "type": "table",
+  "title": "跨机架光模块功耗与失效率高出机内无源铜缆一个数量级",
+  "subtitle": "万卡集群机内短距铜缆（DAC/ACC）与跨机架 400G/800G 光模块工程可靠性对照",
+  "columns": ["互联介质类型", "覆盖距离", "单端功耗", "工作壳温", "典型物理层失效形态", "万卡集群部署边界"],
+  "rows": [
+    ["无源铜缆 DAC", "≤ 2–3 m", "< 0.1 W", "30–40 °C", "极低（无光电芯片，仅机械弯折）", "NVL72 机内背板 / 同机柜 ToR"],
+    ["有源铜缆 ACC / AEC", "3–7 m", "1.5–3.5 W", "40–50 °C", "低（Retimer 均衡偶发异常）", "相邻机柜跨柜短距互联"],
+    ["400G SR4 / DR4 光模块", "50–500 m", "9–12 W", "55–68 °C", {"text": "MPO-12 端面污染、激光器老化闪断", "tone": "risk"}, "GPU–Leaf 与 Leaf–Spine 主力"],
+    ["800G OSFP / QSFP-DD 光模块", "100 m–2 km", "14–18 W", {"text": "60–70 °C", "tone": "risk"}, {"text": "DSP 过热失锁、KP4 FEC 纠错悬崖", "tone": "risk"}, "新一代 800G Spine–Core 骨干"]
+  ],
+  "highlight_row": 0,
+  "tone": "good",
+  "source": "来源：Meta Llama 3 (2024)、Alibaba HPN (SIGCOMM 2024) 与 IEEE 802.3df"
+}

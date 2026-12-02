@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 546" width="1200" height="546">
+<rect x="0" y="0" width="1200" height="546" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五层 eBPF 观测钩子贯通从网卡驱动到加密前明文全路径</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">高亮行为适合全集群 7×24 常驻开启的低开销内核丢包原因监控（Linux 5.17+ SKB_DROP_REASON）</text>
+<rect x="40" y="128" width="1120" height="354" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="234" width="1118" height="62" fill="#F0F4FF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="420" x2="1159" y2="420" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="354" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">挂载层级与接口</text>
+<text x="286.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">内核触发时机</text>
+<text x="461.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">代表工具</text>
+<text x="671.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">运行开销</text>
+<text x="809.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">解决的核心黑盒问题</text>
+<text x="58" y="207.9" font-size="14" fill="#1F2329">XDP / tc BPF</text>
+<text x="286.7" y="196.9" font-size="14" fill="#1F2329">驱动收包最早与发</text>
+<text x="286.7" y="218.9" font-size="14" fill="#1F2329">包最晚点</text>
+<text x="461.4" y="196.9" font-size="14" fill="#1F2329">cilium monitor /</text>
+<text x="461.4" y="218.9" font-size="14" fill="#1F2329">Hubble</text>
+<text x="671.4" y="196.9" font-size="14" fill="#1F2329">纳秒级</text>
+<text x="671.4" y="218.9" font-size="14" fill="#1F2329">(常驻)</text>
+<text x="809.6" y="196.9" font-size="14" fill="#1F2329">核验 CNI 隧道头、策略放行与 NAT 改写前</text>
+<text x="809.6" y="218.9" font-size="14" fill="#1F2329">后五元组</text>
+<text x="58" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">tracepoint:</text>
+<text x="58" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">skb:kfree_skb</text>
+<text x="286.7" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">协议栈异常释放</text>
+<text x="286.7" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">sk_buff</text>
+<text x="461.4" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">Hubble /</text>
+<text x="461.4" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">dropwatch / Retis</text>
+<text x="671.4" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">极低 (仅丢包</text>
+<text x="671.4" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">触发)</text>
+<text x="809.6" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">直接输出 SKB_DROP_REASON（如</text>
+<text x="809.6" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">NETFILTER_DROP）</text>
+<text x="58" y="320.9" font-size="14" fill="#1F2329">kprobe / fentry 批量</text>
+<text x="58" y="342.9" font-size="14" fill="#1F2329">探针</text>
+<text x="286.7" y="320.9" font-size="14" fill="#1F2329">逐函数追踪</text>
+<text x="286.7" y="342.9" font-size="14" fill="#1F2329">sk_buff 流转</text>
+<text x="461.4" y="331.9" font-size="14" fill="#1F2329">pwru</text>
+<text x="671.4" y="320.9" font-size="14" fill="#1F2329">中等 (排障期</text>
+<text x="671.4" y="342.9" font-size="14" fill="#1F2329">带过滤)</text>
+<text x="809.6" y="320.9" font-size="14" fill="#1F2329">打印报文消失前最后经过的内核函数、</text>
+<text x="809.6" y="342.9" font-size="14" fill="#1F2329">netns 与栈回溯</text>
+<text x="58" y="382.9" font-size="14" fill="#1F2329">sockops /</text>
+<text x="58" y="404.9" font-size="14" fill="#1F2329">tcp_retransmit_skb</text>
+<text x="286.7" y="382.9" font-size="14" fill="#1F2329">TCP 建连迁移与</text>
+<text x="286.7" y="404.9" font-size="14" fill="#1F2329">超时重传</text>
+<text x="461.4" y="382.9" font-size="14" fill="#1F2329">Hubble / Pixie /</text>
+<text x="461.4" y="404.9" font-size="14" fill="#1F2329">bpftrace</text>
+<text x="671.4" y="382.9" font-size="14" fill="#1F2329">极低 (事件</text>
+<text x="671.4" y="404.9" font-size="14" fill="#1F2329">驱动)</text>
+<text x="809.6" y="382.9" font-size="14" fill="#1F2329">免抓包统计服务间 SRTT、重传率与零窗口</text>
+<text x="809.6" y="404.9" font-size="14" fill="#1F2329">阻塞</text>
+<text x="58" y="444.9" font-size="14" fill="#1F2329">uprobe: SSL_write</text>
+<text x="58" y="466.9" font-size="14" fill="#1F2329">/ Go tls</text>
+<text x="286.7" y="444.9" font-size="14" fill="#1F2329">用户态加密写入与</text>
+<text x="286.7" y="466.9" font-size="14" fill="#1F2329">解密读取</text>
+<text x="461.4" y="444.9" font-size="14" fill="#1F2329">Pixie / Tetragon /</text>
+<text x="461.4" y="466.9" font-size="14" fill="#1F2329">eCapture</text>
+<text x="671.4" y="444.9" font-size="14" fill="#1F2329">较高 (排障按</text>
+<text x="671.4" y="466.9" font-size="14" fill="#1F2329">需启用)</text>
+<text x="809.6" y="444.9" font-size="14" fill="#1F2329">免改业务代码排障 HTTPS / gRPC</text>
+<text x="809.6" y="466.9" font-size="14" fill="#1F2329">mTLS 内部七层异常</text>
+<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel BPF Documentation、skb_drop_reason.h 与 Cilium pwru 技术规范</text>
+</svg>

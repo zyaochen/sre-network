@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">AI 负载按延迟与吞吐劈出三张物理隔离网络平面</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为分布式并行策略、集合通信原语与底层三张物理网络的映射关系</text>
+<rect x="40" y="128" width="916.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">并行策略层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">切分维度</text>
+<rect x="196" y="144" width="177" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="284.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TP 张量并行</text>
+<text x="284.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">逐层同步 · 亚毫秒敏感</text>
+<rect x="385" y="144" width="177" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="473.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">EP 专家并行</text>
+<text x="473.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">MoE 稀疏跨卡分发</text>
+<rect x="574.1" y="144" width="177" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="662.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">DP / FSDP 数据并行</text>
+<text x="662.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">梯度归约与参数拉取</text>
+<rect x="763.1" y="144" width="177" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="851.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">PP 流水线并行</text>
+<text x="851.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">跨阶段传微批次激活</text>
+<polyline points="498.1,219 498.1,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.1,231 498.1,241 504.1,231" fill="#8F959E"/>
+<rect x="40" y="244" width="916.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">集合原语层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">NCCL 通信</text>
+<rect x="196" y="260" width="167" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="279.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">AllReduce</text>
+<text x="279.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">TP 逐层 / DP 梯度规约</text>
+<rect x="375" y="260" width="164.4" height="56" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="layer-chip"/>
+<text x="457.2" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">All-to-All</text>
+<text x="457.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">441.00 MiB/GPU 突发</text>
+<rect x="551.4" y="260" width="225.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="664.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">ReduceScatter + AllGather</text>
+<text x="664.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">ZeRO-3 / FSDP 拆解流水</text>
+<rect x="789.1" y="260" width="151" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="864.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">P2P Send / Recv</text>
+<text x="864.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">PP 点对点小包传输</text>
+<polyline points="498.1,335 498.1,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="492.1,347 498.1,357 504.1,347" fill="#8F959E"/>
+<rect x="40" y="360" width="916.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">物理网络层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">三网隔离</text>
+<rect x="196" y="376" width="240" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="316" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Scale-Up 超节点网</text>
+<text x="316" y="419" font-size="12" fill="#646A73" text-anchor="middle">NVLink 双向 900–1800 GB/s</text>
+<rect x="448" y="376" width="240" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="568.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Scale-Out 东西向网</text>
+<text x="568.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">每卡 1:1 400/800 Gbps RDMA</text>
+<rect x="700.1" y="376" width="240" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="820.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">前端存储与管理网</text>
+<text x="820.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">100/200 Gbps TCP 隔离读写</text>
+<rect x="968.1" y="128" width="191.9" height="320" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
+<text x="1064.1" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">SRE 四维治理</text>
+<rect x="984.1" y="184" width="159.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1064.1" y="211" font-size="14" fill="#1F2329" text-anchor="middle">连通与寻址</text>
+<rect x="984.1" y="238" width="159.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1064.1" y="265" font-size="14" fill="#1F2329" text-anchor="middle">容量与排队</text>
+<rect x="984.1" y="292" width="159.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1064.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">故障域与收敛</text>
+<rect x="984.1" y="346" width="159.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1064.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测与护栏</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：Meta SIGCOMM 2024、DeepSeek-V3 技术报告与 NVIDIA HGX 架构文档</text>
+</svg>

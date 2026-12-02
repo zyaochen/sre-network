@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">六起 BGP 路由大事故：一行缺护栏的策略几分钟内波及全球</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从 2008 年子前缀黑洞到 2022 年全表灌爆核心网，单点配置失误靠无过滤协议扩散</text>
+<line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="128" width="238.8" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="133.3" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">2008-02</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">YouTube 子前缀劫持</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">/24 黑洞压制合法 /22</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">漏挂 NO_EXPORT 断网 2 h</text>
+<line x1="320" y1="285" x2="320" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="200.6" y="305" width="238.8" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="320" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="216.6" y="333.6" font-size="13" fill="#646A73" font-weight="bold">2019-06</text>
+<text x="216.6" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Verizon 优化器泄露</text>
+<text x="216.6" y="382.6" font-size="13" fill="#646A73">/21 明细违背无谷原则</text>
+<text x="216.6" y="402.6" font-size="13" fill="#646A73">Cloudflare 掉流 15% 近 2 h</text>
+<line x1="506.7" y1="269" x2="506.7" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="387.3" y="128" width="238.8" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="506.7" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="403.3" y="156.6" font-size="13" fill="#646A73" font-weight="bold">2020-07</text>
+<text x="403.3" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">Cloudflare 亚特兰大</text>
+<text x="403.3" y="205.6" font-size="13" fill="#646A73">误删 from 留裸 accept</text>
+<text x="403.3" y="225.6" font-size="13" fill="#646A73">流量跌 50% 持续 27 min</text>
+<line x1="693.3" y1="285" x2="693.3" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="574" y="305" width="238.8" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="693.3" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="590" y="333.6" font-size="13" fill="#646A73" font-weight="bold">2020-08</text>
+<text x="590" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">CenturyLink 环路</text>
+<text x="590" y="382.6" font-size="13" fill="#646A73">畸形 Flowspec 致会话崩溃</text>
+<text x="590" y="402.6" font-size="13" fill="#646A73">全球流量跌 3.5% 约 4.5 h</text>
+<line x1="880" y1="269" x2="880" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="760.6" y="128" width="238.8" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="880" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="776.6" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2021-10</text>
+<text x="776.6" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">Meta 骨干断网与自锁</text>
+<text x="776.6" y="205.6" font-size="13" fill="#646A73">权威 DNS 全局同步撤回</text>
+<text x="776.6" y="225.6" font-size="13" fill="#646A73">带外门禁自锁断网 6 h</text>
+<line x1="1066.7" y1="285" x2="1066.7" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="921.2" y="305" width="238.8" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="1066.7" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="937.2" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2022-07</text>
+<text x="937.2" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Rogers 删过滤器瘫痪</text>
+<text x="937.2" y="382.6" font-size="13" fill="#646A73">外部全表冲垮核心路由器</text>
+<text x="937.2" y="402.6" font-size="13" fill="#646A73">全国通信支付中断逾 15 h</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：RIPE NCC、Cloudflare 与 Meta 2008–2022 公开故障报告</text>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">源站监控 100% 正常时，必须从外部采集器看清全球路由真相</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">远端眼球运营商丢弃或劫持前缀后流量根本到不了机房边界，需建立四维外部公网观测网</text>
+<rect x="111.7" y="365.5" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="231.7" y="390.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">源站指标 100% 绿灯但海外</text>
+<text x="231.7" y="412.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">局部失联</text>
+<text x="231.7" y="432.2" font-size="12" fill="#646A73" text-anchor="middle">公网外部边界四维观测体系</text>
+<polyline points="351.7,406 431.7,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="431.7,193 431.7,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="431.7,193 511.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="511.7" y="163.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="611.7" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全球控制面 RIB</text>
+<text x="611.7" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">RIPE RIS / RouteViews</text>
+<polyline points="711.7,193 791.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,157.5 791.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,157.5 871.7,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="128" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">核查 Origin AS</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">揪出伪造 /24 与拆细泄露</text>
+<polyline points="791.7,228.5 871.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="199" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">BGPStream 实时流</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">秒级捕获全球 UPDATE 异动</text>
+<polyline points="431.7,335 511.7,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="511.7" y="305.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="611.7" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">密码学证书巡检</text>
+<text x="611.7" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">RPKI ROA / IRR 对象</text>
+<polyline points="711.7,335 791.7,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,299.5 791.7,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,299.5 871.7,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="270" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">ROV 验签状态对账</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">防 Invalid 被上游静默拉黑</text>
+<polyline points="791.7,370.5 871.7,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="341" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">ROA 提前 14 天续签</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">防证书过期引发全球断网</text>
+<polyline points="431.7,477 511.7,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="511.7" y="447.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="611.7" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">分布式主动探针</text>
+<text x="611.7" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">RIPE Atlas / 终端 RUM</text>
+<polyline points="711.7,477 791.7,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,441.5 791.7,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,441.5 871.7,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="412" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">目标眼球 AS 实测</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">复现单向丢包与长号绕远</text>
+<polyline points="791.7,512.5 871.7,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="483" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">mtr -z 逐跳打标</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">对齐丢包跳点与边界 ASN</text>
+<polyline points="431.7,619 511.7,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="511.7" y="589.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="611.7" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">上游 Looking Glass</text>
+<text x="611.7" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">对等体反向视角核验</text>
+<polyline points="711.7,619 791.7,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,583.5 791.7,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.7,583.5 871.7,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="554" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">查逆向回程表项</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">定位非对称回程拥塞口</text>
+<polyline points="791.7,654.5 871.7,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.7" y="625" width="216.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">审计 Community 标签</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">确认未误标 65535:666 黑洞</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：RIPE Stat、University of Oregon RouteViews、CAIDA BGPStream 与 RFC 7999</text>
+</svg>

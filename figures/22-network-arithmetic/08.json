@@ -1,0 +1,33 @@
+{
+  "type": "bars",
+  "title": "同样 400 Gbps 网卡，KV 缓存传输耗时是 MoE 专家分发的 2.9 倍",
+  "subtitle": "AI 训练与推理四类典型集合通信及 KV 搬运的理想线速耗时对比（不含拥塞重传）",
+  "rows": [
+    {
+      "label": "机内 Ring AllReduce（1 GiB, 8 卡, 400 GB/s）",
+      "value": 4.77,
+      "tone": "good",
+      "note": "环流量 1.750 GiB"
+    },
+    {
+      "label": "MoE All-to-All（EP=64, 400 Gbps NIC）",
+      "value": 9.25,
+      "tone": "main",
+      "note": "双向 441.00 MiB/GPU"
+    },
+    {
+      "label": "PD 分离 KV 传输（S=4096, 400 Gbps NIC）",
+      "value": 26.84,
+      "tone": "risk",
+      "note": "单序列 1280.00 MiB"
+    },
+    {
+      "label": "跨机 Ring AllReduce（1 GiB, 8 机, 50 GB/s）",
+      "value": 37.65,
+      "tone": "base",
+      "note": "400 Gbps 折 50 GB/s"
+    }
+  ],
+  "unit": " ms",
+  "source": "来源：Patarasuk (2009)、DistServe (OSDI 2024) 与 tools/arith.py 复算"
+}

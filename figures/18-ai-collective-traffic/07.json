@@ -1,0 +1,104 @@
+{
+  "type": "graph",
+  "title": "八卡节点靠 PCIe 交换机实现零拷贝，把存储与计算网彻底拆开",
+  "subtitle": "典型 8×GPU 服务器机内互连拓扑：Scale-Up、Scale-Out 与前端存储网各行其道",
+  "source": "来源：NVIDIA HGX H100 系统架构与 GPUDirect RDMA 官方文档",
+  "stages": [
+    {
+      "name": "Scale-Up 平面",
+      "nodes": [
+        {
+          "id": "nvs",
+          "title": "NVSwitch 矩阵",
+          "sub": "全互联 900 GB/s",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "计算核心",
+      "nodes": [
+        {
+          "id": "gpu",
+          "title": "8× H100 GPU",
+          "sub": "PCIe Gen5 x16 直连",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "cpu",
+          "title": "双路 Host CPU",
+          "sub": "NUMA 0/1 与系统内存",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "PCIe 交换层",
+      "nodes": [
+        {
+          "id": "pex",
+          "title": "4× PCIe Gen5 Switch",
+          "sub": "PIX 零拷贝 64 GB/s",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "rc",
+          "title": "CPU Root Complex",
+          "sub": "ACS 未关时被迫绕行",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "外部双平面网卡",
+      "nodes": [
+        {
+          "id": "rdma",
+          "title": "8× 400 Gbps RDMA",
+          "sub": "GDRDMA 东西向专网",
+          "tone": "main"
+        },
+        {
+          "id": "front",
+          "title": "2× 100/200 Gbps 网卡",
+          "sub": "K8s 控制与 Checkpoint",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "nvs",
+      "to": "gpu"
+    },
+    {
+      "from": "gpu",
+      "to": "pex"
+    },
+    {
+      "from": "pex",
+      "to": "rdma"
+    },
+    {
+      "from": "gpu",
+      "to": "rc",
+      "dashed": true
+    },
+    {
+      "from": "cpu",
+      "to": "rc"
+    },
+    {
+      "from": "rc",
+      "to": "rdma",
+      "dashed": true
+    },
+    {
+      "from": "rc",
+      "to": "front"
+    }
+  ]
+}

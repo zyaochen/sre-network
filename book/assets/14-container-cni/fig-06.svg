@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">AWS /28 前缀委派突破小规格机型 27 个辅助 IP 瓶颈</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单节点 ENI 可挂容器 IP 上限对比；虚线为 Kubelet 默认 maxPods = 110 基线</text>
+<text x="288.7" y="148.5" font-size="14" fill="#1F2329" text-anchor="end">m5.large 标准辅助 IP (3×9)</text>
+<rect x="302.7" y="129.6" width="857.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="302.7" y="129.6" width="39.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="350.2" y="148.1" font-size="13" fill="#D83931" font-weight="bold">27 个 IP</text>
+<text x="418" y="148.1" font-size="13" fill="#646A73">· 卡在 27 个辅助 IP</text>
+<text x="288.7" y="190.5" font-size="14" fill="#1F2329" text-anchor="end">m5.xlarge 标准辅助 IP (4×14)</text>
+<rect x="302.7" y="171.6" width="857.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="302.7" y="171.6" width="81.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="392.5" y="190.1" font-size="13" fill="#D83931" font-weight="bold">56 个 IP</text>
+<text x="460.4" y="190.1" font-size="13" fill="#646A73">· 仍不足 110 上限</text>
+<text x="288.7" y="232.5" font-size="14" fill="#1F2329" text-anchor="end">m5.large 每卡 1 个 /28 前缀 (3×16)</text>
+<rect x="302.7" y="213.6" width="857.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="302.7" y="213.6" width="70.1" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="380.8" y="232.1" font-size="13" fill="#D46B08" font-weight="bold">48 个 IP</text>
+<text x="448.7" y="232.1" font-size="13" fill="#646A73">· 仅占 1 个槽位/ENI</text>
+<text x="288.7" y="274.5" font-size="14" fill="#1F2329" text-anchor="end">m5.4xlarge 标准辅助 IP (8×29)</text>
+<rect x="302.7" y="255.6" width="857.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="302.7" y="255.6" width="339" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="649.7" y="274.1" font-size="13" fill="#646A73">232 个 IP</text>
+<text x="713.7" y="274.1" font-size="13" fill="#646A73">· 需大机型才达标</text>
+<text x="288.7" y="316.5" font-size="14" fill="#1F2329" text-anchor="end">m5.large 挂满 /28 前缀 (3×9×16)</text>
+<rect x="302.7" y="297.6" width="857.3" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="302.7" y="297.6" width="631.3" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="942" y="316.1" font-size="13" fill="#245BDB" font-weight="bold">432 个 IP</text>
+<text x="1019.7" y="316.1" font-size="13" fill="#646A73">· 小机型轻松破百</text>
+<line x1="463.4" y1="123.6" x2="463.4" y2="127.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="463.4" y1="159.6" x2="463.4" y2="169.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="463.4" y1="201.6" x2="463.4" y2="211.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="463.4" y1="243.6" x2="463.4" y2="331.6" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="463.4" y="349.6" font-size="12" fill="#646A73" text-anchor="middle">默认 maxPods = 110</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：AWS EC2 Elastic Network Interface 配额与 AWS VPC CNI 文档</text>
+</svg>

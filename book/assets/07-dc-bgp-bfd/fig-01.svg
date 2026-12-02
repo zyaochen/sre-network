@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从主机到核心全面三层化，eBGP 与 BFD 把收敛压进 150 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自下而上为 Clos 四级三层路由域；右侧为跨层护栏与毫秒级收敛机制</text>
+<rect x="40" y="128" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">Super-Spine 层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">按平面切分 ASN</text>
+<rect x="258.6" y="144" width="281.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="399.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ASN 4200100001–4200100004</text>
+<text x="399.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">每转发平面一组</text>
+<rect x="552.2" y="144" width="188.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="646.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">64 路 ECMP 互联</text>
+<text x="646.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">跨 Pod 无阻塞转发</text>
+<rect x="752.6" y="144" width="176.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="840.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">异构 Hash Seed</text>
+<text x="840.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">消除跨级联极化</text>
+<rect x="40" y="228" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">Spine 汇聚层</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">同 Pod 共享 ASN</text>
+<rect x="258.6" y="244" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="366.3" y="267" font-size="14" fill="#1F2329" text-anchor="middle">共享 ASN 4200001000</text>
+<text x="366.3" y="287" font-size="12" fill="#646A73" text-anchor="middle">阻断折返与路径打猎</text>
+<rect x="486" y="244" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="593.7" y="267" font-size="14" fill="#1F2329" text-anchor="middle">RFC 8950 无编号</text>
+<text x="593.7" y="287" font-size="12" fill="#646A73" text-anchor="middle">fe80:: 自动下一跳</text>
+<rect x="713.4" y="244" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="821.1" y="267" font-size="14" fill="#1F2329" text-anchor="middle">GSHUT 65535:0</text>
+<text x="821.1" y="287" font-size="12" fill="#646A73" text-anchor="middle">变更前无损排空</text>
+<rect x="40" y="328" width="904.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#245BDB" font-weight="bold">Leaf / ToR 层</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">每柜独立 ASN</text>
+<rect x="258.6" y="344" width="268.8" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="393.1" y="367" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">独立 ASN 4200001001+</text>
+<text x="393.1" y="387" font-size="12" fill="#646A73" text-anchor="middle">终结 L2 VLAN 与 MLAG</text>
+<rect x="539.5" y="344" width="186.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="632.9" y="367" font-size="14" fill="#1F2329" text-anchor="middle">16 路 ECMP 上联</text>
+<text x="632.9" y="387" font-size="12" fill="#646A73" text-anchor="middle">multipath-relax</text>
+<rect x="738.4" y="344" width="190.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="833.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">网段聚合 /24</text>
+<text x="833.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">保护硬件 TCAM 容量</text>
+<rect x="40" y="428" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">裸金属主机层</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">BGP to the Host</text>
+<rect x="258.6" y="444" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="366.3" y="467" font-size="14" fill="#1F2329" text-anchor="middle">FRR / BIRD / Cilium</text>
+<text x="366.3" y="487" font-size="12" fill="#646A73" text-anchor="middle">主机直跑 eBGP</text>
+<rect x="486" y="444" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="593.7" y="467" font-size="14" fill="#1F2329" text-anchor="middle">通告 /32 VIP 与 /24</text>
+<text x="593.7" y="487" font-size="12" fill="#646A73" text-anchor="middle">双 ToR 等价负载</text>
+<rect x="713.4" y="444" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="821.1" y="467" font-size="14" fill="#1F2329" text-anchor="middle">GTSM TTL=255</text>
+<text x="821.1" y="487" font-size="12" fill="#646A73" text-anchor="middle">RFC 5082 防远程伪造</text>
+<rect x="956.8" y="128" width="203.2" height="388" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="side"/>
+<text x="1058.4" y="162" font-size="18" fill="#2EA121" font-weight="bold" text-anchor="middle">快速检测与保活</text>
+<rect x="972.8" y="184" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">硬件 BFD 50 ms × 3</text>
+<rect x="972.8" y="238" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">150 ms 摘除灰故障</text>
+<rect x="972.8" y="292" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">GR 120 s 控制面保活</text>
+<rect x="972.8" y="346" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
+<text x="1058.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">告别 180 s Hold 超时</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：RFC 7938、RFC 8950 与 RFC 5880</text>
+</svg>

@@ -1,0 +1,93 @@
+{
+  "type": "graph",
+  "title": "netkit 与 bpf_redirect_peer 绕开宿主机软中断二次排队",
+  "subtitle": "从左到右为容器出向发包路径；红色为传统 veth 软中断瓶颈，蓝色为 Linux 6.6+ 零入队快径",
+  "source": "来源：Linux 6.6 netkit 文档与 Cilium eBPF Host-Routing",
+  "stages": [
+    {
+      "name": "Pod Netns",
+      "nodes": [
+        {
+          "id": "pod_tx",
+          "title": "Pod eth0 发包",
+          "sub": "容器协议栈构造 skb",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "虚拟设备边界",
+      "nodes": [
+        {
+          "id": "veth_old",
+          "title": "传统 veth 对端",
+          "sub": "enqueue_to_backlog",
+          "tone": "risk"
+        },
+        {
+          "id": "netkit_fast",
+          "title": "netkit / eBPF 直通",
+          "sub": "6.6+ bpf_redirect_peer",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "宿主机处理",
+      "nodes": [
+        {
+          "id": "softirq",
+          "title": "NET_RX_SOFTIRQ",
+          "sub": "二次调度 + Netfilter",
+          "tone": "risk"
+        },
+        {
+          "id": "fib_fast",
+          "title": "eBPF FIB 查表",
+          "sub": "bpf_fib_lookup 同核转发",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "物理网卡出站",
+      "nodes": [
+        {
+          "id": "phys_nic",
+          "title": "物理口 eth0 TX",
+          "sub": "DMA Ring 直发线上",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pod_tx",
+      "to": "veth_old"
+    },
+    {
+      "from": "pod_tx",
+      "to": "netkit_fast"
+    },
+    {
+      "from": "veth_old",
+      "to": "softirq",
+      "label": "入队唤醒"
+    },
+    {
+      "from": "softirq",
+      "to": "phys_nic"
+    },
+    {
+      "from": "netkit_fast",
+      "to": "fib_fast",
+      "label": "跳过队列"
+    },
+    {
+      "from": "fib_fast",
+      "to": "phys_nic"
+    }
+  ]
+}

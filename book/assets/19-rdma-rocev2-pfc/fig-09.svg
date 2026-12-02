@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">轨道优化拓扑配合 PXN 把跨节点通信收敛在同一同号卡交换机内</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">8 卡 GPU 节点按轨道编号对齐接入 Rail Leaf，借节点内 900 GB/s NVSwitch 消除跨轨 Spine 绕行</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">机内 Scale-Up</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">900 GB/s</text>
+<rect x="241.8" y="144" width="292.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="388.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">GPU 0..7 阵列</text>
+<text x="388.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">单机 8 卡张量与流水并行</text>
+<rect x="546.6" y="144" width="292.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="692.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">NVSwitch 互联</text>
+<text x="692.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">900 GB/s 机内双向无阻塞带宽</text>
+<rect x="851.3" y="144" width="292.7" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="997.6" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NCCL PXN 代发</text>
+<text x="997.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">跨轨包经 NVLink 转同轨本地卡</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">专属 RNIC 层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">8×400 Gbps</text>
+<rect x="241.8" y="260" width="445.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="464.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">PCIe Switch 直连</text>
+<text x="464.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">GPU-i 与 NIC-i 1:1 亲和免跨 NUMA</text>
+<rect x="698.9" y="260" width="445.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="921.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">GPUDirect RDMA</text>
+<text x="921.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">网卡 DMA 直读写 HBM 绕过主机内存</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#245BDB" font-weight="bold">Rail Leaf 层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">32–64 节点</text>
+<rect x="241.8" y="376" width="445.1" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="464.4" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Rail-0 Leaf</text>
+<text x="464.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">汇聚全 SU 所有 NIC-0 一跳互通</text>
+<rect x="698.9" y="376" width="445.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="921.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Rail-1..7 Leaf</text>
+<text x="921.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">8 个平行轨道平面闭环同号卡通信</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">Spine 核心层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">跨 SU 汇聚</text>
+<rect x="241.8" y="492" width="902.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="692.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">多平面 Spine 矩阵</text>
+<text x="692.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">PXN 消除跨轨绕行，仅转同轨跨 SU 包</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Rail-Optimized 集群参考架构与 NCCL PXN 技术文档</text>
+</svg>

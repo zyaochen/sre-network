@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">缺省 6 次 SYN 指数退避会让调用线程阻塞 127 秒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Linux 初始 RTO 为 1 秒（RFC 6298），每次重传等待翻倍；对比 2 秒应用层超时</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">应用层 2 s 主动建连超时</text>
+<rect x="244.8" y="129" width="14" height="14" rx="3" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5"/>
+<text x="266.8" y="141" font-size="13" fill="#646A73">内核指数退避等待窗口</text>
+<rect x="436.6" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="458.6" y="141" font-size="13" fill="#646A73">拖垮线程池的末轮 64 s 死等</text>
+<line x1="176" y1="186" x2="176" y2="366" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="176" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">2 s 止损</text>
+<line x1="1101.3" y1="186" x2="1101.3" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1101.3" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">127 s 耗尽</text>
+<text x="147.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">前 4 次发包</text>
+<rect x="162.2" y="192" width="5.4" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="169.6" y="192" width="12.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="184.4" y="192" width="27.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="198.2" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">4s</text>
+<rect x="214.1" y="192" width="57.2" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="242.7" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">8s</text>
+<text x="147.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">第 4–5 次重传</text>
+<rect x="273.3" y="236" width="116.4" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="331.5" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">重传 #4 等 16 s</text>
+<rect x="391.7" y="236" width="234.9" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="509.1" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">重传 #5 等 32 s</text>
+<text x="147.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">第 6 次重传</text>
+<rect x="628.6" y="280" width="471.7" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="864.4" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">重传 #6 再等 64 s 后报 ETIMEDOUT</text>
+<text x="147.2" y="346" font-size="14" fill="#1F2329" text-anchor="end">应用层超时</text>
+<rect x="162.2" y="324" width="12.8" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<polyline points="161.2,376 1119.3,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,370 1129.3,376 1119.3,382" fill="#8F959E"/>
+<line x1="161.2" y1="372" x2="161.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="161.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="272.3" y1="372" x2="272.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="272.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="390.7" y1="372" x2="390.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="390.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">31</text>
+<line x1="627.6" y1="372" x2="627.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="627.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">63</text>
+<line x1="1101.3" y1="372" x2="1101.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">127</text>
+<text x="1137.3" y="380.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：RFC 6298 与 Linux tcp_syn_retries=6 默认行为</text>
+</svg>

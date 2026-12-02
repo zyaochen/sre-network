@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "Clos 机房变更与验收按四条分支逐层守住护栏",
+  "subtitle": "扩容交付、混沌演练或交换机固件升级前，依次核查拓扑对称、收敛余量、故障域隔离与无损摘流",
+  "root": {
+    "label": "Clos 网络上线与变更审计",
+    "sub": "12 项量化门禁逐项过检",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 物理连线与对称性",
+        "sub": "lldpctl / 光功率",
+        "tone": "main",
+        "children": [
+          {
+            "label": "LLDP 邻居核对",
+            "sub": "每台 Leaf 连齐全部 Spine"
+          },
+          {
+            "label": "光衰与误码清零",
+            "sub": "Rx 光功率达标且 CRC = 0"
+          }
+        ]
+      },
+      {
+        "label": "2. 收敛比与降级余量",
+        "sub": "clos / headroom 算术",
+        "tone": "good",
+        "children": [
+          {
+            "label": "上下联带宽核验",
+            "sub": "AI/存储 1:1，通用 ≤ 3:1"
+          },
+          {
+            "label": "单平面容灾水位",
+            "sub": "4 平面稳态利用率 < 75.0%"
+          }
+        ]
+      },
+      {
+        "label": "3. 机架与带外隔离",
+        "sub": "反亲和 / OOB 审计",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "Raft 3 副本排布",
+            "sub": "严禁 2 副本落同一 ToR"
+          },
+          {
+            "label": "OOB 独立性校验",
+            "sub": "零业务网依赖与独立供电"
+          }
+        ]
+      },
+      {
+        "label": "4. 无损摘流变更闭环",
+        "sub": "RFC 8326 GSHUT",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "注入 65535:0 排空",
+            "sub": "确认转发速率降为底噪"
+          },
+          {
+            "label": "回切前误码观察",
+            "sub": "稳定 5 分钟零丢包再引流"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章 Clos 容量、故障域与无损摘流 Runbook"
+}

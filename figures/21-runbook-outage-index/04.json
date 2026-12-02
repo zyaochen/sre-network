@@ -1,0 +1,58 @@
+{
+  "type": "milestones",
+  "title": "六起 BGP 路由大事故：一行缺护栏的策略几分钟内波及全球",
+  "subtitle": "从 2008 年子前缀黑洞到 2022 年全表灌爆核心网，单点配置失误靠无过滤协议扩散",
+  "items": [
+    {
+      "when": "2008-02",
+      "title": "YouTube 子前缀劫持",
+      "lines": [
+        "/24 黑洞压制合法 /22",
+        "漏挂 NO_EXPORT 断网 2 h"
+      ]
+    },
+    {
+      "when": "2019-06",
+      "title": "Verizon 优化器泄露",
+      "lines": [
+        "/21 明细违背无谷原则",
+        "Cloudflare 掉流 15% 近 2 h"
+      ]
+    },
+    {
+      "when": "2020-07",
+      "title": "Cloudflare 亚特兰大",
+      "lines": [
+        "误删 from 留裸 accept",
+        "流量跌 50% 持续 27 min"
+      ]
+    },
+    {
+      "when": "2020-08",
+      "title": "CenturyLink 环路",
+      "lines": [
+        "畸形 Flowspec 致会话崩溃",
+        "全球流量跌 3.5% 约 4.5 h"
+      ]
+    },
+    {
+      "when": "2021-10",
+      "title": "Meta 骨干断网与自锁",
+      "tone": "risk",
+      "lines": [
+        "权威 DNS 全局同步撤回",
+        "带外门禁自锁断网 6 h"
+      ]
+    },
+    {
+      "when": "2022-07",
+      "title": "Rogers 删过滤器瘫痪",
+      "tone": "risk",
+      "lines": [
+        "外部全表冲垮核心路由器",
+        "全国通信支付中断逾 15 h"
+      ]
+    }
+  ],
+  "source": "来源：RIPE NCC、Cloudflare 与 Meta 2008–2022 公开故障报告"
+}

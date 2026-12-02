@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">千卡规模下 Ring 步数延迟失控，双二叉树稳压在 2.80 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 MiB 梯度桶在 50 GB/s 总线带宽与 5 us 单步延迟下，随 GPU 规模的完成耗时</text>
+<text x="40" y="140" font-size="12" fill="#646A73">AllReduce 耗时（ms）</text>
+<line x1="72.4" y1="452" x2="976.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="392" x2="976.8" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="396" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="332" x2="976.8" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="336" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="272" x2="976.8" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="276" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="212" x2="976.8" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="216" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="976.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="298.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">64</text>
+<text x="524.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">256</text>
+<text x="750.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">1024</text>
+<text x="976.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">4096</text>
+<text x="524.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">参与同步的 GPU 规模 (张)</text>
+<polygon points="72.4,437.5 298.5,432.4 524.6,420.7 750.7,374.5 976.8,190.2 976.8,452 72.4,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="72.4,437.5 298.5,432.4 524.6,420.7 750.7,374.5 976.8,190.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="437.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="427.5" font-size="12" fill="#D83931" font-weight="bold">2.42ms</text>
+<circle cx="298.5" cy="432.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="298.5" y="420.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">3.27ms</text>
+<circle cx="524.6" cy="420.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="516.6" y="410.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">5.22ms</text>
+<circle cx="750.7" cy="374.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="750.7" y="396.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">12.91ms</text>
+<circle cx="976.8" cy="190.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,435.7 298.5,435.6 524.6,435.4 750.7,435.3 976.8,435.2" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="435.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="298.5" cy="435.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="524.6" cy="435.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="750.7" cy="435.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="750.7" y="423.3" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">2.78ms</text>
+<circle cx="976.8" cy="435.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="988.8" y="191.2" font-size="13" fill="#D83931" font-weight="bold">Ring AllReduce O(N)</text>
+<text x="988.8" y="207.2" font-size="12" fill="#D83931">43.63ms</text>
+<text x="988.8" y="436.2" font-size="13" fill="#2EA121" font-weight="bold">双二叉树 O(log₂N)</text>
+<text x="988.8" y="452.2" font-size="12" fill="#2EA121">2.8ms</text>
+<text x="968.8" y="180.2" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">步进延迟占 40.95 ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：NCCL 2.4 双二叉树算法 (Sanders et al., 2009) 与本文公式复算</text>
+</svg>

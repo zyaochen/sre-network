@@ -1,0 +1,87 @@
+# Online edition of book/, published to GitHub Pages by .github/workflows/pages.yml.
+# Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
+site_name: SRE-Network
+site_url: https://zyaochen.github.io/sre-network/
+site_description: SRE 的网络工程体系：从基础协议栈与内核转发、单数据中心 Clos 与 BGP、多数据中心骨干与多活、云原生 CNI 与 eBPF，讲到 AI 基础设施的 RDMA 与万卡集群运维。22 篇，附排障清单与复算脚本。
+repo_url: https://github.com/zyaochen/sre-network
+repo_name: zyaochen/sre-network
+edit_uri: blob/main/book/
+docs_dir: book
+site_dir: site
+copyright: <a href="https://zyaochen.github.io/">zyaochen</a> · MIT
+
+theme:
+  name: material
+  custom_dir: docs-site/overrides
+  language: zh
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.sections
+    - navigation.path
+    - navigation.footer
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - content.action.view
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: 切换到暗色 }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: 切换到亮色 }
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+
+plugins:
+  - search:
+      # lunr.zh needs a server-side segmenter; split on every CJK character instead.
+      lang: en
+      separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])|(?<=[\u3400-\u9fff])|(?=[\u3400-\u9fff])'
+
+hooks:
+  - docs-site/hooks.py
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - footnotes
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format {kwds: {mode: generic, tag: pre}}
+  - pymdownx.arithmatex:
+      generic: true
+      inline_syntax: [round]
+      block_syntax: [dollar, square]
+
+extra:
+  katex: true
+  repo_prefix: "book"
+  nav_stages:
+    基础: 基础层 · 协议栈、路由转发与单机内核
+    数据中心: 数据中心层 · Clos 拓扑、BGP、Overlay 与高速数据面
+    多数据中心: 多数据中心层 · 跨机房互联、自治系统、多活与入口防护
+    云原生: 云原生层 · CNI、服务转发、网关网格与 eBPF 可观测
+    AI 基础设施: AI 基础设施层 · 集合通信、RDMA 无损以太网与万卡运维
+    索引: 索引 · 排障清单总表、公开网络事故库与算术速查
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/zyaochen

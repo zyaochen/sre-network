@@ -1,0 +1,40 @@
+{
+  "type": "flow",
+  "title": "飞行记录仪叠加二分压测，3 分钟内揪出慢卡并热备自愈",
+  "subtitle": "万卡训练从 NCCL 通信挂死到自动摘除污染节点、切入热备续训的五步运维闭环",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "导出飞行记录",
+      "lines": ["Watchdog 600 s 触发前", "抓取未完成算子序号与对端 Rank"],
+      "metric": "10 s",
+      "tone": "main"
+    },
+    {
+      "title": "成对二分压测",
+      "lines": ["2,048 节点两两并发跑 nccl-tests", "跨组交叉复测锁定唯一慢节点"],
+      "metric": "90 s",
+      "tone": "main"
+    },
+    {
+      "title": "硬件三项核验",
+      "lines": ["查 mlxlink BER 与光功率", "核对 PCIe LnkSta 与 rdma 计数"],
+      "metric": "120 s",
+      "tone": "contrast"
+    },
+    {
+      "title": "隔离与关口止损",
+      "lines": ["kubectl cordon 加污点", "封禁闪断交换机口防路由震荡"],
+      "metric": "150 s",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "热备顶替续训",
+      "lines": ["调度预热空闲节点重编 Ring", "加载最近 Checkpoint 自动恢复"],
+      "metric": "180 s",
+      "tone": "good"
+    }
+  ],
+  "source": "来源：MegaScale (NSDI 2024) 容错系统与 Kubernetes Kueue 弹性训练实践"
+}

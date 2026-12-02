@@ -1,0 +1,129 @@
+{
+  "type": "timeline",
+  "title": "单卡通信拖尾 60 ms 会借同步屏障让全集群算力空转 25%",
+  "subtitle": "单轮训练迭代时序示意：16,383 张正常 GPU 被 1 条慢链路阻塞在 AllReduce 屏障前",
+  "source": "来源：Llama 3 16,384 H100 训练复盘 (Dubey et al., 2024) 与本文算例",
+  "axis": {
+    "min": 0,
+    "max": 260,
+    "ticks": [
+      0,
+      80,
+      160,
+      180,
+      240,
+      260
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "GPU 0",
+      "spans": [
+        {
+          "start": 0,
+          "end": 160,
+          "text": "前向+反向计算 160 ms",
+          "tone": "main"
+        },
+        {
+          "start": 160,
+          "end": 180,
+          "text": "20 ms",
+          "tone": "good"
+        },
+        {
+          "start": 180,
+          "end": 240,
+          "text": "空转 60 ms",
+          "tone": "base",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "GPU 1..16382",
+      "spans": [
+        {
+          "start": 0,
+          "end": 160,
+          "text": "前向+反向计算 160 ms",
+          "tone": "main"
+        },
+        {
+          "start": 160,
+          "end": 180,
+          "text": "20 ms",
+          "tone": "good"
+        },
+        {
+          "start": 180,
+          "end": 240,
+          "text": "16,383 卡同步等待 60 ms",
+          "tone": "base",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "慢节点 GPU k",
+      "spans": [
+        {
+          "start": 0,
+          "end": 160,
+          "text": "前向+反向计算 160 ms",
+          "tone": "main"
+        },
+        {
+          "start": 160,
+          "end": 240,
+          "text": "拥塞重传拖尾 80 ms",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "下一轮迭代",
+      "spans": [
+        {
+          "start": 240,
+          "end": 260,
+          "text": "全员解锁 Step+1",
+          "tone": "main"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 180,
+      "label": "理想屏障 180 ms",
+      "tone": "good"
+    },
+    {
+      "at": 240,
+      "label": "实际屏障 240 ms",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "GPU 计算",
+      "tone": "main"
+    },
+    {
+      "label": "正常通信",
+      "tone": "good"
+    },
+    {
+      "label": "慢链路拖尾",
+      "tone": "risk"
+    },
+    {
+      "label": "屏障等待空转",
+      "tone": "base",
+      "style": "dashed"
+    }
+  ]
+}

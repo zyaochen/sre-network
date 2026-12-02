@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 493" width="1200" height="493">
+<rect x="0" y="0" width="1200" height="493" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">eBGP 用增量前缀更新与路径策略取代全网 LSA 泛洪</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">千台级 Clos 机房控制面路由协议对比；右侧为 RFC 7938 标准架构</text>
+<rect x="40" y="128" width="548" height="301" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="482.4" y="148" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="525.2" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">故障半径大</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ OSPF 链路状态 IGP</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">全区域强制一致的拓扑数据库</text>
+<line x1="60" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="247" font-size="14" fill="#646A73">状态同步范围</text>
+<rect x="302.6" y="232" width="265.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="247" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">单口闪断触发全 Area LSA 泛洪</text>
+<line x1="60" y1="261" x2="568" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="285" font-size="14" fill="#646A73">路由重算开销</text>
+<text x="568" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">全区域节点重跑 SPF 最短路树</text>
+<line x1="60" y1="299" x2="568" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="323" font-size="14" fill="#646A73">逐跳过滤粒度</text>
+<text x="568" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Area 内部禁止过滤单条明细前缀</text>
+<line x1="60" y1="337" x2="568" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="361" font-size="14" fill="#646A73">多厂商互通性</text>
+<text x="568" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">LSA 节流定时器与汇总实现差异多</text>
+<line x1="60" y1="375" x2="568" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="399" font-size="14" fill="#646A73">维护排空手段</text>
+<text x="568" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">发布 Max-Metric 65535 全域重算</text>
+<rect x="612" y="128" width="548" height="301" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<rect x="1041.7" y="148" width="98.3" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="1090.8" y="164.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">超大规模首选</text>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ eBGP 路径向量协议</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">BGP-4 独立自治域逐跳通告</text>
+<line x1="632" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="247" font-size="14" fill="#646A73">状态同步范围</text>
+<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅增量发送受影响前缀 UPDATE</text>
+<line x1="632" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="285" font-size="14" fill="#646A73">路由重算开销</text>
+<text x="1140" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">按前缀线性比对 AS_PATH 长度</text>
+<line x1="632" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="323" font-size="14" fill="#646A73">逐跳过滤粒度</text>
+<text x="1140" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">每跳独立 prefix-list 与 route-map</text>
+<line x1="632" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="361" font-size="14" fill="#646A73">多厂商互通性</text>
+<text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">TCP 179 核心状态机极简且成熟</text>
+<line x1="632" y1="375" x2="1140" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="399" font-size="14" fill="#646A73">维护排空手段</text>
+<text x="1140" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">打标 GSHUT 65535:0 平滑迁流</text>
+<text x="40" y="469" font-size="12" fill="#646A73" data-role="source">来源：RFC 7938（Lapukhov et al., 2016）</text>
+</svg>

@@ -1,0 +1,108 @@
+{
+  "type": "graph",
+  "title": "二层环路无 TTL 兜底，单点 BPDU 丢失即可打满上联",
+  "subtitle": "大二层跨机柜洪泛扩散至全网；三层 ToR 把广播与 ARP 锁死在单机柜内",
+  "source": "来源：IEEE 802.1D/802.1w 与现代 Clos 机房实践",
+  "stages": [
+    {
+      "name": "架构与触发",
+      "nodes": [
+        {
+          "id": "s1",
+          "title": "大二层跨柜 + 闪断",
+          "sub": "BPDU 连续 3 次丢失"
+        },
+        {
+          "id": "s2",
+          "title": "三层 ToR 机柜终结",
+          "sub": "每柜独立 /24 或 /64",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "控制面反应",
+      "nodes": [
+        {
+          "id": "c1",
+          "title": "阻塞口误转转发态",
+          "sub": "STP 破环失效成物理环",
+          "tone": "risk"
+        },
+        {
+          "id": "c2",
+          "title": "上联走 eBGP 多路径",
+          "sub": "无阻塞口，全带宽利用",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "数据面行为",
+      "nodes": [
+        {
+          "id": "d1",
+          "title": "广播帧无 TTL 增殖",
+          "sub": "MAC 表高频翻转漂移",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "d2",
+          "title": "IP TTL 递减至 0 丢弃",
+          "sub": "三层环路可限速可追踪",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "故障爆炸半径",
+      "nodes": [
+        {
+          "id": "b1",
+          "title": "整片 VLAN 瘫痪",
+          "sub": "交换机 CPU 100% 失联",
+          "tone": "risk"
+        },
+        {
+          "id": "b2",
+          "title": "故障收敛在单机柜",
+          "sub": "跨机柜零广播扩散",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "s1",
+      "to": "c1",
+      "label": "超时破环失效"
+    },
+    {
+      "from": "c1",
+      "to": "d1",
+      "label": "未知单播洪泛"
+    },
+    {
+      "from": "d1",
+      "to": "b1",
+      "label": "线速风暴"
+    },
+    {
+      "from": "s2",
+      "to": "c2",
+      "label": "路由隔离二层"
+    },
+    {
+      "from": "c2",
+      "to": "d2",
+      "label": "按前缀转发"
+    },
+    {
+      "from": "d2",
+      "to": "b2",
+      "label": "隔离在叶节点"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "type": "flow",
+  "title": "物理口直滤租户 IP 必扑空，须沿四个观测点核对封包前后状态",
+  "subtitle": "从容器/虚机虚拟口到物理上联口，逐跳定界内层丢包、流表丢包与外层丢包",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "虚拟接入点",
+      "lines": [
+        "tap0 / vethxxx",
+        "直接滤租户内层 IP"
+      ],
+      "note": "MTU ≤ 1450 B",
+      "tone": "base"
+    },
+    {
+      "title": "软交换与 FDB",
+      "lines": [
+        "ovs-appctl / bridge fdb",
+        "查 VNI 与远端 VTEP"
+      ],
+      "note": "命中单播表项",
+      "tone": "main"
+    },
+    {
+      "title": "隧道逻辑口",
+      "lines": [
+        "ip -d -s link show vxlan0",
+        "核对 tx_dropped = 0"
+      ],
+      "note": "源端口熵正常",
+      "tone": "main"
+    },
+    {
+      "title": "物理上联口",
+      "lines": [
+        "tcpdump -ni eth0 -vvv",
+        "滤 udp port 4789/6081"
+      ],
+      "note": "透视内外双层头",
+      "tone": "good",
+      "emph": true
+    }
+  ],
+  "labels": [
+    "明文二层帧",
+    "匹配隧道口",
+    "压入 50 B 头"
+  ],
+  "callout": {
+    "text": "物理口 eth0 的外层 IP 头是两端 VTEP 地址，直接 tcpdump host <租户 IP> 只会得到 0 包假象"
+  },
+  "source": "来源：Linux iproute2 与 tcpdump 4.99+ VXLAN/GENEVE 解码机制"
+}

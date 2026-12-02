@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 924" width="1200" height="924">
+<rect x="0" y="0" width="1200" height="924" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RDS 早于 CDS 热身到达会触发瞬态 503 路由黑洞</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比无序推送触发的最终一致性窗口（上半段）与 ADS 先集群后路由的无损热身顺序（下半段）</text>
+<line x1="180" y1="186" x2="180" y2="860" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">外部或下游调用方</text>
+<line x1="460" y1="186" x2="460" y2="860" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Envoy Worker</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">无锁转发工作线程</text>
+<line x1="740" y1="186" x2="740" y2="860" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">Envoy 主线程</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">xDS 组装与热身状态机</text>
+<line x1="1020" y1="186" x2="1020" y2="860" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">xDS 控制面</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">istiod / Gateway 控制器</text>
+<rect x="40" y="204" width="304.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="192.1" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">异常路径：RDS 先于 CDS/EDS 生效引发瞬态 503</text>
+<line x1="352.2" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">1. 先推 RDS 将流量切向新集群</text>
+<text x="1010" y="274.6" font-size="13" fill="#1F2329" text-anchor="end">checkout-v2</text>
+<polyline points="1020,283 752,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,277 742,283 752,289" fill="#8F959E"/>
+<text x="730" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">2. TLS 槽位原子切换路由表（尚无 v2 集</text>
+<text x="730" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">群）</text>
+<polyline points="740,344 472,344" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,338 462,344 472,350" fill="#8F959E"/>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">3. 请求命中新路由规则寻址</text>
+<text x="190" y="396.6" font-size="13" fill="#1F2329">checkout-v2</text>
+<polyline points="180,405 448,405" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,399 458,405 448,411" fill="#8F959E"/>
+<text x="450" y="437.6" font-size="13" fill="#1F2329" text-anchor="end">4. 查无活跃集群或端点，瞬回 503 NR</text>
+<text x="450" y="457.6" font-size="13" fill="#1F2329" text-anchor="end">/ UH</text>
+<polyline points="460,466 192,466" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,460 182,466 192,472" fill="#8F959E"/>
+<text x="1010" y="498.6" font-size="13" fill="#1F2329" text-anchor="end">5. 滞后送达 CDS 与 EDS（产生百毫秒级</text>
+<text x="1010" y="518.5" font-size="13" fill="#1F2329" text-anchor="end">黑洞窗）</text>
+<polyline points="1020,527 752,527" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,521 742,527 752,533" fill="#8F959E"/>
+<rect x="40" y="543" width="326.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="203.2" y="559.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">护栏路径：ADS 按 CDS → EDS → LDS → RDS 顺序热身</text>
+<line x1="374.3" y1="555" x2="1160" y2="555" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">6. 先推 CDS 新集群并挂入 Warming 热</text>
+<text x="1010" y="613.5" font-size="13" fill="#1F2329" text-anchor="end">身态</text>
+<polyline points="1020,622 752,622" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,616 742,622 752,628" fill="#8F959E"/>
+<text x="1010" y="654.5" font-size="13" fill="#1F2329" text-anchor="end">7. 推送 EDS 就绪 Pod IP 完成集群激活</text>
+<polyline points="1020,663 752,663" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,657 742,663 752,669" fill="#8F959E"/>
+<text x="1010" y="695.5" font-size="13" fill="#1F2329" text-anchor="end">8. 最后推 RDS 切换路由权重至已激活</text>
+<text x="1010" y="715.5" font-size="13" fill="#1F2329" text-anchor="end">集群</text>
+<polyline points="1020,724 752,724" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,718 742,724 752,730" fill="#8F959E"/>
+<text x="730" y="756.5" font-size="13" fill="#1F2329" text-anchor="end">9. 无锁刷新线程本地快照，全程零未就绪</text>
+<text x="730" y="776.5" font-size="13" fill="#1F2329" text-anchor="end">引用</text>
+<polyline points="740,785 472,785" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,779 462,785 472,791" fill="#8F959E"/>
+<text x="190" y="817.5" font-size="13" fill="#1F2329">10. 请求零丢包平滑落入 checkout-v2 健</text>
+<text x="190" y="837.5" font-size="13" fill="#1F2329">康副本</text>
+<polyline points="180,846 448,846" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,840 458,846 448,852" fill="#8F959E"/>
+<text x="40" y="900" font-size="12" fill="#646A73" data-role="source">来源：Envoy xDS 协议最终一致性与 Cluster Warming 官方文档</text>
+</svg>

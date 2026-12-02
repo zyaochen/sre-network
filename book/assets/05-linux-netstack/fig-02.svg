@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RSS 用硬件哈希分流多队列，NAPI 轮询压低硬中断风暴</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">多队列网卡通过 MSI-X 绑核实现并行收包；无硬件多队列时退化为 RPS 软件跨核分发</text>
+<text x="144" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">网卡硬件分流</text>
+<text x="448" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">DMA 描述符环</text>
+<text x="752" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">软中断轮询与分发</text>
+<text x="1056" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">上层协议栈</text>
+<polyline points="252,252.2 293,252.2 293,209.7 330,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,203.7 340,209.7 330,215.7" fill="#8F959E"/>
+<polyline points="252,252.2 293,252.2 293,294.7 330,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,288.7 340,294.7 330,300.7" fill="#8F959E"/>
+<polyline points="556,209.7 634,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,203.7 644,209.7 634,215.7" fill="#8F959E"/>
+<polyline points="556,294.7 634,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,288.7 644,294.7 634,300.7" fill="#8F959E"/>
+<polyline points="860,209.7 901,209.7 901,252.2 938,252.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,246.2 948,252.2 938,258.2" fill="#8F959E"/>
+<polyline points="860,294.7 901,294.7 901,252.2 938,252.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,246.2 948,252.2 938,258.2" fill="#8F959E"/>
+<rect x="40" y="219.7" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">25G / 100G 网卡</text>
+<text x="144" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">Toeplitz 五元组哈希</text>
+<rect x="344" y="177.2" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rx_ring #0</text>
+<text x="448" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">独立 MSI-X 中断绑核</text>
+<rect x="344" y="262.2" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">rx_ring #1..N</text>
+<text x="448" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">并行写入主存 sk_buff</text>
+<rect x="648" y="177.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CPU0 NAPI 轮询</text>
+<text x="752" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">单次 poll 批量收 64 包</text>
+<rect x="648" y="262.2" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">RPS 跨核队列</text>
+<text x="752" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">IPI 分发，默认上限 1000</text>
+<rect x="952" y="219.7" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GRO / IP / TCP</text>
+<text x="1056" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">单轮上限 300 包或 2000 μs</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Scaling Documentation (RSS / RPS / NAPI)</text>
+</svg>

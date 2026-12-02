@@ -1,0 +1,59 @@
+{
+  "type": "compare",
+  "title": "网关直连 EndpointSlice 省去额外跳数并保留源地址",
+  "subtitle": "对比南北向网关经由 NodePort 二次转发与直接订阅 EndpointSlice 连向真实 Pod IP 的数据面差异",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "经由 NodePort / ClusterIP",
+      "tone": "base",
+      "verdict": "多一跳 NAT 且七层盲选",
+      "rows": [
+        [
+          "转发跳数",
+          "经任意节点 NodePort 多 1 跳"
+        ],
+        [
+          "真实源 IP",
+          "Cluster 策略跨机 SNAT 丢失"
+        ],
+        [
+          "七层均衡",
+          "退化为四层按连接哈希易倾斜"
+        ],
+        [
+          "单点隔离",
+          "仅见虚拟 VIP，难摘除慢副本"
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "直连 EndpointSlice Pod IP",
+      "primary": true,
+      "tone": "main",
+      "verdict": "云原生网关标准路径",
+      "rows": [
+        [
+          "转发跳数",
+          "直连目标 Pod IP（0 额外 NAT）"
+        ],
+        [
+          "真实源 IP",
+          "透传 X-Forwarded-For / PROXY v2"
+        ],
+        [
+          "七层均衡",
+          "按 Pod 建池跑最少请求算法"
+        ],
+        [
+          "单点隔离",
+          "连续 5xx 秒级触发异常点驱逐"
+        ]
+      ]
+    }
+  ],
+  "source": "来源：Kubernetes Gateway API 实现规范与 Envoy EDS 服务发现机制"
+}

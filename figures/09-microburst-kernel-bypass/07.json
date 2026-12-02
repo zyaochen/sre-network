@@ -1,0 +1,49 @@
+{
+  "type": "bars",
+  "title": "单核 64B 包率差出数十倍，DPDK 与原生 XDP 跨过千万级门槛",
+  "subtitle": "单颗现代 x86 物理核处理 64 B 最小帧的典型包率对比（参考线为 100G 线速 148.8 Mpps）",
+  "unit": " Mpps",
+  "ref": {
+    "value": 148.8,
+    "label": "100G 最小帧线速 148.8 Mpps"
+  },
+  "rows": [
+    {
+      "label": "Linux 内核栈（iptables + conntrack）",
+      "value": 1.2,
+      "tone": "risk",
+      "note": "逐包分配 sk_buff 与状态查表"
+    },
+    {
+      "label": "Linux 内核栈（无状态路由转发）",
+      "value": 2.0,
+      "tone": "base",
+      "note": "FIB 最长前缀匹配转发"
+    },
+    {
+      "label": "Generic XDP（skb 兼容模式）",
+      "value": 4.5,
+      "tone": "base",
+      "note": "已分配 sk_buff，仅做功能验证"
+    },
+    {
+      "label": "AF_XDP 零拷贝（UMEM 用户态环）",
+      "value": 16.0,
+      "tone": "contrast",
+      "note": "XDP_REDIRECT 直送用户态"
+    },
+    {
+      "label": "Native XDP（驱动层 DROP / TX）",
+      "value": 24.0,
+      "tone": "main",
+      "note": "CoNEXT 2018 单核实测基线"
+    },
+    {
+      "label": "DPDK PMD（用户态全轮询旁路）",
+      "value": 60.0,
+      "tone": "good",
+      "note": "VFIO + 大页内存 + SIMD 批处理"
+    }
+  ],
+  "source": "来源：CoNEXT 2018 XDP 论文、DPDK 性能报告与 100GbE 帧率标准"
+}

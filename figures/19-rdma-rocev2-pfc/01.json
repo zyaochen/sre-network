@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "RDMA 硬件卸载把时延压到微秒级，却要求端网死守无损水线",
+  "subtitle": "从应用显存零拷贝直写、网卡重传状态机到交换机 ECN/PFC 与轨道拓扑的四道硬件关卡",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "RNIC 零拷贝卸载",
+      "lines": [
+        "绕过内核直写远端 MR"
+      ],
+      "metric": "1.5 μs",
+      "tone": "main"
+    },
+    {
+      "title": "Go-Back-N 脆弱性",
+      "lines": [
+        "单包丢弃冲刷整窗流水线"
+      ],
+      "metric": "0.01%",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "DCQCN 提前踩刹",
+      "lines": [
+        "浅水位 ECN 触发高优 CNP"
+      ],
+      "metric": "Priority 6",
+      "tone": "good"
+    },
+    {
+      "title": "PFC 与轨道拓扑",
+      "lines": [
+        "预留飞行缓冲 + 同轨一跳"
+      ],
+      "metric": "114.7 KiB",
+      "tone": "base"
+    }
+  ],
+  "labels": [
+    "丢包敏感",
+    "端网闭环",
+    "拓扑兜底"
+  ],
+  "callout": {
+    "text": "日常拥塞靠浅队列 ECN/DCQCN 提前降速；PFC 仅作兜底安全气囊，配合轨道拓扑收敛跨跳冲突"
+  },
+  "source": "来源：Zhu et al. SIGCOMM 2015、Guo et al. SIGCOMM 2016 与本文算例"
+}

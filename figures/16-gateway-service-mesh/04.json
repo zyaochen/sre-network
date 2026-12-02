@@ -1,0 +1,91 @@
+{
+  "type": "sequence",
+  "title": "RDS 早于 CDS 热身到达会触发瞬态 503 路由黑洞",
+  "subtitle": "对比无序推送触发的最终一致性窗口（上半段）与 ADS 先集群后路由的无损热身顺序（下半段）",
+  "actors": [
+    {
+      "name": "客户端",
+      "sub": "外部或下游调用方",
+      "tone": "base"
+    },
+    {
+      "name": "Envoy Worker",
+      "sub": "无锁转发工作线程",
+      "tone": "main"
+    },
+    {
+      "name": "Envoy 主线程",
+      "sub": "xDS 组装与热身状态机",
+      "tone": "contrast"
+    },
+    {
+      "name": "xDS 控制面",
+      "sub": "istiod / Gateway 控制器",
+      "tone": "base"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "异常路径：RDS 先于 CDS/EDS 生效引发瞬态 503"
+    },
+    {
+      "at": 5,
+      "label": "护栏路径：ADS 按 CDS → EDS → LDS → RDS 顺序热身"
+    }
+  ],
+  "messages": [
+    {
+      "from": "xDS 控制面",
+      "to": "Envoy 主线程",
+      "text": "1. 先推 RDS 将流量切向新集群 checkout-v2"
+    },
+    {
+      "from": "Envoy 主线程",
+      "to": "Envoy Worker",
+      "text": "2. TLS 槽位原子切换路由表（尚无 v2 集群）"
+    },
+    {
+      "from": "客户端",
+      "to": "Envoy Worker",
+      "text": "3. 请求命中新路由规则寻址 checkout-v2"
+    },
+    {
+      "from": "Envoy Worker",
+      "to": "客户端",
+      "text": "4. 查无活跃集群或端点，瞬回 503 NR / UH",
+      "reply": true
+    },
+    {
+      "from": "xDS 控制面",
+      "to": "Envoy 主线程",
+      "text": "5. 滞后送达 CDS 与 EDS（产生百毫秒级黑洞窗）"
+    },
+    {
+      "from": "xDS 控制面",
+      "to": "Envoy 主线程",
+      "text": "6. 先推 CDS 新集群并挂入 Warming 热身态"
+    },
+    {
+      "from": "xDS 控制面",
+      "to": "Envoy 主线程",
+      "text": "7. 推送 EDS 就绪 Pod IP 完成集群激活"
+    },
+    {
+      "from": "xDS 控制面",
+      "to": "Envoy 主线程",
+      "text": "8. 最后推 RDS 切换路由权重至已激活集群"
+    },
+    {
+      "from": "Envoy 主线程",
+      "to": "Envoy Worker",
+      "text": "9. 无锁刷新线程本地快照，全程零未就绪引用"
+    },
+    {
+      "from": "客户端",
+      "to": "Envoy Worker",
+      "text": "10. 请求零丢包平滑落入 checkout-v2 健康副本"
+    }
+  ],
+  "source": "来源：Envoy xDS 协议最终一致性与 Cluster Warming 官方文档"
+}

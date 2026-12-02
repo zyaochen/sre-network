@@ -1,0 +1,52 @@
+{
+  "type": "line",
+  "title": "指标混入 Pod IP 使活跃时间序列随规模呈平方级爆炸",
+  "subtitle": "50 个微服务、400 条调用边、5 类状态码算例：对比按 Workload 聚合与混入源/目 Pod IP 的活跃序列数（单位：万条）",
+  "x": {
+    "labels": [
+      "250 Pod (r=5)",
+      "500 Pod (r=10)",
+      "1,000 Pod (r=20)",
+      "2,500 Pod (r=50)"
+    ],
+    "title": "集群总 Pod 规模（单服务副本数 r）"
+  },
+  "y": {
+    "title": "Prometheus 活跃时间序列",
+    "min": 0,
+    "max": 500,
+    "unit": " 万"
+  },
+  "series": [
+    {
+      "name": "混入 src_pod_ip × dst_pod_ip",
+      "values": [
+        5,
+        20,
+        80,
+        500
+      ],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "按 Workload 聚合 (恒为 0.2 万)",
+      "values": [
+        0.2,
+        0.2,
+        0.2,
+        0.2
+      ],
+      "tone": "good"
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "2 h 窗口若发版一轮更翻 4 倍至 2,000 万条"
+    }
+  ],
+  "source": "来源：Prometheus High Cardinality 最佳实践与本文 S = 400 × r² × 5 算例复算"
+}

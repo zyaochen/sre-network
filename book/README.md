@@ -1,0 +1,79 @@
+# NET-00｜索引｜SRE-Network：地图、篇目与阅读路径
+
+> 🎯 **这本书解决什么问题**：SRE 遇到的网络问题横跨五个世代——单机网卡丢包与 MTU 黑洞、机房 Spine-Leaf 的 ECMP 碰撞与微突发、跨洋专线与公网 BGP 劫持、Kubernetes 里的 `conntrack` 竞态与网格 503，以及万卡 GPU 集群里的 PFC 暂停风暴与光模块闪断。零散看全是孤立协议和命令；放在一起看，所有网络排障与架构设计都在处理同样的四个问题。这本书把五层网络串成一套完整体系，每篇配齐协议机制、定量算例、公开故障复盘和一份能直接照做的排障清单。
+>
+> 使用方式：想打通底层逻辑，从 NET-01 按顺序读；带着线上故障或架构评审问题来的，直接按下面的症状路径跳读，或先翻 NET-21（排障清单与事故总表）和 NET-22（公式速查与复算脚本）。文中公开数据核对于 2026 年 12 月。
+
+## 一句话主张
+
+从一根网线到跨洋骨干、再到万卡 GPU 集群，网络形态换了五轮，SRE 解决网络问题始终守住四个核心维度：**查连通与寻址**（包按什么规则走到哪）、**算容量与排队**（带宽时延积、缓冲与突发何时撑爆）、**控故障域与收敛**（断的时候影响多大范围、几毫秒切走且不引发全局连坐）、**建可观测与护栏**（在网卡、内核和交换机抓到丢包现场，不让一行路由配置撤掉全网）。
+
+![网络形态换了五轮，SRE 始终守住四个核心维度](assets/00-overview/fig-01.svg)
+
+| 维度 | 回答的核心问题 | 典型指标与工具 | 首次重点展开 |
+|---|---|---|---|
+| 连通与寻址 | 二层帧、三层路由、隧道封装、容器与 RDMA 地址怎样把包送到对端 | ARP/NDP、FIB 最长前缀匹配、MTU/MSS、VNI、GID/QPN、`ip route get` | NET-01、NET-02、NET-08、NET-14 |
+| 容量与排队 | 链路何时跑不满、缓冲何时溢出、重传和反压怎样把微秒抖动放大成秒级超时 | BDP、Mathis 吞吐上限、Ring/Socket 队列、浅缓冲微突发、PFC XOFF 水线 | NET-03、NET-05、NET-09、NET-19 |
+| 故障域与收敛 | 一根光纤、一台 ToR、一个可用区坏掉影响谁，控制面多久收敛且不触发次生雪崩 | Clos 收敛比、ECMP 碰撞率、BFD（`150 ms`）、Anycast/GSLB、单元化逃逸、包喷洒 | NET-06、NET-07、NET-11、NET-12、NET-20 |
+| 可观测与护栏 | 静默丢包落在哪一层，高危路由与安全策略变更怎样防自锁 | `ss`/`ethtool`/`nstat`、eBPF（`pwru`/Hubble）、光模块 DOM/FEC、路由变更门禁 | NET-05、NET-13、NET-17、NET-20 |
+
+## 篇目
+
+全书共 22 篇（20 篇正文分基础、数据中心、多数据中心、云原生、AI 基础设施五层，外加 NET-21、NET-22 两篇索引卷），合计约 75 万字符、200 张配图（本文统计，含总览 2 张与各篇 9 张）。每篇末尾附一份可检验的 Runbook 清单，22 篇共 267 项检查（其中正文 20 篇为 243 项），NET-21 按使用时机重排并汇总了 18 起公开网络事故；NET-22 收录七组核心网络工程算术公式，配套标准库脚本 `tools/arith.py` 可逐条复算。
+
+| # | 层 | 篇目 | 图 | 字符 |
+|---|---|---|---|---|
+| 01 | 基础 | [二层到三层：帧、VLAN、ARP/NDP 与 MTU 分片黑洞](./01-l2-l3-mtu.md) | 9 | 2.5 万 |
+| 02 | 基础 | [IP 路由与转发：最长前缀匹配、策略路由、ECMP 与非对称路径](./02-ip-routing-ecmp.md) | 9 | 2.8 万 |
+| 03 | 基础 | [TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](./03-tcp-congestion.md) | 9 | 3.9 万 |
+| 04 | 基础 | [UDP、QUIC 与应用层握手：DNS 全链路、TLS 1.3 与 HTTP/3](./04-udp-quic-dns-tls.md) | 9 | 3.0 万 |
+| 05 | 基础 | [Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列](./05-linux-netstack.md) | 9 | 4.6 万 |
+| 06 | 数据中心 | [数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md) | 9 | 3.1 万 |
+| 07 | 数据中心 | [数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](./07-dc-bgp-bfd.md) | 9 | 3.1 万 |
+| 08 | 数据中心 | [网络虚拟化与卸载：VXLAN、GENEVE、BGP EVPN 与 SmartNIC/DPU](./08-overlay-evpn-dpu.md) | 9 | 3.1 万 |
+| 09 | 数据中心 | [微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md) | 9 | 4.6 万 |
+| 10 | 多数据中心 | [跨机房互联与骨干网：光层 DWDM、专线、MPLS TE 与 SRv6](./10-dci-backbone-srv6.md) | 9 | 3.4 万 |
+| 11 | 多数据中心 | [互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md) | 9 | 3.2 万 |
+| 12 | 多数据中心 | [多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md) | 9 | 3.4 万 |
+| 13 | 多数据中心 | [边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md) | 9 | 3.0 万 |
+| 14 | 云原生 | [容器网络底座：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) | 9 | 3.5 万 |
+| 15 | 云原生 | [Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md) | 9 | 3.5 万 |
+| 16 | 云原生 | [南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md) | 9 | 3.5 万 |
+| 17 | 云原生 | [云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md) | 9 | 3.3 万 |
+| 18 | AI 基础设施 | [AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](./18-ai-collective-traffic.md) | 9 | 3.4 万 |
+| 19 | AI 基础设施 | [RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md) | 9 | 3.4 万 |
+| 20 | AI 基础设施 | [万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](./20-gpu-fabric-sre.md) | 9 | 3.2 万 |
+| 21 | 索引 | [网络排障 Runbook 总表与公开网络事故案例库](./21-runbook-outage-index.md) | 9 | 3.4 万 |
+| 22 | 索引 | [网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md) | 9 | 3.2 万 |
+
+## 阅读路径
+
+![按线上症状五分钟定位到对应篇目与排障清单](assets/00-overview/fig-02.svg)
+
+| 你手上的问题 | 先读 | 再读 |
+|---|---|---|
+| `ping` 小包全通，一发大请求或做 TLS 握手就卡死 | NET-01、NET-08 | NET-14 |
+| 专线带宽买了 10G，单连接只能跑出几十 Mbps | NET-03、NET-10 | NET-22 第 1–2 章 |
+| 监控看网卡和交换机分钟级利用率不到 20%，线上却频繁重传、p99 毛刺 | NET-05、NET-09 | NET-03 |
+| 要评审新机房网络架构（Clos 规模、收敛比、eBGP vs OSPF、Overlay） | NET-06、NET-07 | NET-08、NET-22 第 4 章 |
+| 做同城双活、异地多活或跨云专线，想算清时延底线和切流顺序 | NET-10、NET-12 | NET-11、NET-13 |
+| 某地区用户报连不上，或遭遇 DDoS 洪泛、BGP 路由异常 | NET-11、NET-13 | NET-21 第 3–5 章 |
+| Kubernetes 里 Pod 滚动发布偶发 502/503，或 DNS 偶发 5 秒超时 | NET-15、NET-17 | NET-14、NET-16 |
+| 在选 CNI（VXLAN / BGP / 云 ENI）或评估要不要从 Sidecar 切 Ambient Mesh | NET-14、NET-16 | NET-15 |
+| 接手 GPU 训推集群，遇到 `nccl-tests` 带宽腰斩、PFC 风暴、光模块闪断或 PD 分离改造 | NET-18、NET-19 | NET-20、NET-22 第 7 章 |
+| 值班被叫醒要快速定界，或者想给团队出网络混沌演练题 | NET-21 | 对应篇目的最后一章 |
+
+## 与我其他系列的分工
+
+| 主题 | 在这里 | 在别处 |
+|---|---|---|
+| SLO、事故指挥、无责复盘、通用容灾与变更制度 | 只写网络层的收敛、切流、灰度门禁与排障动作 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
+| PCIe / NVLink 硬件细节、CUDA 内核、NCCL 源码与 GPU 硬件可靠性 | NET-18 至 NET-20 聚焦集群网络拓扑、RoCEv2/IB、包喷洒与网络侧排障 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) 第 11、13、17、18、20 章 |
+| PD 分离推理调度器、NIXL / Mooncake 引擎内部实现 | NET-20 算清 KV Cache 跨网传输带宽与时延需求 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) 第 14、15 章，[LLM 系列](https://zyaochen.github.io/llm-atlas/) LLM-71 |
+| nginx 四层/七层代理配置与源码实现 | NET-04、NET-16 讲协议层与云原生 Gateway API 选型 | [nginx 运维、开发与云原生](https://zyaochen.github.io/nginx-devops/) |
+
+## 限制
+
+- **事实与数字全部来自公开资料**：IETF RFC、IEEE / ITU-T / IBTA / UEC 标准、SIGCOMM / NSDI / OSDI / FAST 论文、Linux 内核文档，以及各家公开发布的故障复盘报告；正文每个事实带内联引用，可直接点开核对。
+- **算例是示意与理论上下界**：没有公开出处的参数均标明「示意」或「本文推算」，可用仓库内的 `tools/arith.py` 逐条复算，不代表特定生产集群的实测读数。
+- **命令与阈值需先在测试环境核验**：各篇末尾的 Runbook 清单提供定界顺序和量化判据，涉及内核 `sysctl`、路由撤销、防火墙与交换机水线的写操作，上线前需按具体内核版本与交换机芯片型号演练验证。

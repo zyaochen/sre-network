@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">QUIC 在 UDP 之上内置流与加密，拆掉传输层队头阻塞</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">HTTP/3 与 QUIC 协议栈分层职责；右侧标注贯穿全栈的 SRE 运维关注点</text>
+<rect x="40" y="128" width="934.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">应用语义层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">RFC 9114</text>
+<rect x="256.8" y="144" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="369.8" y="177" font-size="14" fill="#1F2329" text-anchor="middle">HTTP/3 帧封装</text>
+<rect x="494.7" y="144" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="607.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">QPACK 头部压缩</text>
+<text x="607.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">RFC 9204 解耦流序</text>
+<rect x="732.6" y="144" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="845.5" y="177" font-size="14" fill="#1F2329" text-anchor="middle">Alt-Svc 升级通告</text>
+<polyline points="507.2,219 507.2,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="501.2,231 507.2,241 513.2,231" fill="#8F959E"/>
+<rect x="40" y="244" width="934.5" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">QUIC 流与传输层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">RFC 9000 用户态</text>
+<rect x="256.8" y="260" width="225.9" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="369.8" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">独立字节流复用</text>
+<text x="369.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">单包丢失只卡单流</text>
+<rect x="494.7" y="260" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="607.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Connection ID</text>
+<text x="607.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">跨 NAT 迁移不断连</text>
+<rect x="732.6" y="260" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="845.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">单调递增包号</text>
+<text x="845.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">消除重传 RTT 歧义</text>
+<polyline points="507.2,335 507.2,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="501.2,347 507.2,357 513.2,347" fill="#8F959E"/>
+<rect x="40" y="360" width="934.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">QUIC 加密握手层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">RFC 9001</text>
+<rect x="256.8" y="376" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="369.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">内嵌 TLS 1.3</text>
+<text x="369.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">首次 1 RTT / 恢复 0 RTT</text>
+<rect x="494.7" y="376" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="607.6" y="409" font-size="14" fill="#1F2329" text-anchor="middle">包头与载荷全加密</text>
+<rect x="732.6" y="376" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="845.5" y="409" font-size="14" fill="#1F2329" text-anchor="middle">阻断中间件篡改</text>
+<polyline points="507.2,451 507.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="501.2,463 507.2,473 513.2,463" fill="#8F959E"/>
+<rect x="40" y="476" width="934.5" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">内核与数据报层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">Linux 内核</text>
+<rect x="256.8" y="492" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="369.8" y="525" font-size="14" fill="#1F2329" text-anchor="middle">UDP 443 端口</text>
+<rect x="494.7" y="492" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="607.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">UDP GSO / GRO</text>
+<text x="607.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">批量收发降 CPU</text>
+<rect x="732.6" y="492" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="845.5" y="525" font-size="14" fill="#1F2329" text-anchor="middle">IP 路由与 ECMP</text>
+<rect x="986.5" y="128" width="173.5" height="436" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1073.2" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">生产护栏</text>
+<rect x="1002.5" y="184" width="141.5" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1073.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">3 倍防放大上限</text>
+<rect x="1002.5" y="238" width="141.5" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1073.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">CID 感知四层转发</text>
+<rect x="1002.5" y="292" width="141.5" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1073.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">UDP 443 拦截回退</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：RFC 9000（QUIC）、RFC 9114（HTTP/3）与 RFC 9204（QPACK）</text>
+</svg>

@@ -1,0 +1,83 @@
+{
+  "type": "sequence",
+  "title": "EVPN Type-2 路由提前同步 MAC/IP，本地 VTEP 代答拦截跨柜 ARP",
+  "subtitle": "将二层未知地址泛洪转化为 MP-BGP 增量路由同步，消除全网广播风暴",
+  "actors": [
+    {
+      "name": "VM-A (柜 1)",
+      "sub": "10.1.10.11"
+    },
+    {
+      "name": "Leaf-1 VTEP",
+      "sub": "开启 ARP 抑制",
+      "tone": "main"
+    },
+    {
+      "name": "Spine EVPN RR",
+      "sub": "MP-BGP 控制面"
+    },
+    {
+      "name": "Leaf-2 VTEP",
+      "sub": "远端接入交换机",
+      "tone": "main"
+    },
+    {
+      "name": "VM-B (柜 2)",
+      "sub": "10.1.10.22"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段一：VM-B 上线或热迁移触发控制面 Type-2 通告"
+    },
+    {
+      "at": 3,
+      "label": "阶段二：VM-A 首包广播 ARP 被本柜 Leaf-1 就地代答"
+    }
+  ],
+  "messages": [
+    {
+      "from": "VM-B (柜 2)",
+      "to": "Leaf-2 VTEP",
+      "text": "发送免费 GARP (10.1.10.22 -> MAC-B)"
+    },
+    {
+      "from": "Leaf-2 VTEP",
+      "to": "Spine EVPN RR",
+      "text": "BGP UPDATE Type-2 (VNI 10010, MAC-B, 10.1.10.22)"
+    },
+    {
+      "from": "Spine EVPN RR",
+      "to": "Leaf-1 VTEP",
+      "text": "反射 Type-2 路由，预置本地 FDB 与 neigh 表"
+    },
+    {
+      "from": "VM-A (柜 1)",
+      "to": "Leaf-1 VTEP",
+      "text": "广播 ARP Request：谁拥有 10.1.10.22？"
+    },
+    {
+      "from": "Leaf-1 VTEP",
+      "to": "VM-A (柜 1)",
+      "text": "ARP Suppression 本地单播代答 MAC-B",
+      "reply": true
+    },
+    {
+      "from": "VM-A (柜 1)",
+      "to": "Leaf-1 VTEP",
+      "text": "发送单播数据帧 (目的 MAC-B)"
+    },
+    {
+      "from": "Leaf-1 VTEP",
+      "to": "Leaf-2 VTEP",
+      "text": "VXLAN 单播封装直达 Leaf-2 Loopback"
+    },
+    {
+      "from": "Leaf-2 VTEP",
+      "to": "VM-B (柜 2)",
+      "text": "剥离外层头并交付原始二层帧"
+    }
+  ],
+  "source": "来源：RFC 7432 §7.2、RFC 8365 与 FRR EVPN 实现机制"
+}

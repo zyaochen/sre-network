@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">南北网关与东西网格在四层服务之上补齐七层韧性</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下从集群南北入口深入东西向网格与四层底座；右侧对应全书四个核心网络维度</text>
+<rect x="40" y="128" width="812.3" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">南北网关入口</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">Gateway API</text>
+<rect x="248" y="144" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="392.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">三层角色分权治理</text>
+<text x="392.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">基础设施、平台与研发解耦</text>
+<rect x="548.1" y="144" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="692.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">直连 EndpointSlice</text>
+<text x="692.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">旁路 NodePort 保留真实源 IP</text>
+<polyline points="446.1,219 446.1,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="440.1,231 446.1,241 452.1,231" fill="#8F959E"/>
+<rect x="40" y="244" width="812.3" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">Envoy 七层引擎</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">xDS / stats</text>
+<rect x="248" y="260" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="392.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">xDS 动态增量下发</text>
+<text x="392.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">LDS/RDS/CDS/EDS 热身收敛</text>
+<rect x="548.1" y="260" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="692.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">熔断、驱逐与同区优先</text>
+<text x="692.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">默认 1024 上限与 66.7% 水位</text>
+<polyline points="446.1,335 446.1,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="440.1,347 446.1,357 452.1,347" fill="#8F959E"/>
+<rect x="40" y="360" width="812.3" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D46B08" font-weight="bold">东西向服务网格</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">Sidecar / Ambient</text>
+<rect x="248" y="376" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="392.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Pod 级 Sidecar 劫持</text>
+<text x="392.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">15006/15001 双跳代理与内存税</text>
+<rect x="548.1" y="376" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="692.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Ambient 分层网格</text>
+<text x="692.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">节点 ztunnel 15008 + Waypoint</text>
+<polyline points="446.1,451 446.1,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="440.1,463 446.1,473 452.1,463" fill="#8F959E"/>
+<rect x="40" y="476" width="812.3" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">四层容器底座</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">CNI / Socket LB</text>
+<rect x="248" y="492" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="392.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">扁平容器网络寻址</text>
+<text x="392.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">veth / IPVLAN / Host-Routing</text>
+<rect x="548.1" y="492" width="288.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="692.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">连接级虚拟地址翻译</text>
+<text x="692.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">无法感知 HTTP/2 流与七层故障</text>
+<rect x="864.3" y="128" width="295.7" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1012.1" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四维治理与观测入口</text>
+<rect x="880.3" y="184" width="263.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1012.1" y="211" font-size="14" fill="#1F2329" text-anchor="middle">连通寻址：直连 PodIP 与 HBONE</text>
+<rect x="880.3" y="238" width="263.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1012.1" y="265" font-size="14" fill="#1F2329" text-anchor="middle">容量排队：默认 1024 阈值与内存税</text>
+<rect x="880.3" y="292" width="263.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1012.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">故障收敛：异常点驱逐与跨区溢出</text>
+<rect x="880.3" y="346" width="263.7" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1012.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测护栏：响应标志与 mTLS 灰度</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Gateway API v1.2、Envoy 与 Istio Ambient 架构规范</text>
+</svg>

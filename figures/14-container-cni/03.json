@@ -1,0 +1,87 @@
+{
+  "type": "compare",
+  "title": "IPVLAN 复用宿主机单 MAC，规避交换机表溢出与云端防欺骗",
+  "subtitle": "三种绕开虚拟网桥的内核直通设备对比；✗ = 规模受限，✓ = 大规模云原生推荐",
+  "source": "来源：Linux Kernel macvlan / ipvlan 官方文档",
+  "cards": [
+    {
+      "title": "MACVLAN Bridge",
+      "subtitle": "二层多 MAC 分流",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "云端受限",
+      "rows": [
+        [
+          "Pod MAC 地址",
+          "每 Pod 独立随机 MAC"
+        ],
+        [
+          "ToR 与云 VPC",
+          {
+            "v": "撞表上限且触发防欺骗",
+            "tone": "risk"
+          }
+        ],
+        [
+          "ARP / 广播噪音",
+          "透传二层广播与多播"
+        ],
+        [
+          "宿主 Netfilter",
+          "绕过宿主机钩子"
+        ]
+      ]
+    },
+    {
+      "title": "IPVLAN L2 模式",
+      "subtitle": "单 MAC 二层直通",
+      "id": "②",
+      "verdict": "二层备选",
+      "rows": [
+        [
+          "Pod MAC 地址",
+          "共享宿主机 eth0 单 MAC"
+        ],
+        [
+          "ToR 与云 VPC",
+          "单 MAC 零硬件表膨胀"
+        ],
+        [
+          "ARP / 广播噪音",
+          "仍处理 ARP 与广播帧"
+        ],
+        [
+          "宿主 Netfilter",
+          "绕过宿主机 iptables"
+        ]
+      ]
+    },
+    {
+      "title": "IPVLAN L3 / L3S",
+      "subtitle": "纯三层无广播直通",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "大规模推荐",
+      "rows": [
+        [
+          "Pod MAC 地址",
+          "共享宿主机 eth0 单 MAC"
+        ],
+        [
+          "ToR 与云 VPC",
+          "纯 IP 路由零 MAC 泛洪"
+        ],
+        [
+          "ARP / 广播噪音",
+          "彻底消除二层广播"
+        ],
+        [
+          "宿主 Netfilter",
+          "L3S 保留 conntrack 兼容"
+        ]
+      ]
+    }
+  ]
+}

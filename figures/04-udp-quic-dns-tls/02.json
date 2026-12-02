@@ -1,0 +1,87 @@
+{
+  "type": "timeline",
+  "title": "默认 5 s 超时让主 DNS 静默丢包直接拖慢整条请求",
+  "subtitle": "resolv.conf 默认 timeout:5 attempts:2 与调优配置在主节点静默丢包时的耗时对比",
+  "source": "来源：Linux man 5 resolv.conf 与本文示意算例",
+  "axis": {
+    "min": 0,
+    "max": 10,
+    "ticks": [0, 1, 2, 5, 10],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "单节点全丢包",
+      "spans": [
+        {
+          "start": 0,
+          "end": 5,
+          "text": "第 1 次等 5 s",
+          "tone": "risk"
+        },
+        {
+          "start": 5,
+          "end": 10,
+          "text": "第 2 次等 5 s 报错",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "默认主挂切备",
+      "spans": [
+        {
+          "start": 0,
+          "end": 5,
+          "text": "主节点超时 5 s",
+          "tone": "risk"
+        },
+        {
+          "start": 5,
+          "end": 6,
+          "text": "备节点响应",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "调优 timeout:1",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "主超时 1 s",
+          "tone": "contrast"
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "text": "切备恢复",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 5,
+      "label": "默认首探超时 5 s",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "默认 5 s 超时等待",
+      "tone": "risk"
+    },
+    {
+      "label": "调优 1 s 快速超时",
+      "tone": "contrast"
+    },
+    {
+      "label": "备节点正常应答窗口",
+      "tone": "good"
+    }
+  ]
+}

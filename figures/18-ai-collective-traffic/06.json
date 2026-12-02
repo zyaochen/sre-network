@@ -1,0 +1,55 @@
+{
+  "type": "line",
+  "title": "千卡规模下 Ring 步数延迟失控，双二叉树稳压在 2.80 ms",
+  "subtitle": "64 MiB 梯度桶在 50 GB/s 总线带宽与 5 us 单步延迟下，随 GPU 规模的完成耗时",
+  "source": "来源：NCCL 2.4 双二叉树算法 (Sanders et al., 2009) 与本文公式复算",
+  "x": {
+    "labels": [
+      "8",
+      "64",
+      "256",
+      "1024",
+      "4096"
+    ],
+    "title": "参与同步的 GPU 规模 (张)"
+  },
+  "y": {
+    "title": "AllReduce 耗时",
+    "unit": " ms",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "Ring AllReduce O(N)",
+      "values": [
+        2.42,
+        3.27,
+        5.22,
+        12.91,
+        43.63
+      ],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "双二叉树 O(log₂N)",
+      "values": [
+        2.71,
+        2.74,
+        2.76,
+        2.78,
+        2.80
+      ],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 4,
+      "text": "步进延迟占 40.95 ms"
+    }
+  ]
+}

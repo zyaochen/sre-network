@@ -1,0 +1,46 @@
+{
+  "type": "table",
+  "title": "会话卡在 Active 或掉线先查 TCP 179、TTL 与接口 MTU",
+  "subtitle": "FRRouting vtysh show bgp summary 常见异常状态、根因与首选验证命令",
+  "source": "来源：RFC 4271、RFC 5082 与 FRRouting 运维文档",
+  "columns": [
+    "BGP 状态表现",
+    "协议与内核层根因",
+    "报文或日志特征",
+    "首选验证命令"
+  ],
+  "highlight_row": 4,
+  "tone": "risk",
+  "rows": [
+    [
+      "Idle (PfxCt 锁死)",
+      "触发 max-prefix 熔断或管理 shutdown",
+      "日志报 Maximum-prefix exceeded",
+      "vtysh -c 'show bgp neighbor'"
+    ],
+    [
+      "Connect / Active 循环",
+      "TCP 179 被防火墙拦截或未监听",
+      "ss 见 SYN-SENT 重传或收 RST",
+      "ss -tnp '( sport = :179 or dport = :179 )'"
+    ],
+    [
+      "Active (GTSM 丢包)",
+      "开启 TTL Security 但跨跳使 TTL < 255",
+      "抓包见 TTL=254 被内核静默丢弃",
+      "tcpdump -ni eth0 -vv tcp port 179"
+    ],
+    [
+      "OpenSent / OpenConfirm",
+      "两端 ASN、Router-ID 或能力集冲突",
+      "收 NOTIFICATION Code 2 报错",
+      "vtysh -c 'show bgp neighbor'"
+    ],
+    [
+      "Established 后 180 s 断连",
+      "接口 MTU 不匹配（9000 对 1500）卡死大包",
+      "60 B Keepalive 通，发全表时超时",
+      "ping -M do -s 8972 <peer_ip>"
+    ]
+  ]
+}

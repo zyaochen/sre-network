@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">10 Gbps 链路 RTT 从 0.1 ms 到 150 ms，满速窗口涨 1,500 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">固定 10 Gbps 带宽下的带宽时延积（BDP）；对数刻度，对比传统 64 KiB 默认窗口</text>
+<text x="196.6" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">机房内（0.1 ms）</text>
+<rect x="210.6" y="140.8" width="949.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.6" y="140.8" width="74.3" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="292.9" y="159.3" font-size="13" fill="#646A73">0.12 MiB</text>
+<text x="356.2" y="159.3" font-size="13" fill="#646A73">· 125,000 B</text>
+<text x="196.6" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">同城双活（2 ms）</text>
+<rect x="210.6" y="182.8" width="949.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.6" y="182.8" width="340.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="559.2" y="201.3" font-size="13" fill="#646A73">2.38 MiB</text>
+<text x="622.5" y="201.3" font-size="13" fill="#646A73">· 2,500,000 B</text>
+<text x="196.6" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">跨省千公里（10 ms）</text>
+<rect x="210.6" y="224.8" width="949.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.6" y="224.8" width="484.3" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="702.8" y="243.3" font-size="13" fill="#646A73">11.92 MiB</text>
+<text x="774" y="243.3" font-size="13" fill="#646A73">· 12,500,000 B</text>
+<text x="196.6" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">跨洲专线（50 ms）</text>
+<rect x="210.6" y="266.8" width="949.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.6" y="266.8" width="627.7" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="846.3" y="285.3" font-size="13" fill="#245BDB" font-weight="bold">59.6 MiB</text>
+<text x="925.1" y="285.3" font-size="13" fill="#646A73">· 62,500,000 B</text>
+<text x="196.6" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">跨太平洋（150 ms）</text>
+<rect x="210.6" y="308.8" width="949.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="210.6" y="308.8" width="725.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="944.3" y="327.3" font-size="13" fill="#D83931" font-weight="bold">178.81 MiB</text>
+<text x="1042.9" y="327.3" font-size="13" fill="#646A73">· 187,500,000 B</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：RFC 7323 与 tools/arith.py bdp 复算（1 MiB = 1,048,576 B）</text>
+</svg>

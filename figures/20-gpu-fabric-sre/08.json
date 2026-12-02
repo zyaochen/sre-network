@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "单卡亚健康卡死万卡屏障，根因收敛于四类硬件退化",
+  "subtitle": "同步训练触发 600 s Watchdog 超时或整网 MFU 骤降时的端网故障拆解树",
+  "root": {
+    "label": "万卡作业挂死或慢节点拖尾",
+    "sub": "16,384 卡同步集合通信受单一慢链路木桶限制",
+    "tone": "risk",
+    "children": [
+      {
+        "label": "光层灰故障",
+        "sub": "端口 Up 却间歇丢帧",
+        "tone": "risk",
+        "children": [
+          {"label": "KP4 FEC 越过悬崖", "sub": "Pre-FEC BER > 2.4e-4"},
+          {"label": "光模块秒级闪断", "sub": "日均 3–5 次 Flap 震荡"}
+        ]
+      },
+      {
+        "label": "主机总线降级",
+        "sub": "显存 DMA 排空受阻",
+        "tone": "contrast",
+        "children": [
+          {"label": "PCIe 协商降速降宽", "sub": "Gen5 x16 跌至 Gen3 x4"},
+          {"label": "ACS 未关绕行 CPU", "sub": "PIX 退化为 SYS 掉速"}
+        ]
+      },
+      {
+        "label": "RNIC 传输异常",
+        "sub": "重传与反压风暴",
+        "tone": "contrast",
+        "children": [
+          {"label": "固件卡死发 PFC", "sub": "暂停超 100–200 ms"},
+          {"label": "乱序与 ACK 超时", "sub": "out_of_sequence 飙升"}
+        ]
+      },
+      {
+        "label": "拓扑与路由错配",
+        "sub": "跨轨绕行与哈希极化",
+        "tone": "base",
+        "children": [
+          {"label": "LLDP 跨轨插错线", "sub": "NIC-i 误插异号 Rail"},
+          {"label": "BGP 黑洞或碰撞", "sub": "Spine 局部丢包重传"}
+        ]
+      }
+    ]
+  },
+  "source": "来源：MegaScale (NSDI 2024)、Meta Llama 3 (2024) 与 PyTorch Flight Recorder"
+}

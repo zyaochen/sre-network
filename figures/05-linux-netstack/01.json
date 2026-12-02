@@ -1,0 +1,61 @@
+{
+  "type": "flow",
+  "title": "单机收发包经过五道队列关卡，任一满溢都会静默丢包",
+  "subtitle": "从物理网卡 DMA 到应用 Socket 再到发包调度，每一站都有独立容量上限与丢包计数器",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "NIC Ring Buffer",
+      "lines": [
+        "DMA 写入 rx_ring (256–4096)",
+        "满溢计 rx_missed_errors"
+      ],
+      "metric": "4096 帧",
+      "tone": "base"
+    },
+    {
+      "title": "NAPI 与软中断",
+      "lines": [
+        "NET_RX_SOFTIRQ 预算 2000 μs",
+        "耗尽计 time_squeeze"
+      ],
+      "metric": "300 包",
+      "tone": "main"
+    },
+    {
+      "title": "Netfilter 状态表",
+      "lines": [
+        "五元组哈希跟踪连接",
+        "表满触发 dropping packet"
+      ],
+      "metric": "320 B",
+      "tone": "risk"
+    },
+    {
+      "title": "Socket 双队列",
+      "lines": [
+        "SYN 队列与 Accept 队列",
+        "溢出计 ListenOverflows"
+      ],
+      "metric": "4096",
+      "tone": "contrast"
+    },
+    {
+      "title": "Qdisc 与 BQL 发包",
+      "lines": [
+        "fq_codel 调度入 tx_ring",
+        "SKB_DROP_REASON 定位丢包"
+      ],
+      "metric": "BQL",
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "label": "排障铁律",
+    "text": "先看哪一层的计数器在涨，再动手改 sysctl；盲抄旧博客参数往往把瓶颈推向下一站",
+    "tone": "main"
+  },
+  "source": "来源：Linux Kernel Networking Documentation (6.x) 与本文梳理"
+}

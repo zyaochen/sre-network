@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 546" width="1200" height="546">
+<rect x="0" y="0" width="1200" height="546" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">百 G 以上跨城互联优选裸纤配 400ZR+ 彩光直驱</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">五种跨机房互联（DCI）承载形态在单纤容量、附加转发时延、KMZ 透明度与适用带宽拐点上的量化对比</text>
+<rect x="40" y="128" width="1120" height="354" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="234" width="1118" height="62" fill="#F0F4FF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="420" x2="1159" y2="420" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="354" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">DCI 承载形态</text>
+<text x="303.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">单纤 / 单线容量</text>
+<text x="506.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">设备附加时延</text>
+<text x="658.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">KMZ 路由可见性</text>
+<text x="805.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">典型加密与字节开销</text>
+<text x="1025.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">适用带宽拐点</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">裸光纤 + 传统 DWDM 传</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">输平台</text>
+<text x="303.8" y="196.9" font-size="14" fill="#1F2329">96 波 × 400 Gbps</text>
+<text x="303.8" y="218.9" font-size="14" fill="#1F2329">(38.4 Tbps)</text>
+<text x="506.1" y="196.9" font-size="14" fill="#1F2329">＜ 5 μs (纯</text>
+<text x="506.1" y="218.9" font-size="14" fill="#1F2329">光放)</text>
+<text x="658.9" y="196.9" font-size="14" fill="#1F2329">100% 透明</text>
+<text x="658.9" y="218.9" font-size="14" fill="#1F2329">可控</text>
+<text x="805.9" y="196.9" font-size="14" fill="#1F2329">L1 OTNsec / L2</text>
+<text x="805.9" y="218.9" font-size="14" fill="#1F2329">MACsec (32 B)</text>
+<text x="1025.8" y="196.9" font-size="14" fill="#1F2329">≥ 1.6 Tbps</text>
+<text x="1025.8" y="218.9" font-size="14" fill="#1F2329">主干</text>
+<text x="58" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">裸光纤 + 400ZR/ZR+ 彩</text>
+<text x="58" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">光直插</text>
+<text x="303.8" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">单波 400 Gbps (省</text>
+<text x="303.8" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">独立传输盒)</text>
+<text x="506.1" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">＜ 5 μs (路由</text>
+<text x="506.1" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">直驱)</text>
+<text x="658.9" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">100% 透明</text>
+<text x="658.9" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">可控</text>
+<text x="805.9" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">端口线速 MACsec</text>
+<text x="805.9" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">(32 B)</text>
+<text x="1025.8" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">100 Gbps –</text>
+<text x="1025.8" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">1.6 Tbps</text>
+<text x="58" y="331.9" font-size="14" fill="#1F2329">运营商 OTN / 波长专线</text>
+<text x="303.8" y="320.9" font-size="14" fill="#1F2329">10 Gbps – 400</text>
+<text x="303.8" y="342.9" font-size="14" fill="#1F2329">Gbps</text>
+<text x="506.1" y="320.9" font-size="14" fill="#1F2329">10 – 100 μs</text>
+<text x="506.1" y="342.9" font-size="14" fill="#1F2329">(电交叉)</text>
+<text x="658.9" y="320.9" font-size="14" fill="#1F2329">部分可见 (签</text>
+<text x="658.9" y="342.9" font-size="14" fill="#1F2329">SRLG)</text>
+<text x="805.9" y="331.9" font-size="14" fill="#1F2329">二层 MACsec (32 B)</text>
+<text x="1025.8" y="320.9" font-size="14" fill="#1F2329">跨省长距无裸</text>
+<text x="1025.8" y="342.9" font-size="14" fill="#1F2329">纤资源</text>
+<text x="58" y="382.9" font-size="14" fill="#1F2329">运营商 MPLS VPN 三层</text>
+<text x="58" y="404.9" font-size="14" fill="#1F2329">专线</text>
+<text x="303.8" y="382.9" font-size="14" fill="#1F2329">100 Mbps – 10</text>
+<text x="303.8" y="404.9" font-size="14" fill="#1F2329">Gbps</text>
+<text x="506.1" y="382.9" font-size="14" fill="#1F2329">1 – 15 ms</text>
+<text x="506.1" y="404.9" font-size="14" fill="#1F2329">(多跳排队)</text>
+<text x="658.9" y="382.9" font-size="14" fill="#1F2329">黑盒 (内部重</text>
+<text x="658.9" y="404.9" font-size="14" fill="#1F2329">路由遮蔽)</text>
+<text x="805.9" y="382.9" font-size="14" fill="#1F2329">IPsec ESP (56 –</text>
+<text x="805.9" y="404.9" font-size="14" fill="#1F2329">72 B)</text>
+<text x="1025.8" y="382.9" font-size="14" fill="#1F2329">＜ 10 Gbps 分</text>
+<text x="1025.8" y="404.9" font-size="14" fill="#1F2329">支互联</text>
+<text x="58" y="444.9" font-size="14" fill="#1F2329">公有云专线 (DX / ER /</text>
+<text x="58" y="466.9" font-size="14" fill="#1F2329">Interconnect)</text>
+<text x="303.8" y="455.9" font-size="14" fill="#1F2329">1 Gbps – 400 Gbps</text>
+<text x="506.1" y="444.9" font-size="14" fill="#1F2329">0.5 – 5 ms</text>
+<text x="506.1" y="466.9" font-size="14" fill="#1F2329">(接入网关)</text>
+<text x="658.9" y="455.9" font-size="14" fill="#1F2329">仅接入段可见</text>
+<text x="805.9" y="444.9" font-size="14" fill="#1F2329">MACsec + BGP</text>
+<text x="805.9" y="466.9" font-size="14" fill="#1F2329">IPsec</text>
+<text x="1025.8" y="444.9" font-size="14" fill="#1F2329">混合云入云</text>
+<text x="1025.8" y="466.9" font-size="14" fill="#1F2329">边界</text>
+<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：ITU-T G.694.1、OIF 400ZR 规范与主流运营商/云厂商公开规格</text>
+</svg>

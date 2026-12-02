@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "关闭网卡隧道 TSO 卸载会让 25G VXLAN 单流吞吐跌去八成",
+  "subtitle": "25 Gbps 网卡单流有效吞吐对比（前两项为单核软中断受限示意基准，后两项为理论载荷上限）",
+  "unit": " Gbps",
+  "rows": [
+    {
+      "label": "关闭隧道卸载（内核软切分 46 包 / 64 KiB）",
+      "value": 4.5,
+      "tone": "risk",
+      "note": "ksoftirqd 打满单核"
+    },
+    {
+      "label": "仅开外层校验和（仍缺 tx-udp_tnl-segmentation）",
+      "value": 9.2,
+      "tone": "contrast",
+      "note": "软件分段拷贝仍在"
+    },
+    {
+      "label": "开启硬件 VXLAN TSO/GRO（1500 B 物理 MTU）",
+      "value": 22.92,
+      "tone": "main",
+      "note": "达 91.68% 载荷上限"
+    },
+    {
+      "label": "硬件 TSO/GRO + 9000 B 巨型帧（8950 B 内层）",
+      "value": 24.65,
+      "tone": "good",
+      "note": "达 98.58% 载荷上限"
+    }
+  ],
+  "ref": {
+    "value": 25.0,
+    "label": "25 Gbps 物理线速"
+  },
+  "source": "来源：Linux Kernel Networking Offloads 文档与 tools/arith.py 载荷率复算"
+}

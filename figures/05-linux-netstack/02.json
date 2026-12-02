@@ -1,0 +1,90 @@
+{
+  "type": "graph",
+  "title": "RSS 用硬件哈希分流多队列，NAPI 轮询压低硬中断风暴",
+  "subtitle": "多队列网卡通过 MSI-X 绑核实现并行收包；无硬件多队列时退化为 RPS 软件跨核分发",
+  "stages": [
+    {
+      "name": "网卡硬件分流",
+      "nodes": [
+        {
+          "id": "nic",
+          "title": "25G / 100G 网卡",
+          "sub": "Toeplitz 五元组哈希",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "DMA 描述符环",
+      "nodes": [
+        {
+          "id": "rx0",
+          "title": "rx_ring #0",
+          "sub": "独立 MSI-X 中断绑核",
+          "tone": "main"
+        },
+        {
+          "id": "rx1",
+          "title": "rx_ring #1..N",
+          "sub": "并行写入主存 sk_buff",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "软中断轮询与分发",
+      "nodes": [
+        {
+          "id": "napi0",
+          "title": "CPU0 NAPI 轮询",
+          "sub": "单次 poll 批量收 64 包",
+          "tone": "good"
+        },
+        {
+          "id": "rps",
+          "title": "RPS 跨核队列",
+          "sub": "IPI 分发，默认上限 1000",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "上层协议栈",
+      "nodes": [
+        {
+          "id": "stack",
+          "title": "GRO / IP / TCP",
+          "sub": "单轮上限 300 包或 2000 μs",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "nic",
+      "to": "rx0"
+    },
+    {
+      "from": "nic",
+      "to": "rx1"
+    },
+    {
+      "from": "rx0",
+      "to": "napi0"
+    },
+    {
+      "from": "rx1",
+      "to": "rps"
+    },
+    {
+      "from": "napi0",
+      "to": "stack"
+    },
+    {
+      "from": "rps",
+      "to": "stack"
+    }
+  ],
+  "source": "来源：Linux Kernel Scaling Documentation (RSS / RPS / NAPI)"
+}

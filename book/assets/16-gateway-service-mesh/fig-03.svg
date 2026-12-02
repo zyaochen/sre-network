@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 467" width="1200" height="467">
+<rect x="0" y="0" width="1200" height="467" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">网关直连 EndpointSlice 省去额外跳数并保留源地址</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比南北向网关经由 NodePort 二次转发与直接订阅 EndpointSlice 连向真实 Pod IP 的数据面差异</text>
+<rect x="40" y="128" width="548" height="275" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 经由 NodePort / ClusterIP</text>
+<rect x="90" y="181" width="155.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="167.7" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">多一跳 NAT 且七层盲选</text>
+<line x1="60" y1="225" x2="568" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="259" font-size="14" fill="#646A73">转发跳数</text>
+<text x="568" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">经任意节点 NodePort 多 1 跳</text>
+<line x1="60" y1="273" x2="568" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="297" font-size="14" fill="#646A73">真实源 IP</text>
+<text x="568" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Cluster 策略跨机 SNAT 丢失</text>
+<line x1="60" y1="311" x2="568" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="335" font-size="14" fill="#646A73">七层均衡</text>
+<text x="568" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">退化为四层按连接哈希易倾斜</text>
+<line x1="60" y1="349" x2="568" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="373" font-size="14" fill="#646A73">单点隔离</text>
+<text x="568" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅见虚拟 VIP，难摘除慢副本</text>
+<rect x="612" y="128" width="548" height="275" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 直连 EndpointSlice Pod IP</text>
+<rect x="662" y="181" width="136.5" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="730.2" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">云原生网关标准路径</text>
+<line x1="632" y1="225" x2="1140" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="259" font-size="14" fill="#646A73">转发跳数</text>
+<text x="1140" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">直连目标 Pod IP（0 额外 NAT）</text>
+<line x1="632" y1="273" x2="1140" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="297" font-size="14" fill="#646A73">真实源 IP</text>
+<text x="1140" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">透传 X-Forwarded-For / PROXY v2</text>
+<line x1="632" y1="311" x2="1140" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="335" font-size="14" fill="#646A73">七层均衡</text>
+<text x="1140" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">按 Pod 建池跑最少请求算法</text>
+<line x1="632" y1="349" x2="1140" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="373" font-size="14" fill="#646A73">单点隔离</text>
+<text x="1140" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">连续 5xx 秒级触发异常点驱逐</text>
+<text x="40" y="443" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Gateway API 实现规范与 Envoy EDS 服务发现机制</text>
+</svg>

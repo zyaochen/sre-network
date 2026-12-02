@@ -1,0 +1,45 @@
+{
+  "type": "bars",
+  "title": "1500B 下 VXLAN 吃掉 50B，巨型帧把有效率拉回 98.58%",
+  "subtitle": "单包 TCP 有效载荷占物理线缆总字节（含 38B 以太网帧开销）的比例",
+  "source": "来源：tools/arith.py mtu 复算",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "9000B 裸转发（MSS 8960B）",
+      "value": 99.14,
+      "tone": "good",
+      "note": "逼近物理极限"
+    },
+    {
+      "label": "9000B + VXLAN 50B（MSS 8910B）",
+      "value": 98.58,
+      "tone": "good",
+      "note": "机房 Overlay 推荐"
+    },
+    {
+      "label": "1500B 裸转发（MSS 1460B）",
+      "value": 94.93,
+      "tone": "main",
+      "note": "公网标准基线"
+    },
+    {
+      "label": "1500B + GRE 24B（MSS 1436B）",
+      "value": 93.37,
+      "tone": "base",
+      "note": "DSR 与轻量隧道"
+    },
+    {
+      "label": "1500B + VXLAN 50B（MSS 1410B）",
+      "value": 91.68,
+      "tone": "contrast",
+      "note": "未开巨型帧的云网络"
+    },
+    {
+      "label": "1500B + WireGuard 60B（MSS 1400B）",
+      "value": 91.03,
+      "tone": "risk",
+      "note": "IPv4 加密隧道"
+    }
+  ]
+}

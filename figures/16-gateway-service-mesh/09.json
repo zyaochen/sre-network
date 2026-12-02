@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "网关与网格故障按标志、同步态、水位与证书四路定界",
+  "subtitle": "线上突增 502/503/504 或切换严格 mTLS 异常时，从访问日志出发按四条分支 30 秒定位根因",
+  "root": {
+    "label": "网关 / 网格流量异常",
+    "sub": "先查 RESPONSE_FLAGS 再验控制面与水位",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 访问日志定界",
+        "sub": "拆解 502/503/504",
+        "tone": "main",
+        "children": [
+          {
+            "label": "UH / UF / NR",
+            "sub": "查端点健康、端口与路由"
+          },
+          {
+            "label": "UO / UT / RL",
+            "sub": "查熔断上限、慢查询与配额"
+          }
+        ]
+      },
+      {
+        "label": "2. 控制面同步态",
+        "sub": "istioctl proxy-status",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "STALE / NOT SENT",
+            "sub": "查 istiod 负载与推送延迟"
+          },
+          {
+            "label": "千服务内存暴涨",
+            "sub": "配 Sidecar CRD 裁剪出口"
+          }
+        ]
+      },
+      {
+        "label": "3. 连接池与长连接",
+        "sub": "/stats/prometheus",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "overflow > 0",
+            "sub": "上调默认 1024 断路器阈值"
+          },
+          {
+            "label": "偶发 503 UC",
+            "sub": "对齐空闲超时 下游 < 上游"
+          }
+        ]
+      },
+      {
+        "label": "4. 零信任与退出",
+        "sub": "mTLS / Native Sidecar",
+        "tone": "good",
+        "children": [
+          {
+            "label": "切 STRICT 断连",
+            "sub": "先开 PERMISSIVE 清明文流"
+          },
+          {
+            "label": "Job 跑完不退出",
+            "sub": "升级 K8s 1.29+ 原生边车"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 5 章网关与服务网格排障及 mTLS 灰度迁移 Runbook"
+}

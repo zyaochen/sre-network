@@ -1,0 +1,36 @@
+{
+  "type": "bars",
+  "title": "中间跳 45% 丢包而末跳 0%，根因是控制面限速",
+  "subtitle": "mtr 发送 100 个探测包时各跳显示的丢包率（%）；末跳 0% 证明业务转发无损",
+  "source": "来源：本文 1.4 节 mtr -rwzbc 100 排障算例",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "第 1 跳 ToR 接入网关",
+      "value": 0,
+      "tone": "base"
+    },
+    {
+      "label": "第 2 跳 Spine 交换机",
+      "value": 0,
+      "tone": "base"
+    },
+    {
+      "label": "第 3 跳 骨干核心路由器",
+      "value": 45,
+      "tone": "contrast",
+      "note": "CoPP 限速丢弃超时回包"
+    },
+    {
+      "label": "第 4 跳 对端汇聚交换机",
+      "value": 0,
+      "tone": "base"
+    },
+    {
+      "label": "第 5 跳 目标业务主机",
+      "value": 0,
+      "tone": "good",
+      "note": "端到端 0% 真实丢包"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "type": "graph",
+  "title": "k 口商用交换机折叠为两层全活 ECMP 无阻塞矩阵",
+  "subtitle": "k = 64 口交换机拆为 32 下联 + 32 上联：64 台 Leaf 与 32 台 Spine 支撑 2,048 个 1:1 端口",
+  "stages": [
+    {
+      "name": "源机架接入（Leaf）",
+      "nodes": [
+        {
+          "id": "leaf1",
+          "title": "Leaf #1",
+          "sub": "32 下联 + 32 上联全活",
+          "tone": "main"
+        },
+        {
+          "id": "leaf2",
+          "title": "Leaf #2..64",
+          "sub": "二层终结于机架顶置",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "多平面脊柱（Spine）",
+      "nodes": [
+        {
+          "id": "sp1",
+          "title": "Spine #1",
+          "sub": "64 口全连每台 Leaf",
+          "tone": "good"
+        },
+        {
+          "id": "sp2",
+          "title": "Spine #2..32",
+          "sub": "32 路 ECMP 等价哈希",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "目的机架接入（Leaf）",
+      "nodes": [
+        {
+          "id": "leaf63",
+          "title": "Leaf #63",
+          "sub": "跨机架固定经 1 台 Spine",
+          "tone": "main"
+        },
+        {
+          "id": "leaf64",
+          "title": "Leaf #64",
+          "sub": "合计 2,048 个无阻塞口",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "leaf1",
+      "to": "sp1"
+    },
+    {
+      "from": "leaf1",
+      "to": "sp2"
+    },
+    {
+      "from": "leaf2",
+      "to": "sp1"
+    },
+    {
+      "from": "leaf2",
+      "to": "sp2"
+    },
+    {
+      "from": "sp1",
+      "to": "leaf63"
+    },
+    {
+      "from": "sp1",
+      "to": "leaf64"
+    },
+    {
+      "from": "sp2",
+      "to": "leaf63"
+    },
+    {
+      "from": "sp2",
+      "to": "leaf64"
+    }
+  ],
+  "source": "来源：Charles Clos (1953) 无阻塞多级网络与 tools/arith.py clos 64 复算"
+}

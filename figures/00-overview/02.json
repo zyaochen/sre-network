@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "按线上症状五分钟定位到对应篇目与排障清单",
+  "subtitle": "先分清是不通、慢、发布报错、跨区切流还是 AI 训推卡顿，再翻对应篇目",
+  "source": "来源：SRE-Network 阅读路径与 NET-21 清单总表",
+  "root": {
+    "label": "线上网络症状",
+    "sub": "22 篇 · 267 项检查",
+    "tone": "main",
+    "children": [
+      {
+        "label": "包不通 / 偶发超时",
+        "sub": "连通与寻址",
+        "tone": "base",
+        "children": [
+          { "label": "小包通大包卡死", "sub": "NET-01 / NET-08 MTU" },
+          { "label": "局部地区不可达", "sub": "NET-02 / NET-11 BGP" }
+        ]
+      },
+      {
+        "label": "吞吐低 / 长尾毛刺",
+        "sub": "容量与排队",
+        "tone": "base",
+        "children": [
+          { "label": "带宽跑不满", "sub": "NET-03 BDP / Mathis" },
+          { "label": "均值低却狂丢包", "sub": "NET-05 / NET-09 微突发" }
+        ]
+      },
+      {
+        "label": "容器 / 网格报错",
+        "sub": "云原生层",
+        "tone": "base",
+        "children": [
+          { "label": "滚动发布报 502/503", "sub": "NET-15 / NET-16" },
+          { "label": "DNS 偶发 5 秒超时", "sub": "NET-04 / NET-17" }
+        ]
+      },
+      {
+        "label": "AI 训推挂死 / 慢卡",
+        "sub": "AI 基础设施层",
+        "tone": "risk",
+        "children": [
+          { "label": "PFC 风暴与死锁", "sub": "NET-19 水线与看门狗" },
+          { "label": "NCCL 超时与光衰", "sub": "NET-18 / NET-20 慢节点" }
+        ]
+      }
+    ]
+  }
+}

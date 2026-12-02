@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 662" width="1200" height="662">
+<rect x="0" y="0" width="1200" height="662" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单边 RDMA Write 经硬件 DMA 直写远端显存，对端 CPU 零参与</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">控制面一次性注册 Memory Region 换取 rkey，数据面经门铃与硬件传输层直写远端内存</text>
+<line x1="180" y1="186" x2="180" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">发端应用/GPU</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">本地源缓冲 MR</text>
+<line x1="460" y1="186" x2="460" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">发送端 RNIC</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">硬件 QP (SQ/CQ)</text>
+<line x1="740" y1="186" x2="740" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">接收端 RNIC</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">验 rkey + DMA 引擎</text>
+<line x1="1020" y1="186" x2="1020" y2="598" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">收端内存/HBM</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">远端目标 MR</text>
+<rect x="40" y="204" width="354.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="217.3" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：控制面注册 MR 与带外交换凭证（慢路径一次性）</text>
+<line x1="402.5" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">ibv_reg_mr 锁页建立 MTT 表</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="1010" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">带外同步远端虚拟地址 va 与 32 位 rkey</text>
+<polyline points="1020,304 192,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,298 182,304 192,310" fill="#8F959E"/>
+<rect x="40" y="320" width="401.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="241" y="336.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：数据面 MMIO 门铃与单边零拷贝直写（对端 CPU 零唤醒）</text>
+<line x1="449.9" y1="332" x2="1160" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="370.6" font-size="13" fill="#1F2329">压入 WQE 并敲击 MMIO Doorbell</text>
+<polyline points="180,379 448,379" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,373 458,379 448,385" fill="#8F959E"/>
+<text x="450" y="411.6" font-size="13" fill="#1F2329" text-anchor="end">PCIe DMA 读取本地源内存块</text>
+<polyline points="460,420 192,420" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,414 182,420 192,426" fill="#8F959E"/>
+<text x="470" y="452.6" font-size="13" fill="#1F2329">发 UDP 4791 报文 (BTH + RETH)</text>
+<polyline points="460,461 728,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,455 738,461 728,467" fill="#8F959E"/>
+<text x="750" y="493.6" font-size="13" fill="#1F2329">硬件校验 rkey 直写目标地址</text>
+<polyline points="740,502 1008,502" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,496 1018,502 1008,508" fill="#8F959E"/>
+<text x="730" y="534.5" font-size="13" fill="#1F2329" text-anchor="end">硬件回传 RC ACK (AETH)</text>
+<polyline points="740,543 472,543" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,537 462,543 472,549" fill="#8F959E"/>
+<text x="450" y="575.5" font-size="13" fill="#1F2329" text-anchor="end">写入 CQE 标记发送完成</text>
+<polyline points="460,584 192,584" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,578 182,584 192,590" fill="#8F959E"/>
+<text x="40" y="638" font-size="12" fill="#646A73" data-role="source">来源：IBTA Specification Vol. 1 与 RoCEv2 Annex A17</text>
+</svg>

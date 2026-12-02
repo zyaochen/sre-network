@@ -1,0 +1,70 @@
+{
+  "type": "compare",
+  "title": "高吞吐集群全量抓包严重丢帧，eBPF 内核态过滤直击丢包点",
+  "subtitle": "在 25 Gbps 宿主机与万级 Pod 动态轮转环境下，对比传统 AF_PACKET 抓包与 eBPF 内核追踪栈",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "传统 tcpdump / 全量 pcap",
+      "subtitle": "AF_PACKET 报文拷贝至用户态分析",
+      "tone": "base",
+      "verdict": "万 Pod 环境失灵",
+      "rows": [
+        [
+          "内核数据拷贝",
+          "匹配的完整帧拷入用户态写盘"
+        ],
+        {
+          "k": "25 Gbps 满载开销",
+          "v": "单核打满且缓冲区大量丢帧",
+          "tone": "risk"
+        },
+        [
+          "容器身份上下文",
+          "仅见瞬时 IP，10 min 后已被复用"
+        ],
+        [
+          "静默丢包定位力",
+          "仅知未出网卡，不知死在何函数"
+        ],
+        [
+          "mTLS 加密载荷",
+          "满屏密文，无会话密钥无法解码"
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "eBPF 追踪栈 (pwru + Hubble)",
+      "subtitle": "内核态就地过滤、聚合与元数据富化",
+      "tone": "main",
+      "primary": true,
+      "verdict": "生产排障利器",
+      "rows": [
+        [
+          "内核数据拷贝",
+          "内核态过滤，仅经环形缓冲发摘要"
+        ],
+        [
+          "25 Gbps 满载开销",
+          "常驻流观测 CPU 稳定在 1%–3%"
+        ],
+        [
+          "容器身份上下文",
+          "采集当刻绑定 Pod/Namespace 标签"
+        ],
+        [
+          "静默丢包定位力",
+          "直出丢包内核函数与原因枚举码"
+        ],
+        [
+          "mTLS 加密载荷",
+          "授权下挂 SSL_write uprobe 读明文"
+        ]
+      ]
+    }
+  ],
+  "source": "来源：Cilium Hubble / pwru 文档与 Brendan Gregg《BPF Performance Tools》"
+}

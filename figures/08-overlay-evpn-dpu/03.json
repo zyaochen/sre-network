@@ -1,0 +1,135 @@
+{
+  "type": "graph",
+  "title": "外层 UDP 源端口注入内层五元组哈希，避免整条隧道钉死单链路",
+  "subtitle": "同一对 VTEP 间外层 IP 与目的端口 4789 恒定，全靠动态源端口 49152–65535 提供 ECMP 熵",
+  "stages": [
+    {
+      "name": "租户内层并发流",
+      "nodes": [
+        {
+          "id": "f1",
+          "title": "流 A (10.0.1.5:51204)",
+          "sub": "访问 10.0.2.8:443"
+        },
+        {
+          "id": "f2",
+          "title": "流 B (10.0.1.9:53810)",
+          "sub": "访问 10.0.2.12:8080"
+        },
+        {
+          "id": "f3",
+          "title": "反例：固定源端口",
+          "sub": "所有内层流共用同一外层端口",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "源 VTEP 封装",
+      "nodes": [
+        {
+          "id": "v1",
+          "title": "UDP sport = 54321",
+          "sub": "dst 4789 · VNI 10010",
+          "tone": "main"
+        },
+        {
+          "id": "v2",
+          "title": "UDP sport = 61088",
+          "sub": "dst 4789 · VNI 10010",
+          "tone": "main"
+        },
+        {
+          "id": "v3",
+          "title": "UDP sport = 4789",
+          "sub": "零哈希熵（配置缺陷）",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "Spine 16 路 ECMP",
+      "nodes": [
+        {
+          "id": "s1",
+          "title": "Spine-1 物理链路",
+          "sub": "承载流 A · 带宽均摊"
+        },
+        {
+          "id": "s2",
+          "title": "Spine-2 物理链路",
+          "sub": "承载流 B · 带宽均摊"
+        },
+        {
+          "id": "s3",
+          "title": "Spine-3 单口打满",
+          "sub": "100% 隧道流量极化",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "目的 VTEP 接收",
+      "nodes": [
+        {
+          "id": "d1",
+          "title": "解封还原内层帧",
+          "sub": "多路并行无拥塞",
+          "tone": "good"
+        },
+        {
+          "id": "d2",
+          "title": "浅缓冲尾部丢包",
+          "sub": "余下 15 路闲置 0%",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "f1",
+      "to": "v1",
+      "label": "五元组哈希"
+    },
+    {
+      "from": "f2",
+      "to": "v2",
+      "label": "五元组哈希"
+    },
+    {
+      "from": "f3",
+      "to": "v3",
+      "label": "常量端口"
+    },
+    {
+      "from": "v1",
+      "to": "s1",
+      "label": "桶 #1"
+    },
+    {
+      "from": "v2",
+      "to": "s2",
+      "label": "桶 #2"
+    },
+    {
+      "from": "v3",
+      "to": "s3",
+      "label": "锁死单桶"
+    },
+    {
+      "from": "s1",
+      "to": "d1"
+    },
+    {
+      "from": "s2",
+      "to": "d1"
+    },
+    {
+      "from": "s3",
+      "to": "d2",
+      "label": "队列溢出"
+    }
+  ],
+  "source": "来源：RFC 7348 §5 与 RFC 8926 §3.3 隧道外层源端口规范"
+}

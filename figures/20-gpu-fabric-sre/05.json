@@ -1,0 +1,17 @@
+{
+  "type": "bars",
+  "title": "25G 容器网搬 KV 需 429.5 ms，400G RDMA 压至 26.84 ms",
+  "subtitle": "单请求 4096 词元 KV Cache 跨节点理想线速传输耗时（ms，对数刻度，越短越好）",
+  "unit": " ms",
+  "log": true,
+  "rows": [
+    {"label": "80L GQA BF16 (1280.00 MiB) @ 25G Pod TCP", "value": 429.5, "tone": "risk", "note": "击穿 TTFT SLO"},
+    {"label": "80L GQA BF16 (1280.00 MiB) @ 100G RoCEv2", "value": 107.37, "tone": "contrast"},
+    {"label": "80L GQA BF16 (1280.00 MiB) @ 400G 单口 RDMA", "value": 26.84, "tone": "main"},
+    {"label": "80L GQA FP8 (640.00 MiB) @ 400G 单口 RDMA", "value": 13.42, "tone": "main"},
+    {"label": "61L MLA BF16 (274.50 MiB) @ 400G 单口 RDMA", "value": 5.76, "tone": "good"},
+    {"label": "80L GQA BF16 @ 8×400G 条带化 RDMA", "value": 3.36, "tone": "good", "note": "3.2 Tbps 聚合"}
+  ],
+  "ref": {"value": 50, "label": "跨机 KV 预算 50 ms"},
+  "source": "来源：tools/arith.py kvtransfer 与 DeepSeek-V3 MLA 参数复算"
+}

@@ -1,0 +1,57 @@
+{
+  "type": "table",
+  "title": "MSS 钳制只救 TCP，UDP 与 QUIC 必须靠路径探测或巨型帧",
+  "subtitle": "四种防分片黑洞手段的覆盖协议、依赖条件与盲区对比",
+  "source": "来源：RFC 4821、RFC 8899 与 Linux netfilter 文档",
+  "highlight_row": 2,
+  "tone": "main",
+  "columns": [
+    "治理手段",
+    "覆盖协议",
+    "依赖 ICMP",
+    "部署位置",
+    "核心盲区与代价"
+  ],
+  "rows": [
+    [
+      "放行 ICMP 3/4 与 PTB",
+      "TCP / UDP / ESP",
+      "强依赖",
+      "全路径安全组与 ACL",
+      {
+        "text": "任一中间跳漏放即重新黑洞",
+        "tone": "risk"
+      }
+    ],
+    [
+      "TCP MSS Clamping",
+      "仅限 TCP",
+      "不依赖",
+      "隧道入口 iptables/nft",
+      {
+        "text": "对 UDP、QUIC、GRE 完全无效",
+        "tone": "contrast"
+      }
+    ],
+    [
+      "PLPMTUD (tcp_mtu_probing)",
+      "TCP / QUIC 内建",
+      "不依赖",
+      "发包端内核或协议栈",
+      {
+        "text": "首次超时后降包探测，多 1–2 次重传",
+        "tone": "good"
+      }
+    ],
+    [
+      "Underlay 9000B 巨型帧",
+      "全部三层与隧道",
+      "不依赖",
+      "主机网卡至 Spine 全链路",
+      {
+        "text": "漏改单台交换机 SVI 即出单向黑洞",
+        "tone": "contrast"
+      }
+    ]
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "type": "table",
+  "title": "四代服务转发实现在查表复杂度与更新开销上拉开代差",
+  "subtitle": "对比规模突破 10,000 个 Service 时各数据面对主机 CPU、同步延迟与连接跟踪表的真实冲击",
+  "columns": [
+    "对比维度",
+    "iptables 模式",
+    "IPVS 模式",
+    "nftables 模式",
+    "Cilium eBPF"
+  ],
+  "rows": [
+    [
+      "首包查表复杂度",
+      "O(N) 线性遍历",
+      "O(1) 哈希查表",
+      "O(1) vmap 映射",
+      "O(1) BPF Map"
+    ],
+    [
+      "规则同步机制",
+      "iptables-restore 全量锁表",
+      "Netlink 增量 + iptables 补丁",
+      "nft 原子增量事务",
+      "BPF Map 原地键值更新"
+    ],
+    [
+      "万级服务同步耗时",
+      "数秒级（常超 3–5 s）",
+      "百毫秒级",
+      "数十至百毫秒级",
+      "微秒至毫秒级"
+    ],
+    [
+      "东西向包改写",
+      "逐包 DNAT + conntrack",
+      "逐包转发 + conntrack",
+      "逐包 DNAT + conntrack",
+      "connect() 一次改写零 NAT"
+    ],
+    [
+      "K8s 演进状态",
+      "传统默认（大规模受限）",
+      "v1.11 GA（存量维护）",
+      "v1.33 GA（内核原生推荐）",
+      "CNI 替代 kube-proxy"
+    ]
+  ],
+  "highlight_col": 4,
+  "tone": "good",
+  "source": "来源：Kubernetes Service Proxies 官方文档、KEP-3866 与 Cilium 基准文档"
+}

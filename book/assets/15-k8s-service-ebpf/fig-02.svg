@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">EndpointSlice 分片把五千节点单次推送压低 98%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按每端点约 300 B 序列化体积核算：单副本状态翻转触发全集群 Watch 广播的 API Server 出口流量（示意算例）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">O(N²) 广播放大：</text>
+<text x="199.6" y="155.9" font-size="14" fill="#1F2329">5,000 副本完整滚动发布一轮（至少 5,000 次变更）在单体 Endpoints 下累计推送约 35.76 TiB，极易打挂控制面</text>
+<rect x="225" y="200" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="243" y="211" font-size="13" fill="#646A73">单体 Endpoints 全量推送</text>
+<rect x="427.4" y="200" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="445.4" y="211" font-size="13" fill="#646A73">EndpointSlice（上限 100 端点/片）</text>
+<text x="211" y="256.9" font-size="14" fill="#1F2329" text-anchor="end">1,000 节点 / 1,000 副本</text>
+<rect x="225" y="230" width="935" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225" y="230" width="33.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="266.3" y="244.5" font-size="13" fill="#646A73">300 MiB</text>
+<rect x="225" y="254" width="935" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225" y="254" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="237" y="268.5" font-size="13" fill="#646A73">30 MiB</text>
+<text x="211" y="320.9" font-size="14" fill="#1F2329" text-anchor="end">2,500 节点 / 2,500 副本</text>
+<rect x="225" y="294" width="935" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225" y="294" width="208.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="441.1" y="308.5" font-size="13" fill="#646A73">1,875 MiB</text>
+<rect x="225" y="318" width="935" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225" y="318" width="8.3" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="241.3" y="332.5" font-size="13" fill="#646A73">75 MiB</text>
+<text x="211" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">5,000 节点 / 5,000 副本</text>
+<rect x="225" y="358" width="935" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225" y="358" width="832.3" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1065.3" y="372.5" font-size="13" fill="#646A73">7,500 MiB</text>
+<rect x="225" y="382" width="935" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="225" y="382" width="16.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="249.6" y="396.5" font-size="13" fill="#646A73">150 MiB</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes KEP-752 (EndpointSlice) 与本文控制面流量复算</text>
+</svg>

@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "PD 分离借预分配显存块与单边 RDMA，绕过 CPU 搬运 KV",
+  "subtitle": "eth0 控制面预握手与 GPUDirect RDMA 专网逐层流式推送的双网协同流程",
+  "actors": [
+    {"name": "推理网关", "sub": "KV 感知路由"},
+    {"name": "Prefill 实例", "sub": "算力密集节点", "tone": "main"},
+    {"name": "KV 传输引擎", "sub": "NIXL / Mooncake", "tone": "main"},
+    {"name": "Decode 实例", "sub": "访存密集节点", "tone": "good"}
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段一：eth0 控制面预留 Paged KV 显存句柄"},
+    {"at": 3, "label": "阶段二：逐层前向计算与 400G RDMA 专网流式重叠"}
+  ],
+  "messages": [
+    {"from": "推理网关", "to": "Decode 实例", "text": "1. 请求分配 Paged KV 显存块"},
+    {"from": "Decode 实例", "to": "推理网关", "text": "2. 返回块虚拟地址 va + 32 位 rkey", "reply": true},
+    {"from": "推理网关", "to": "Prefill 实例", "text": "3. 转发 4096 词元请求与远端 rkey"},
+    {"from": "Prefill 实例", "to": "Prefill 实例", "text": "4. 逐层前向计算生成 KV 并产出首词元"},
+    {"from": "Prefill 实例", "to": "KV 传输引擎", "text": "5. 算完一层即投递异步传输描述符"},
+    {"from": "KV 传输引擎", "to": "Decode 实例", "text": "6. GPUDirect RDMA Write 直写远端 HBM"},
+    {"from": "KV 传输引擎", "to": "Decode 实例", "text": "7. 末层 Write with Immediate 触发 CQE"},
+    {"from": "Decode 实例", "to": "推理网关", "text": "8. 无缝接棒自回归解码，保住 ITL", "reply": true}
+  ],
+  "source": "来源：DistServe (OSDI 2024)、Mooncake (FAST 2025) 与 NVIDIA Dynamo / NIXL"
+}

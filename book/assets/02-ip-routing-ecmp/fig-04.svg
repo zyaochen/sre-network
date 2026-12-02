@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 696" width="1200" height="696">
+<rect x="0" y="0" width="1200" height="696" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">策略路由按优先级顺序查表，先于 32766 号主表命中</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下按优先级数字从小到大匹配；命中有效路由即返回</text>
+<rect x="40" y="128" width="1120" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="160.8" font-size="18" fill="#646A73" font-weight="bold">0 · local</text>
+<text x="60" y="182.2" font-size="12" fill="#646A73">表 255</text>
+<rect x="253.5" y="144" width="439.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="473.1" y="169" font-size="14" fill="#1F2329" text-anchor="middle">本机 IP 直达</text>
+<rect x="704.8" y="144" width="439.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="924.4" y="169" font-size="14" fill="#1F2329" text-anchor="middle">广播与环回路由</text>
+<polyline points="600,203 600,215" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,215 600,225 606,215" fill="#8F959E"/>
+<rect x="40" y="228" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">100 · 源地址</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">表 100</text>
+<rect x="253.5" y="244" width="439.2" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="473.1" y="267" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">from 198.51.100.10</text>
+<text x="473.1" y="287" font-size="12" fill="#646A73" text-anchor="middle">多网卡源进源出</text>
+<rect x="704.8" y="244" width="439.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="924.4" y="277" font-size="14" fill="#1F2329" text-anchor="middle">走 eth1 专属网关</text>
+<polyline points="600,319 600,331" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,331 600,341 606,331" fill="#8F959E"/>
+<rect x="40" y="344" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="384.8" font-size="18" fill="#646A73" font-weight="bold">200 · fwmark</text>
+<text x="60" y="406.2" font-size="12" fill="#646A73">表 200</text>
+<rect x="253.5" y="360" width="439.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="473.1" y="383" font-size="14" fill="#1F2329" text-anchor="middle">fwmark 0x200/0xf00</text>
+<text x="473.1" y="403" font-size="12" fill="#646A73" text-anchor="middle">Cilium / Istio 透明拦截</text>
+<rect x="704.8" y="360" width="439.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="924.4" y="393" font-size="14" fill="#1F2329" text-anchor="middle">引流至本地代理或隧道</text>
+<polyline points="600,435 600,447" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,447 600,457 606,447" fill="#8F959E"/>
+<rect x="40" y="460" width="1120" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="492.8" font-size="18" fill="#646A73" font-weight="bold">32766 · main</text>
+<text x="60" y="514.2" font-size="12" fill="#646A73">表 254</text>
+<rect x="253.5" y="476" width="439.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="473.1" y="501" font-size="14" fill="#1F2329" text-anchor="middle">ip route 默认操作表</text>
+<rect x="704.8" y="476" width="439.2" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="924.4" y="501" font-size="14" fill="#1F2329" text-anchor="middle">eth0 默认网关 0.0.0.0/0</text>
+<polyline points="600,535 600,547" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,547 600,557 606,547" fill="#8F959E"/>
+<rect x="40" y="560" width="1120" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="592.8" font-size="18" fill="#646A73" font-weight="bold">32767 · 兜底</text>
+<text x="60" y="614.2" font-size="12" fill="#646A73">default 表 253</text>
+<rect x="253.5" y="576" width="890.5" height="40" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="698.8" y="601" font-size="14" fill="#1F2329" text-anchor="middle">主表未命中时的兜底路由表</text>
+<text x="40" y="672" font-size="12" fill="#646A73" data-role="source">来源：Linux ip-rule(8) 与内核 fib_rules 框架</text>
+</svg>

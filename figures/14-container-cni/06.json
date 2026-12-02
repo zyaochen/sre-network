@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "AWS /28 前缀委派突破小规格机型 27 个辅助 IP 瓶颈",
+  "subtitle": "单节点 ENI 可挂容器 IP 上限对比；虚线为 Kubelet 默认 maxPods = 110 基线",
+  "source": "来源：AWS EC2 Elastic Network Interface 配额与 AWS VPC CNI 文档",
+  "unit": " 个 IP",
+  "rows": [
+    {
+      "label": "m5.large 标准辅助 IP (3×9)",
+      "value": 27,
+      "tone": "risk",
+      "note": "卡在 27 个辅助 IP"
+    },
+    {
+      "label": "m5.xlarge 标准辅助 IP (4×14)",
+      "value": 56,
+      "tone": "risk",
+      "note": "仍不足 110 上限"
+    },
+    {
+      "label": "m5.large 每卡 1 个 /28 前缀 (3×16)",
+      "value": 48,
+      "tone": "contrast",
+      "note": "仅占 1 个槽位/ENI"
+    },
+    {
+      "label": "m5.4xlarge 标准辅助 IP (8×29)",
+      "value": 232,
+      "tone": "base",
+      "note": "需大机型才达标"
+    },
+    {
+      "label": "m5.large 挂满 /28 前缀 (3×9×16)",
+      "value": 432,
+      "tone": "main",
+      "note": "小机型轻松破百"
+    }
+  ],
+  "ref": {
+    "value": 110,
+    "label": "默认 maxPods = 110"
+  }
+}

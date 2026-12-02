@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "SRv6 将路径指令编入包头，中间路由器零状态显式转发",
+  "subtitle": "告别 RSVP-TE 逐跳维护软状态：头端压入 128 bit 段指令（uSID 仅需 56 B 即可编入 6 跳）",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "头端节点 Ingress",
+      "lines": [
+        "接收控制器显式路径策略",
+        "压入外层 IPv6 + SRH 头",
+        "uSID 56 B 可压入 6 跳指令"
+      ],
+      "metric": "SL = 2",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "核心节点 Transit",
+      "lines": [
+        "无需解析 SRH 扩展头",
+        "仅按外层目的 IPv6 查 FIB",
+        "普通 /48 最长前缀线速转发"
+      ],
+      "metric": "零隧道状态",
+      "tone": "base"
+    },
+    {
+      "title": "中间锚点 End.X",
+      "lines": [
+        "命中本地 Locator:Func",
+        "SL 减 1 更新外层目的地址",
+        "强制走指定非最短路邻接"
+      ],
+      "metric": "SL = 1",
+      "tone": "contrast"
+    },
+    {
+      "title": "尾端节点 End.DT4",
+      "lines": [
+        "SL = 0 剥离外层 IPv6 头",
+        "按 Func 定位租户 VRF 表",
+        "还原内层 IPv4 报文交付"
+      ],
+      "metric": "SL = 0",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "压入 SID 栈",
+    "纯 IPv6 转发",
+    "绕开拥塞链路"
+  ],
+  "source": "来源：IETF RFC 8754 (SRH)、RFC 8986 (SRv6 网络编程) 与 RFC 9603 (uSID)"
+}

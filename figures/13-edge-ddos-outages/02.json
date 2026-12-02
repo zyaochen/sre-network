@@ -1,0 +1,44 @@
+{
+  "type": "bars",
+  "title": "Memcached 反射把带宽放大 51000 倍，源地址伪造是祸根",
+  "subtitle": "横轴采用 log10 对数刻度显示带宽放大倍数；攻击者仅发极短 UDP 请求即可诱导海量响应砸向受害者",
+  "unit": "x",
+  "log": true,
+  "rows": [
+    {
+      "label": "Memcached (UDP 11211)",
+      "value": 51000,
+      "tone": "risk",
+      "note": "15 B 请求触发 750 KiB 响应"
+    },
+    {
+      "label": "NTP (UDP 123 monlist)",
+      "value": 556.9,
+      "tone": "contrast",
+      "note": "单次返回最多 600 条历史地址"
+    },
+    {
+      "label": "CLDAP (UDP 389)",
+      "value": 56.8,
+      "tone": "base",
+      "note": "目录属性查询响应膨胀"
+    },
+    {
+      "label": "DNS (UDP 53 ANY+DNSSEC)",
+      "value": 54,
+      "tone": "base",
+      "note": "携带 RRSIG 签名与长记录集"
+    },
+    {
+      "label": "SSDP (UDP 1900)",
+      "value": 30.8,
+      "tone": "base",
+      "note": "家用路由与物联网设备反射"
+    }
+  ],
+  "callout": {
+    "text": "若接入运营商全部落地 BCP 38（RFC 2827）源地址校验，反射放大攻击将在第一跳路由器被直接丢弃",
+    "tone": "main"
+  },
+  "source": "来源：CISA / US-CERT Alert TA14-017A、TA18-045A 与 Cloudflare 实测统计"
+}

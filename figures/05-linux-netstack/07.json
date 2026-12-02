@@ -1,0 +1,62 @@
+{
+  "type": "sequence",
+  "title": "握手分驻半连接与全连接队列，应用卡顿直接触发溢出",
+  "subtitle": "Accept 队列实际容量取 min(listen backlog, net.core.somaxconn)；Linux 5.4 起默认 somaxconn 为 4096",
+  "actors": [
+    {
+      "name": "客户端",
+      "sub": "发起 TCP 握手",
+      "tone": "base"
+    },
+    {
+      "name": "SYN 半连接队列",
+      "sub": "上限 tcp_max_syn_backlog",
+      "tone": "contrast"
+    },
+    {
+      "name": "Accept 全连接队列",
+      "sub": "上限 min(backlog, 4096)",
+      "tone": "risk"
+    },
+    {
+      "name": "应用进程",
+      "sub": "循环调用 accept()",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端",
+      "to": "SYN 半连接队列",
+      "text": "1. 发送 SYN，创建轻量 request_sock"
+    },
+    {
+      "from": "SYN 半连接队列",
+      "to": "客户端",
+      "text": "2. 回复 SYN+ACK（队列满则计 ListenDrops 或发 Cookie）",
+      "reply": true
+    },
+    {
+      "from": "客户端",
+      "to": "SYN 半连接队列",
+      "text": "3. 回复第三步 ACK 完成确认"
+    },
+    {
+      "from": "SYN 半连接队列",
+      "to": "Accept 全连接队列",
+      "text": "4. 校验通过，分配完整 sock 入全连接队列"
+    },
+    {
+      "from": "Accept 全连接队列",
+      "to": "客户端",
+      "text": "5. 若队列已满则丢弃 ACK（计 ListenOverflows）",
+      "reply": true
+    },
+    {
+      "from": "应用进程",
+      "to": "Accept 全连接队列",
+      "text": "6. accept() 取走就绪连接，释放队列槽位"
+    }
+  ],
+  "source": "来源：Cloudflare SYN Packet Handling 与 Linux 5.4 Commit 19f92a030ca6"
+}

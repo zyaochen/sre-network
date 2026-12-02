@@ -1,0 +1,49 @@
+{
+  "type": "flow",
+  "title": "三级策略按优先级顺序裁决，首条命中即翻转为默认拒绝",
+  "subtitle": "AdminNetworkPolicy 掌管集群强护栏，租户策略一旦命中必须显式放行 DNS 53 端口",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "AdminNP 护栏",
+      "lines": [
+        "集群强护栏 (KEP-2091)",
+        "Deny 丢包，Allow 直通"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "租户 NetworkPolicy",
+      "lines": [
+        "0 条命中：默认全放通",
+        "≥1 条命中：翻转默认拒"
+      ],
+      "note": "出站必放行 53 端口",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "BaselineANP",
+      "lines": [
+        "集群兜底隔离基线",
+        "未配租户策略时生效"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "CNI 策略控制器",
+      "lines": [
+        "缺控制器静默忽略 YAML",
+        "eBPF / nftables 落盘"
+      ],
+      "note": "上线必做阻断实测",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "Pass",
+    "穿透",
+    "下发"
+  ],
+  "source": "来源：Kubernetes NetworkPolicy v1 与 SIG-Network Policy API (KEP-2091)"
+}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 581" width="1200" height="581">
+<rect x="0" y="0" width="1200" height="581" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">eBPF 整数安全身份解耦 Pod IP 轮转与规则同步风暴</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比传统基于 IP/ipset 的策略控制器与 Cilium eBPF 基于标签整数身份的数据面实现</text>
+<rect x="40" y="128" width="548" height="333" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 传统 Pod IP / ipset 策略模式</text>
+<rect x="90" y="181" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="139.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">扩缩容易抖动</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">Calico iptables / 早期主机防火墙方案</text>
+<line x1="60" y1="245" x2="568" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">身份标识载体</text>
+<text x="568" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">易变 Pod IP 地址集合</text>
+<line x1="60" y1="293" x2="568" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">控制面同步量</text>
+<text x="568" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">每次重建向全网广播新 IP</text>
+<line x1="60" y1="331" x2="568" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">内核匹配复杂度</text>
+<text x="568" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">iptables O(N) / ipset 哈希</text>
+<line x1="60" y1="369" x2="568" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">跨节点身份传递</text>
+<text x="568" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">经 SNAT 后易丢失真实源身份</text>
+<line x1="60" y1="407" x2="568" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="431" font-size="14" fill="#646A73">5,000 Pod 滚动更新</text>
+<rect x="377.4" y="416" width="190.6" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="431" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">全节点刷表滞后 2–5 s</text>
+<rect x="612" y="128" width="548" height="333" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ Cilium eBPF Security Identity</text>
+<rect x="662" y="181" width="111" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="717.5" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">大规模集群首选</text>
+<text x="662" y="223.6" font-size="13" fill="#646A73">标签哈希映射为集群唯一整数 ID</text>
+<line x1="632" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="279" font-size="14" fill="#646A73">身份标识载体</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">24-bit 整数标签身份 ID</text>
+<line x1="632" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="317" font-size="14" fill="#646A73">控制面同步量</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同标签扩容 0 次策略重算</text>
+<line x1="632" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="355" font-size="14" fill="#646A73">内核匹配复杂度</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">BPF Policy Map O(1) 查表</text>
+<line x1="632" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="393" font-size="14" fill="#646A73">跨节点身份传递</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">VXLAN/Geneve 头部内嵌 ID</text>
+<line x1="632" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="431" font-size="14" fill="#646A73">5,000 Pod 滚动更新</text>
+<text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅更新本地端点映射表</text>
+<rect x="40" y="479" width="1120" height="38" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="footline"/>
+<rect x="40" y="479" width="4" height="38" rx="2" fill="#FF8800"/>
+<text x="60" y="502" font-size="14" fill="#D46B08" font-weight="bold">核心差异：</text>
+<text x="148" y="500.9" font-size="14" fill="#1F2329">把安全策略绑定在不可变的标签身份 ID 而非瞬时 Pod IP 上，彻底斩断滚动发布触发的规则重刷窗口</text>
+<text x="40" y="557" font-size="12" fill="#646A73" data-role="source">来源：Cilium Security Identity 设计文档与大规模集群基准对比</text>
+</svg>

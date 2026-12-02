@@ -1,0 +1,106 @@
+{
+  "type": "timeline",
+  "title": "滚动发布报错源于 SIGTERM 早于全网摘流完成",
+  "subtitle": "t = 0 s 删除 Pod 触发并行双路径：控制面摘流需约 3 s，应用若立即关监听必撞上在途请求（示意时序）",
+  "axis": {
+    "min": 0,
+    "max": 16,
+    "ticks": [
+      0,
+      3,
+      8,
+      12,
+      16
+    ],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "控制面摘流链路",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "标 terminating",
+          "tone": "contrast"
+        },
+        {
+          "start": 1,
+          "end": 3,
+          "text": "kube-proxy 摘除",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "无 preStop 裸退",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "关监听",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "start": 1,
+          "end": 3,
+          "text": "在途请求报 502 / RST",
+          "tone": "risk",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "配 preStop 优雅下线",
+      "spans": [
+        {
+          "start": 0,
+          "end": 8,
+          "text": "preStop sleep 8 s 继续接流",
+          "tone": "good"
+        },
+        {
+          "start": 8,
+          "end": 14,
+          "text": "收 SIGTERM 排空存量连接",
+          "tone": "main"
+        },
+        {
+          "start": 14,
+          "end": 16,
+          "text": "零报错退出",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 3,
+      "label": "全网摘流收敛 (3 s)",
+      "tone": "main"
+    },
+    {
+      "at": 8,
+      "label": "发 SIGTERM (8 s)",
+      "tone": "good"
+    }
+  ],
+  "legend": [
+    {
+      "label": "控制面同步与排空",
+      "tone": "main"
+    },
+    {
+      "label": "安全接流与零损退出",
+      "tone": "good"
+    },
+    {
+      "label": "过早关栈与 502 窗口",
+      "tone": "risk",
+      "style": "dashed"
+    }
+  ],
+  "source": "来源：Kubernetes Pod Termination 生命周期规范与 KEP-1669"
+}

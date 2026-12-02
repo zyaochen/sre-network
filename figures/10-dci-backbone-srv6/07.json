@@ -1,0 +1,55 @@
+{
+  "type": "line",
+  "title": "50 ms 链路上 0.01% 丢包即将单流吞吐压至 23.36 Mbps",
+  "subtitle": "按 Mathis 上界公式复算（MSS = 1460 B）：光衰灰障越过 FEC 纠错门限后，长 RTT 单流吞吐呈平方根坍缩",
+  "x": {
+    "labels": [
+      "0.001%",
+      "0.01%",
+      "0.05%",
+      "0.1%",
+      "0.5%"
+    ],
+    "title": "Post-FEC 残余报文丢包率 p"
+  },
+  "y": {
+    "title": "TCP 单流吞吐上限",
+    "min": 0,
+    "max": 400,
+    "unit": " Mbps"
+  },
+  "series": [
+    {
+      "name": "同城近距 10 ms RTT",
+      "values": [
+        369.35,
+        116.8,
+        52.23,
+        36.94,
+        16.52
+      ],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "跨区骨干 50 ms RTT",
+      "values": [
+        73.87,
+        23.36,
+        10.45,
+        7.39,
+        3.3
+      ],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 1,
+      "index": 1,
+      "text": "p=0.01% 时单流仅 23.36 Mbps"
+    }
+  ],
+  "source": "来源：Mathis et al. (CCR 1997) 公式经 tools/arith.py mathis 复算"
+}

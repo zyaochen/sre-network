@@ -1,0 +1,96 @@
+{
+  "type": "graph",
+  "title": "清洗中心靠 /24 明细吸走洪峰，洗净流量经 GRE 回源",
+  "subtitle": "BGP 牵引清洗标准闭环：入向借最长前缀匹配拐弯进清洗池，出向由源站经公网直连回包",
+  "stages": [
+    {
+      "name": "公网流量源",
+      "nodes": [
+        {
+          "id": "bot",
+          "title": "反射放大洪峰",
+          "sub": "1.35 Tbps / 126.9 Mpps",
+          "tone": "risk"
+        },
+        {
+          "id": "user",
+          "title": "真实业务访客",
+          "sub": "正常 TCP / HTTPS 请求",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "公网 DFZ 选路",
+      "nodes": [
+        {
+          "id": "dfz",
+          "title": "Tier-1 骨干路由器",
+          "sub": "/24 明细压倒源站 /20",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "Anycast 清洗中心",
+      "nodes": [
+        {
+          "id": "scrub",
+          "title": "分布式清洗节点",
+          "sub": "滤除 UDP 11211 与伪造包",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "drop",
+          "title": "边缘线速丢弃",
+          "sub": "恶意洪峰就近清零",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "源站数据中心",
+      "nodes": [
+        {
+          "id": "dc",
+          "title": "源站边界与业务集群",
+          "sub": "解封装 GRE (MTU 1476 B)",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "bot",
+      "to": "dfz"
+    },
+    {
+      "from": "user",
+      "to": "dfz"
+    },
+    {
+      "from": "dfz",
+      "to": "scrub",
+      "label": "/24 牵引"
+    },
+    {
+      "from": "scrub",
+      "to": "drop",
+      "label": "丢弃"
+    },
+    {
+      "from": "scrub",
+      "to": "dc",
+      "label": "GRE 回注"
+    },
+    {
+      "from": "dc",
+      "to": "user",
+      "label": "公网直连回包",
+      "dashed": true
+    }
+  ],
+  "source": "来源：GitHub 2018-02-28 攻击复盘（Akamai Prolexic 10 min 切流止损）与 RFC 2784"
+}

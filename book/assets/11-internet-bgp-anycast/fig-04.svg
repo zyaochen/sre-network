@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 710" width="1200" height="710">
+<rect x="0" y="0" width="1200" height="710" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">2019 年路由泄露借 /21 明细前缀吸干 Cloudflare 15% 流量</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">违背 RFC 7908 无谷原则叠加拆解细化前缀，在缺乏 IRR/RPKI 过滤的 Tier-1 骨干网引发全球黑洞</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">根因：AS33154 把从一个上游学到的路由拆成 /21（2,048 个 IP）转卖给另一上游 AS701，彻底击穿无谷路由法则</text>
+<line x1="180" y1="256" x2="180" y2="646" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="198" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="223" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Cloudflare AS13335</text>
+<text x="180" y="242" font-size="12" fill="#646A73" text-anchor="middle">合法源站 (/20)</text>
+<line x1="460" y1="256" x2="460" y2="646" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="198" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="223" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">DQE/客户 AS33154</text>
+<text x="460" y="242" font-size="12" fill="#646A73" text-anchor="middle">BGP 优化器泄露源</text>
+<line x1="740" y1="256" x2="740" y2="646" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="198" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="223" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">Verizon AS701</text>
+<text x="740" y="242" font-size="12" fill="#646A73" text-anchor="middle">Tier-1 漏配入站过滤</text>
+<line x1="1020" y1="256" x2="1020" y2="646" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="198" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="223" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全球访客 ISP</text>
+<text x="1020" y="242" font-size="12" fill="#646A73" text-anchor="middle">DFZ 最长前缀选路</text>
+<rect x="40" y="274" width="200.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="140" y="290.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">正常态：合法汇总前缀通告全球</text>
+<line x1="248.1" y1="286" x2="1160" y2="286" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="324.6" font-size="13" fill="#1F2329">宣告合法汇总前缀（如 104.20.0.0/20）</text>
+<polyline points="180,333 1008,333" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,327 1018,333 1008,339" fill="#8F959E"/>
+<text x="190" y="365.6" font-size="13" fill="#1F2329">经区域路径传递 /20 正常路由</text>
+<polyline points="180,374 448,374" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,368 458,374 448,380" fill="#8F959E"/>
+<rect x="40" y="390" width="311" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="195.5" y="406.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">故障态：优化器拆解 /21 违背无谷原则倒灌 Tier-1</text>
+<line x1="359" y1="402" x2="1160" y2="402" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="440.6" font-size="13" fill="#1F2329">私自拆成 /21 明细向转售商 AS701 宣告</text>
+<polyline points="460,449 728,449" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,443 738,449 728,455" fill="#8F959E"/>
+<text x="750" y="481.6" font-size="13" fill="#1F2329">未校验 IRR 白名单与 RPKI，向全球广</text>
+<text x="750" y="501.6" font-size="13" fill="#1F2329">播 /21</text>
+<polyline points="740,510 1008,510" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,504 1018,510 1008,516" fill="#8F959E"/>
+<text x="1010" y="542.5" font-size="13" fill="#1F2329" text-anchor="end">LPM 最长前缀匹配：/21 绝对压制合</text>
+<text x="1010" y="562.5" font-size="13" fill="#1F2329" text-anchor="end">法 /20</text>
+<polyline points="1020,571 752,571" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,565 742,571 752,577" fill="#8F959E"/>
+<text x="730" y="603.5" font-size="13" fill="#1F2329" text-anchor="end">海量入流涌入小带宽企业链路，全球掉流</text>
+<text x="730" y="623.5" font-size="13" fill="#1F2329" text-anchor="end">15%</text>
+<polyline points="740,632 472,632" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,626 462,632 472,638" fill="#8F959E"/>
+<text x="40" y="686" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare 2019-06-24 BGP Route Leak 故障复盘报告与 RFC 7908</text>
+</svg>

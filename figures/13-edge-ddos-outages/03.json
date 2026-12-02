@@ -1,0 +1,83 @@
+{
+  "type": "sequence",
+  "title": "XDP SYN Proxy 在驱动层代答握手，伪造包零内存落盘",
+  "subtitle": "伪造源 IP 洪峰在分配 sk_buff 与 conntrack 前原地弹回；真实连接校验通过后再代建后端会话",
+  "actors": [
+    {
+      "name": "客户端与肉鸡",
+      "sub": "伪造洪峰 / 真实访客",
+      "tone": "base"
+    },
+    {
+      "name": "边缘网卡 XDP 层",
+      "sub": "eBPF SYN Proxy",
+      "tone": "main"
+    },
+    {
+      "name": "内核与后端服务",
+      "sub": "SYN Backlog 零冲击",
+      "tone": "good"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：百万级 Mpps 伪造源 IP 洪峰（分配 0 B 内存）"
+    },
+    {
+      "at": 3,
+      "label": "阶段 2：合法客户端完成 Cookie 验证与双向序号缝合"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端与肉鸡",
+      "to": "边缘网卡 XDP 层",
+      "text": "伪造源 IP 发送 TCP SYN"
+    },
+    {
+      "from": "边缘网卡 XDP 层",
+      "to": "客户端与肉鸡",
+      "text": "XDP_TX 原地回带 Cookie 的 SYN+ACK",
+      "reply": true
+    },
+    {
+      "from": "边缘网卡 XDP 层",
+      "to": "边缘网卡 XDP 层",
+      "text": "伪造地址无后续 ACK，0 B 状态落盘"
+    },
+    {
+      "from": "客户端与肉鸡",
+      "to": "边缘网卡 XDP 层",
+      "text": "真实客户端发 SYN（含 MSS/WScale）"
+    },
+    {
+      "from": "边缘网卡 XDP 层",
+      "to": "客户端与肉鸡",
+      "text": "回编码 MSS 与时间戳的 Cookie ISN_c",
+      "reply": true
+    },
+    {
+      "from": "客户端与肉鸡",
+      "to": "边缘网卡 XDP 层",
+      "text": "回 ACK（确认号 = ISN_c + 1）"
+    },
+    {
+      "from": "边缘网卡 XDP 层",
+      "to": "内核与后端服务",
+      "text": "Cookie 验签通过，向后端代发三次握手"
+    },
+    {
+      "from": "内核与后端服务",
+      "to": "边缘网卡 XDP 层",
+      "text": "后端分配真实服务端初始序号 ISN_s",
+      "reply": true
+    },
+    {
+      "from": "边缘网卡 XDP 层",
+      "to": "边缘网卡 XDP 层",
+      "text": "后续包线速改写序号差 Δ = ISN_c - ISN_s"
+    }
+  ],
+  "source": "来源：RFC 4987、Linux iptables SYNPROXY / XDP synproxy 内核实现机制"
+}

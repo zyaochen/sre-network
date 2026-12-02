@@ -1,0 +1,52 @@
+{
+  "type": "flow",
+  "title": "单流吞吐被发送窗、接收窗与丢包恢复的最短板锁死",
+  "subtitle": "TCP 数据面五个阶段的容量与尾延迟卡点；任一环受限即拖慢端到端传输",
+  "source": "来源：RFC 9293、RFC 7323、RFC 8985 与本文算例",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "握手与首窗",
+      "lines": [
+        "SYN 退避 6 次耗 127 s",
+        "首窗 10 段共 14,600 B"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "滑动窗口",
+      "lines": [
+        "取 min(cwnd, rwnd)",
+        "10 Gbps×50 ms 需 59.60 MiB"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "丢包重传",
+      "lines": [
+        "3 dupACK 配 SACK 补洞",
+        "TLP 免去 200 ms 尾包死等"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "拥塞控制",
+      "lines": [
+        "0.1% 丢包限 7.39 Mbps",
+        "BBR 测带宽与最小 RTT"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "多路复用与观测",
+      "lines": [
+        "HTTP/2 丢 1 包卡全流",
+        "ss -ti 逐字段定界瓶颈"
+      ],
+      "tone": "base"
+    }
+  ]
+}

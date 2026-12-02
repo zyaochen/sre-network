@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">云原生安全与可观测横跨策略、解析、内核与存储四层</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下覆盖存储治理、域名解析、身份隔离与内核追踪；右侧对应四维排障入口</text>
+<rect x="40" y="128" width="883.2" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">低基数指标与流日志层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">Prometheus + Hubble</text>
+<rect x="280" y="144" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="433.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">指标聚合至 Workload 维</text>
+<text x="433.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">剔除 Pod IP 防序列爆炸</text>
+<rect x="599.6" y="144" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="753.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Ring Buffer 环形流日志</text>
+<text x="753.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认 4096 槽位按需检索</text>
+<rect x="40" y="228" width="883.2" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#245BDB" font-weight="bold">应用解析与节点缓存层</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">NodeLocal DNSCache</text>
+<rect x="280" y="244" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="433.8" y="267" font-size="14" fill="#1F2329" text-anchor="middle">169.254.20.10 本地接管</text>
+<text x="433.8" y="287" font-size="12" fill="#646A73" text-anchor="middle">NOTRACK 绕过连接跟踪</text>
+<rect x="599.6" y="244" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="753.4" y="267" font-size="14" fill="#1F2329" text-anchor="middle">ndots:2 搭配 TCP 回源</text>
+<text x="753.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">根治 5 s UDP 竞态超时</text>
+<rect x="40" y="328" width="883.2" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#D46B08" font-weight="bold">身份隔离与集群护栏层</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">ANP / NetworkPolicy</text>
+<rect x="280" y="344" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="433.8" y="367" font-size="14" fill="#1F2329" text-anchor="middle">首条命中翻转默认拒绝</text>
+<text x="433.8" y="387" font-size="12" fill="#646A73" text-anchor="middle">出站必放行 UDP/TCP 53</text>
+<rect x="599.6" y="344" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="753.4" y="367" font-size="14" fill="#1F2329" text-anchor="middle">eBPF 24-bit 安全身份</text>
+<text x="753.4" y="387" font-size="12" fill="#646A73" text-anchor="middle">解耦 Pod IP 轮转风暴</text>
+<rect x="40" y="428" width="883.2" height="88" rx="12" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#6425D0" font-weight="bold">内核零侵入追踪层</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">pwru / kfree_skb</text>
+<rect x="280" y="444" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="layer-chip"/>
+<text x="433.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">kprobe + SKB_DROP_REASON</text>
+<text x="433.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">直报丢包函数与原因码</text>
+<rect x="599.6" y="444" width="307.6" height="56" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="layer-chip"/>
+<text x="753.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">uprobe 捕获加密前明文</text>
+<text x="753.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">突破 mTLS 全量抓包盲区</text>
+<rect x="935.2" y="128" width="224.8" height="388" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1047.6" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四维排障核验入口</text>
+<rect x="951.2" y="184" width="192.8" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047.6" y="211" font-size="14" fill="#1F2329" text-anchor="middle">cilium policy / ANP 审计</text>
+<rect x="951.2" y="238" width="192.8" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047.6" y="265" font-size="14" fill="#1F2329" text-anchor="middle">conntrack -S 查竞态丢包</text>
+<rect x="951.2" y="292" width="192.8" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047.6" y="319" font-size="14" fill="#1F2329" text-anchor="middle">pwru / hubble 实时定界</text>
+<rect x="951.2" y="346" width="192.8" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047.6" y="373" font-size="14" fill="#1F2329" text-anchor="middle">TSDB 序列基数上限门禁</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes NetworkPolicy/NodeLocalDNS 规范与 Cilium eBPF 架构文档</text>
+</svg>

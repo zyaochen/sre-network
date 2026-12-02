@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "源站监控 100% 正常时，必须从外部采集器看清全球路由真相",
+  "subtitle": "远端眼球运营商丢弃或劫持前缀后流量根本到不了机房边界，需建立四维外部公网观测网",
+  "root": {
+    "label": "源站指标 100% 绿灯但海外局部失联",
+    "sub": "公网外部边界四维观测体系",
+    "tone": "main",
+    "children": [
+      {
+        "label": "全球控制面 RIB",
+        "sub": "RIPE RIS / RouteViews",
+        "tone": "base",
+        "children": [
+          { "label": "核查 Origin AS", "sub": "揪出伪造 /24 与拆细泄露" },
+          { "label": "BGPStream 实时流", "sub": "秒级捕获全球 UPDATE 异动" }
+        ]
+      },
+      {
+        "label": "密码学证书巡检",
+        "sub": "RPKI ROA / IRR 对象",
+        "tone": "base",
+        "children": [
+          { "label": "ROV 验签状态对账", "sub": "防 Invalid 被上游静默拉黑", "tone": "risk" },
+          { "label": "ROA 提前 14 天续签", "sub": "防证书过期引发全球断网" }
+        ]
+      },
+      {
+        "label": "分布式主动探针",
+        "sub": "RIPE Atlas / 终端 RUM",
+        "tone": "base",
+        "children": [
+          { "label": "目标眼球 AS 实测", "sub": "复现单向丢包与长号绕远" },
+          { "label": "mtr -z 逐跳打标", "sub": "对齐丢包跳点与边界 ASN" }
+        ]
+      },
+      {
+        "label": "上游 Looking Glass",
+        "sub": "对等体反向视角核验",
+        "tone": "base",
+        "children": [
+          { "label": "查逆向回程表项", "sub": "定位非对称回程拥塞口" },
+          { "label": "审计 Community 标签", "sub": "确认未误标 65535:666 黑洞" }
+        ]
+      }
+    ]
+  },
+  "source": "来源：RIPE Stat、University of Oregon RouteViews、CAIDA BGPStream 与 RFC 7999"
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">指标混入 Pod IP 使活跃时间序列随规模呈平方级爆炸</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">50 个微服务、400 条调用边、5 类状态码算例：对比按 Workload 聚合与混入源/目 Pod IP 的活跃序列数（单位：万条）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">Prometheus 活跃时间序列（万）</text>
+<line x1="79.6" y1="452" x2="852.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="852.3" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="332" x2="852.3" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="272" x2="852.3" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="212" x2="852.3" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="152" x2="852.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">250 Pod (r=5)</text>
+<text x="337.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">500 Pod (r=10)</text>
+<text x="594.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">1,000 Pod (r=20)</text>
+<text x="852.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">2,500 Pod (r=50)</text>
+<text x="465.9" y="498" font-size="12" fill="#646A73" text-anchor="middle">集群总 Pod 规模（单服务副本数 r）</text>
+<polygon points="79.6,449 337.2,440 594.7,404 852.3,152 852.3,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,449 337.2,440 594.7,404 852.3,152" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="449" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="439" font-size="12" fill="#D83931" font-weight="bold">5万</text>
+<circle cx="337.2" cy="440" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="337.2" y="428" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">20万</text>
+<circle cx="594.7" cy="404" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="594.7" y="426" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">80万</text>
+<circle cx="852.3" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,451.9 337.2,451.9 594.7,451.9 852.3,451.9" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="451.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="337.2" cy="451.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="594.7" cy="451.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="852.3" cy="451.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="864.3" y="153" font-size="13" fill="#D83931" font-weight="bold">混入 src_pod_ip × dst_pod_ip</text>
+<text x="864.3" y="169" font-size="12" fill="#D83931">500万</text>
+<text x="864.3" y="456.4" font-size="13" fill="#2EA121" font-weight="bold">按 Workload 聚合 (恒为 0.2 万)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Prometheus High Cardinality 最佳实践与本文 S = 400 × r² × 5 算例复算</text>
+</svg>

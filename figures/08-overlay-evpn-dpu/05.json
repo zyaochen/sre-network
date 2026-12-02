@@ -1,0 +1,77 @@
+{
+  "type": "compare",
+  "title": "对称 IRB 引入专用 L3 VNI，让每台 Leaf 仅按需加载本地子网",
+  "subtitle": "对比 EVPN 分布式网关（Anycast Gateway）的两种跨子网路由模型",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "非对称 IRB (Asymmetric)",
+      "subtitle": "源端路由后直接二层桥接送达",
+      "verdict": "小规模受限",
+      "rows": [
+        [
+          "转发流水线",
+          "Bridge → Route → Bridge"
+        ],
+        [
+          "跨柜封装 VNI",
+          "目的子网的二层 L2 VNI"
+        ],
+        [
+          "Leaf 子网配置",
+          {
+            "v": "须全量预配租户所有 VNI",
+            "tone": "risk"
+          }
+        ],
+        [
+          "ARP/MAC 表项",
+          {
+            "v": "膨胀至全网所有子网主机",
+            "tone": "risk"
+          }
+        ],
+        [
+          "Type-5 外部路由",
+          "无法原生承载纯三层前缀"
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "对称 IRB (Symmetric)",
+      "subtitle": "双端三层查表 + 租户专属 L3 VNI",
+      "primary": true,
+      "tone": "good",
+      "verdict": "大规模生产标准",
+      "rows": [
+        [
+          "转发流水线",
+          "Bridge → Route → Route → Bridge"
+        ],
+        [
+          "跨柜封装 VNI",
+          "租户 VRF 绑定的独立 L3 VNI"
+        ],
+        [
+          "Leaf 子网配置",
+          "仅按需加载本柜有主机的 VNI"
+        ],
+        [
+          "ARP/MAC 表项",
+          "严格收敛于本柜直连主机规模"
+        ],
+        [
+          "Type-5 外部路由",
+          "天然打通 VPC 前缀与外部边界"
+        ]
+      ]
+    }
+  ],
+  "footline": {
+    "text": "对称 IRB 把交换机硬件表项开销与全网总规模解耦，是千柜 EVPN Fabric 的默认架构"
+  },
+  "source": "来源：RFC 9135（Integrated Routing and Bridging in EVPN）"
+}

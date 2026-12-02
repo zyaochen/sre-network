@@ -1,0 +1,87 @@
+{
+  "type": "layers",
+  "title": "Overlay 把 1677 万租户域架在纯三层 ECMP 底座上",
+  "subtitle": "自顶向下为多租户逻辑平面、BGP EVPN 控制面、VTEP/DPU 封装面与 eBGP Underlay",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "租户逻辑层",
+      "note": "16,777,216 域",
+      "items": [
+        {
+          "label": "跨柜二层子网",
+          "sub": "突破 4094 VLAN 上限"
+        },
+        {
+          "label": "对称 IRB 路由",
+          "sub": "跨 VNI 分布式三层网关"
+        },
+        {
+          "label": "安全身份元数据",
+          "sub": "GENEVE TLV 携带策略标签",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "EVPN 控制层",
+      "note": "AFI 25 / SAFI 70",
+      "items": [
+        {
+          "label": "Type-2 MAC/IP 路由",
+          "sub": "本地 VTEP 代答抑制 ARP",
+          "tone": "main"
+        },
+        {
+          "label": "Type-3 IMET 路由",
+          "sub": "BUM 帧头端单播复制列表"
+        },
+        {
+          "label": "Type-5 IP 前缀路由",
+          "sub": "纯三层 VPC 子网与外部互通"
+        }
+      ]
+    },
+    {
+      "name": "封装与卸载层",
+      "note": "UDP 4789 / 6081",
+      "items": [
+        {
+          "label": "外层源端口哈希熵",
+          "sub": "49152–65535 打散 ECMP"
+        },
+        {
+          "label": "网卡隧道 TSO/GRO",
+          "sub": "消除内核 64 KiB 软分段"
+        },
+        {
+          "label": "SmartNIC / DPU",
+          "sub": "宿主机 0 核虚拟化损耗",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "三层物理底座",
+      "note": "单跳 eBGP 底座",
+      "items": [
+        {
+          "label": "ToR 仅存 Loopback",
+          "sub": "告别 10 万级租户 MAC 表"
+        },
+        {
+          "label": "16/64 路等价 ECMP",
+          "sub": "外层五元组无阻塞转发"
+        },
+        {
+          "label": "BFD 150 ms 收敛",
+          "sub": "物理断纤对上层透明绕行"
+        }
+      ]
+    }
+  ],
+  "callout": {
+    "text": "Underlay 仅维护数千个 VTEP Loopback 的三层可达，租户广播域与 IP 迁移彻底同物理交换机解耦"
+  },
+  "source": "来源：RFC 7348、RFC 8365、RFC 8926 与本文架构梳理"
+}

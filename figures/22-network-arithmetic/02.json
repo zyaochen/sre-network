@@ -1,0 +1,40 @@
+{
+  "type": "bars",
+  "title": "10 Gbps 链路 RTT 从 0.1 ms 到 150 ms，满速窗口涨 1,500 倍",
+  "subtitle": "固定 10 Gbps 带宽下的带宽时延积（BDP）；对数刻度，对比传统 64 KiB 默认窗口",
+  "rows": [
+    {
+      "label": "机房内（0.1 ms）",
+      "value": 0.12,
+      "tone": "base",
+      "note": "125,000 B"
+    },
+    {
+      "label": "同城双活（2 ms）",
+      "value": 2.38,
+      "tone": "base",
+      "note": "2,500,000 B"
+    },
+    {
+      "label": "跨省千公里（10 ms）",
+      "value": 11.92,
+      "tone": "base",
+      "note": "12,500,000 B"
+    },
+    {
+      "label": "跨洲专线（50 ms）",
+      "value": 59.6,
+      "tone": "main",
+      "note": "62,500,000 B"
+    },
+    {
+      "label": "跨太平洋（150 ms）",
+      "value": 178.81,
+      "tone": "risk",
+      "note": "187,500,000 B"
+    }
+  ],
+  "unit": " MiB",
+  "log": true,
+  "source": "来源：RFC 7323 与 tools/arith.py bdp 复算（1 MiB = 1,048,576 B）"
+}

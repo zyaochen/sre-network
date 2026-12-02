@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 677" width="1200" height="677">
+<rect x="0" y="0" width="1200" height="677" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">机房路由排障先分层定界会话、FIB 下一跳与哈希偏斜</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">数据中心 eBGP 异常五分钟分流路径；红色分支为控制面阻断高发点</text>
+<rect x="123.3" y="341" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="223.3" y="365.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">机房路由与转发异常</text>
+<text x="223.3" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">先定界控制面还是数据面</text>
+<polyline points="323.3,370.5 403.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="403.3,193 403.3,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="403.3,193 483.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.3" y="163.5" width="220.8" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="593.7" y="188.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">会话未达 Established</text>
+<text x="593.7" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">show bgp summary</text>
+<polyline points="704.1,193 784.1,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.1,157.5 784.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.1,157.5 864.1,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="128" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">卡 Active / Connect</text>
+<text x="970.4" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查 TCP 179、RA 与 TTL=255</text>
+<polyline points="784.1,228.5 864.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="199" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">建邻 180 s 后断连</text>
+<text x="970.4" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">查 9000 对 1500 MTU 黑洞</text>
+<polyline points="403.3,370.5 483.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.3" y="341" width="220.8" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="593.7" y="365.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">会话正常但切流慢或丢包</text>
+<text x="593.7" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">show bfd peers / ip route</text>
+<polyline points="704.1,370.5 784.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.1,299.5 784.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.1,299.5 864.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="270" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">灰故障黑洞 ＞ 1 s</text>
+<text x="970.4" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">核查 BFD 50 ms × 3 是否联动</text>
+<polyline points="784.1,370.5 864.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="341" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">RIB 有路由但 FIB 缺失</text>
+<text x="970.4" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">查 zebra、TCAM 水位与掩码</text>
+<polyline points="784.1,441.5 864.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="412" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="970.4" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">计划变更瞬断丢包</text>
+<text x="970.4" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">补配 GSHUT 65535:0 排空</text>
+<polyline points="403.3,548 483.3,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="483.3" y="518.5" width="220.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="593.7" y="543.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">转发通畅但单口拥塞</text>
+<text x="593.7" y="563.2" font-size="12" fill="#646A73" text-anchor="middle">ethtool -S / 链路水位</text>
+<polyline points="704.1,548 784.1,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.1,512.5 784.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="784.1,512.5 864.1,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="483" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="970.4" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">Spine 部分上联空载</text>
+<text x="970.4" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">打散跨层同构 Hash Seed</text>
+<polyline points="784.1,583.5 864.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="864.1" y="554" width="212.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="970.4" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">少数大象流撞车</text>
+<text x="970.4" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">16 路 8 流碰撞率 87.92%</text>
+<text x="40" y="653" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 Runbook 汇总</text>
+</svg>

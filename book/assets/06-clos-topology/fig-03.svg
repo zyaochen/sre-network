@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">k 口商用交换机折叠为两层全活 ECMP 无阻塞矩阵</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">k = 64 口交换机拆为 32 下联 + 32 上联：64 台 Leaf 与 32 台 Spine 支撑 2,048 个 1:1 端口</text>
+<text x="180" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">源机架接入（Leaf）</text>
+<text x="600" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">多平面脊柱（Spine）</text>
+<text x="1020" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">目的机架接入（Leaf）</text>
+<polyline points="294,209.7 476,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,203.7 486,209.7 476,215.7" fill="#8F959E"/>
+<polyline points="294,209.7 417.5,209.7 417.5,294.7 476,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,288.7 486,294.7 476,300.7" fill="#8F959E"/>
+<polyline points="294,294.7 356.5,294.7 356.5,209.7 476,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,203.7 486,209.7 476,215.7" fill="#8F959E"/>
+<polyline points="294,294.7 476,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,288.7 486,294.7 476,300.7" fill="#8F959E"/>
+<polyline points="714,209.7 896,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,203.7 906,209.7 896,215.7" fill="#8F959E"/>
+<polyline points="714,209.7 837.5,209.7 837.5,294.7 896,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,288.7 906,294.7 896,300.7" fill="#8F959E"/>
+<polyline points="714,294.7 776.5,294.7 776.5,209.7 896,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,203.7 906,209.7 896,215.7" fill="#8F959E"/>
+<polyline points="714,294.7 896,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,288.7 906,294.7 896,300.7" fill="#8F959E"/>
+<rect x="70" y="177.2" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leaf #1</text>
+<text x="180" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">32 下联 + 32 上联全活</text>
+<rect x="70" y="262.2" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leaf #2..64</text>
+<text x="180" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">二层终结于机架顶置</text>
+<rect x="490" y="177.2" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine #1</text>
+<text x="600" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">64 口全连每台 Leaf</text>
+<rect x="490" y="262.2" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine #2..32</text>
+<text x="600" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">32 路 ECMP 等价哈希</text>
+<rect x="910" y="177.2" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leaf #63</text>
+<text x="1020" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">跨机架固定经 1 台 Spine</text>
+<rect x="910" y="262.2" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leaf #64</text>
+<text x="1020" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">合计 2,048 个无阻塞口</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Charles Clos (1953) 无阻塞多级网络与 tools/arith.py clos 64 复算</text>
+</svg>

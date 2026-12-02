@@ -1,0 +1,101 @@
+{
+  "type": "graph",
+  "title": "Multus 双网卡把控制面保活与百 G 数据面彻底物理隔离",
+  "subtitle": "从左到右为多网卡编排与物理分流；eth0 走常规业务网，net1 独占 SR-IOV / RoCEv2 专网",
+  "source": "来源：CNCF Multus CNI 与 K8s Network Plumbing WG 架构规范",
+  "stages": [
+    {
+      "name": "沙箱编排",
+      "nodes": [
+        {
+          "id": "cri",
+          "title": "CRI 沙箱启动",
+          "sub": "调用 Multus 元插件",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "CNI 双路分发",
+      "nodes": [
+        {
+          "id": "cni_pri",
+          "title": "主 CNI 插件",
+          "sub": "Cilium / Calico",
+          "tone": "base"
+        },
+        {
+          "id": "cni_sec",
+          "title": "辅 CNI 插件",
+          "sub": "SR-IOV / IPVLAN NAD",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "Pod 双平面网卡",
+      "nodes": [
+        {
+          "id": "eth0",
+          "title": "eth0 管理服务口",
+          "sub": "默认路由 · DNS · 探针",
+          "tone": "base"
+        },
+        {
+          "id": "net1",
+          "title": "net1 高速数据口",
+          "sub": "VF 直通 · 零内核拷贝",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "物理网络平面",
+      "nodes": [
+        {
+          "id": "tor_mgmt",
+          "title": "前端业务 Leaf",
+          "sub": "10/25 Gbps TCP 东西向",
+          "tone": "base"
+        },
+        {
+          "id": "tor_rdma",
+          "title": "后端无损 Leaf",
+          "sub": "200/400 Gbps RoCEv2",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "cri",
+      "to": "cni_pri",
+      "label": "默认配置"
+    },
+    {
+      "from": "cri",
+      "to": "cni_sec",
+      "label": "注解挂载"
+    },
+    {
+      "from": "cni_pri",
+      "to": "eth0"
+    },
+    {
+      "from": "cni_sec",
+      "to": "net1"
+    },
+    {
+      "from": "eth0",
+      "to": "tor_mgmt",
+      "label": "控制与监控"
+    },
+    {
+      "from": "net1",
+      "to": "tor_rdma",
+      "label": "集合通信"
+    }
+  ]
+}

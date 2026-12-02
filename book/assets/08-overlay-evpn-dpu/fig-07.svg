@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">虚拟交换历经四代演进，DPU 把宿主机网络 CPU 损耗压到 0 核</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从内核逐包查表、用户态轮询到独立片上系统（SoC + 可编程流水线）硬隔离</text>
+<line x1="40" y1="342" x2="1160" y2="342" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="180" y1="334" x2="180" y2="314" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="256" height="186" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="180" cy="342" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="68" y="156.6" font-size="13" fill="#D83931" font-weight="bold">第 1 代 · 2009</text>
+<text x="68" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">Linux Bridge 与早期精</text>
+<text x="68" y="209.1" font-size="16" fill="#1F2329" font-weight="bold">确流表 OVS</text>
+<text x="68" y="230.6" font-size="13" fill="#646A73">首包频发 Netlink Upcall 陷入用户</text>
+<text x="68" y="250.6" font-size="13" fill="#646A73">态 ovs-vswitchd</text>
+<text x="68" y="270.6" font-size="13" fill="#646A73">端口扫描或短流风暴可吃掉宿主机</text>
+<text x="68" y="290.6" font-size="13" fill="#646A73">6–12 个物理核</text>
+<line x1="460" y1="334" x2="460" y2="314" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="332" y="128" width="256" height="186" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="460" cy="342" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="348" y="156.6" font-size="13" fill="#D46B08" font-weight="bold">第 2 代 · 2015</text>
+<text x="348" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">OVS Megaflow 缓存与</text>
+<text x="348" y="209.1" font-size="16" fill="#1F2329" font-weight="bold">OVS-DPDK</text>
+<text x="348" y="230.6" font-size="13" fill="#646A73">元组空间搜索（TSS）通配符缓存大</text>
+<text x="348" y="250.6" font-size="13" fill="#646A73">幅压降穿透率</text>
+<text x="348" y="270.6" font-size="13" fill="#646A73">DPDK 绕过内核达线速，但 PMD 轮</text>
+<text x="348" y="290.6" font-size="13" fill="#646A73">询独占 2–8 个物理核</text>
+<line x1="740" y1="334" x2="740" y2="314" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="612" y="128" width="256" height="186" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
+<circle cx="740" cy="342" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="628" y="156.6" font-size="13" fill="#245BDB" font-weight="bold">第 3 代 · 2017</text>
+<text x="628" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">SR-IOV + Switchdev</text>
+<text x="628" y="209.1" font-size="16" fill="#1F2329" font-weight="bold">硬件流表卸载</text>
+<text x="628" y="230.6" font-size="13" fill="#646A73">VF Representor 经 tc flower 将</text>
+<text x="628" y="250.6" font-size="13" fill="#646A73">流表下刷网卡 eSwitch</text>
+<text x="628" y="270.6" font-size="13" fill="#646A73">首包慢路径建流，后续包走网卡</text>
+<text x="628" y="290.6" font-size="13" fill="#646A73">ASIC 实现 0 核轮询</text>
+<line x1="1020" y1="334" x2="1020" y2="314" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="892" y="128" width="256" height="186" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="milestone"/>
+<circle cx="1020" cy="342" r="13" fill="#E4FAE1" stroke="#8EE085" stroke-width="1"/>
+<circle cx="1020" cy="342" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="908" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">第 4 代 · 2017–2026</text>
+<text x="908" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">云厂商 SmartNIC /</text>
+<text x="908" y="209.1" font-size="16" fill="#1F2329" font-weight="bold">DPU / IPU 独立底座</text>
+<text x="908" y="230.6" font-size="13" fill="#646A73">AWS Nitro、Google Titanium、</text>
+<text x="908" y="250.6" font-size="13" fill="#646A73">NVIDIA BlueField 规模落地</text>
+<text x="908" y="270.6" font-size="13" fill="#646A73">封装、加密、有状态安全组全下</text>
+<text x="908" y="290.6" font-size="13" fill="#646A73">沉，裸金属与虚机控制面统一</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pfaff et al. NSDI 2015、Linux Switchdev 文档与 AWS Nitro 公开资料</text>
+</svg>

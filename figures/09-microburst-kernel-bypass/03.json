@@ -1,0 +1,80 @@
+{
+  "type": "sequence",
+  "title": "16 节点扇入 50 μs 撑爆浅缓冲，触发 200 ms 超时",
+  "subtitle": "Partition/Aggregate 多对一同步回复引发 TCP Incast 尾延迟坍缩的微秒级时序",
+  "actors": [
+    {
+      "name": "Aggregator",
+      "sub": "100 Gbps 下联口",
+      "tone": "main"
+    },
+    {
+      "name": "ToR 交换机",
+      "sub": "出向浅缓冲队列",
+      "tone": "risk"
+    },
+    {
+      "name": "Workers ×16",
+      "sub": "16×25 Gbps 扇入",
+      "tone": "base"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段一：并发扇出分片请求"
+    },
+    {
+      "at": 2,
+      "label": "阶段二：50 μs 同步微突发与尾丢包"
+    },
+    {
+      "at": 5,
+      "label": "阶段三：等待 200 ms RTO_MIN 重传"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Aggregator",
+      "to": "ToR 交换机",
+      "text": "并发查询 16 个分片"
+    },
+    {
+      "from": "ToR 交换机",
+      "to": "Workers ×16",
+      "text": "分发分片读请求"
+    },
+    {
+      "from": "Workers ×16",
+      "to": "ToR 交换机",
+      "text": "400 Gbps 同步突发 50 μs"
+    },
+    {
+      "from": "ToR 交换机",
+      "to": "Aggregator",
+      "text": "100 Gbps 线速排空"
+    },
+    {
+      "from": "ToR 交换机",
+      "to": "ToR 交换机",
+      "text": "积压 1.79 MiB 尾丢包"
+    },
+    {
+      "from": "Aggregator",
+      "to": "Workers ×16",
+      "text": "缺分片同步屏障阻塞",
+      "reply": true
+    },
+    {
+      "from": "Workers ×16",
+      "to": "ToR 交换机",
+      "text": "200 ms RTO 超时重传"
+    },
+    {
+      "from": "ToR 交换机",
+      "to": "Aggregator",
+      "text": "收齐 16 分片返回响应"
+    }
+  ],
+  "source": "来源：Vasudevan et al. SIGCOMM 2009 与本文 burst 算例"
+}

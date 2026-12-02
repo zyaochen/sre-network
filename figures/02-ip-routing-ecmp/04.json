@@ -1,0 +1,60 @@
+{
+  "type": "layers",
+  "title": "策略路由按优先级顺序查表，先于 32766 号主表命中",
+  "subtitle": "自上而下按优先级数字从小到大匹配；命中有效路由即返回",
+  "source": "来源：Linux ip-rule(8) 与内核 fib_rules 框架",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "0 · local",
+      "note": "表 255",
+      "tone": "base",
+      "items": [
+        "本机 IP 直达",
+        "广播与环回路由"
+      ]
+    },
+    {
+      "name": "100 · 源地址",
+      "note": "表 100",
+      "items": [
+        {
+          "label": "from 198.51.100.10",
+          "sub": "多网卡源进源出",
+          "tone": "main",
+          "emph": true
+        },
+        "走 eth1 专属网关"
+      ]
+    },
+    {
+      "name": "200 · fwmark",
+      "note": "表 200",
+      "items": [
+        {
+          "label": "fwmark 0x200/0xf00",
+          "sub": "Cilium / Istio 透明拦截",
+          "tone": "good"
+        },
+        "引流至本地代理或隧道"
+      ]
+    },
+    {
+      "name": "32766 · main",
+      "note": "表 254",
+      "tone": "base",
+      "items": [
+        "ip route 默认操作表",
+        "eth0 默认网关 0.0.0.0/0"
+      ]
+    },
+    {
+      "name": "32767 · 兜底",
+      "note": "default 表 253",
+      "tone": "base",
+      "items": [
+        "主表未命中时的兜底路由表"
+      ]
+    }
+  ]
+}

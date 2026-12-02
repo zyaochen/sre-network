@@ -1,0 +1,81 @@
+{
+  "type": "sequence",
+  "title": "BGP Unnumbered 借 IPv6 RA 零配置承载 IPv4 路由",
+  "subtitle": "省去数千条 /31 互联地址分配；按 RFC 8950 用 fe80:: 下一跳直发 IPv4 帧",
+  "source": "来源：RFC 8950、RFC 4861 与 FRRouting 实现",
+  "actors": [
+    {
+      "name": "主机 Linux 内核",
+      "sub": "NDP 与 FIB 表",
+      "tone": "base"
+    },
+    {
+      "name": "主机 FRR 进程",
+      "sub": "ASN 4210000011",
+      "tone": "main"
+    },
+    {
+      "name": "机柜交换机 ToR-1",
+      "sub": "ASN 4200001001",
+      "tone": "good"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段 1：IPv6 RA 自动发现对端链路本地地址"
+    },
+    {
+      "at": 2,
+      "label": "阶段 2：RFC 8950 能力协商与跨族路由通告"
+    },
+    {
+      "at": 6,
+      "label": "阶段 3：混合协议栈 FIB 下发与线速转发"
+    }
+  ],
+  "messages": [
+    {
+      "from": "机柜交换机 ToR-1",
+      "to": "主机 Linux 内核",
+      "text": "ICMPv6 RA (fe80::a1 + 源 MAC)"
+    },
+    {
+      "from": "主机 Linux 内核",
+      "to": "主机 FRR 进程",
+      "text": "Netlink 通报对端 fe80::a1"
+    },
+    {
+      "from": "主机 FRR 进程",
+      "to": "机柜交换机 ToR-1",
+      "text": "TCP 179 OPEN (Capability Code 5)"
+    },
+    {
+      "from": "机柜交换机 ToR-1",
+      "to": "主机 FRR 进程",
+      "text": "OPEN + KEEPALIVE 建邻成功",
+      "reply": true
+    },
+    {
+      "from": "主机 FRR 进程",
+      "to": "机柜交换机 ToR-1",
+      "text": "UPDATE: 10.20.1.11/32 -> fe80::b2"
+    },
+    {
+      "from": "机柜交换机 ToR-1",
+      "to": "主机 FRR 进程",
+      "text": "UPDATE: 0.0.0.0/0 -> fe80::a1",
+      "reply": true
+    },
+    {
+      "from": "主机 FRR 进程",
+      "to": "主机 Linux 内核",
+      "text": "写 IPv4 路由 via inet6 fe80::a1"
+    },
+    {
+      "from": "主机 Linux 内核",
+      "to": "机柜交换机 ToR-1",
+      "text": "查 NDP 填目的 MAC 发 IPv4 帧"
+    }
+  ]
+}

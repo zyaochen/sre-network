@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "单机丢包排障按自底向上四分支逐层收敛",
+  "subtitle": "出现重传飙升或连接超时但交换机端口无错包时，在主机侧按四个分支依次核查增量计数",
+  "root": {
+    "label": "主机侧丢包或延迟毛刺",
+    "sub": "间隔 5 秒采样计数器差值",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 网卡与 DMA",
+        "sub": "ethtool -S eth0",
+        "tone": "main",
+        "children": [
+          {
+            "label": "rx_missed > 0",
+            "sub": "扩 rx_ring 或均摊 IRQ"
+          },
+          {
+            "label": "rx_crc > 0",
+            "sub": "排查光模块与跳线误码"
+          }
+        ]
+      },
+      {
+        "label": "2. 软中断轮询",
+        "sub": "softnet_stat",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "第 2 列 dropped 涨",
+            "sub": "调大 netdev_max_backlog"
+          },
+          {
+            "label": "第 3 列 squeeze 涨",
+            "sub": "调 netdev_budget 至 600"
+          }
+        ]
+      },
+      {
+        "label": "3. 连接跟踪表",
+        "sub": "conntrack -S",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "drop > 0 表满",
+            "sub": "配 NOTRACK 或扩 max"
+          },
+          {
+            "label": "search_restart 涨",
+            "sub": "扩 buckets 压桶比 ≤ 4"
+          }
+        ]
+      },
+      {
+        "label": "4. 套接字与协议栈",
+        "sub": "ss -lnt / perf",
+        "tone": "good",
+        "children": [
+          {
+            "label": "ListenOverflows > 0",
+            "sub": "升 backlog 并查 GC 卡顿"
+          },
+          {
+            "label": "隐蔽协议丢包",
+            "sub": "抓 skb:kfree_skb 原因码"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章单机排障 Runbook 决策路径"
+}

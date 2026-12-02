@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">16 条等价路径跑 8 条大象流时，哈希碰撞概率高达 87.92%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">均匀随机哈希下至少两条大象流落入同一链路的概率（%）；路径翻 4 倍仍难避碰撞</text>
+<text x="40" y="140" font-size="12" fill="#646A73">碰撞概率（%）</text>
+<line x1="79.6" y1="452" x2="1031.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1031.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1031.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1031.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1031.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1031.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="269.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="460.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="650.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="840.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="1031.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="555.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">并发大象流数量 k</text>
+<polygon points="79.6,433.2 269.9,351.9 460.3,255.1 650.6,188.2 840.9,152.9 1031.2,152 1031.2,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,433.2 269.9,351.9 460.3,255.1 650.6,188.2 840.9,152.9 1031.2,152" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="433.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="269.9" cy="351.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="277.9" y="371.9" font-size="12" fill="#D83931" font-weight="bold">33.35%</text>
+<circle cx="460.3" cy="255.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="468.3" y="275.1" font-size="12" fill="#D83931" font-weight="bold">65.63%</text>
+<circle cx="650.6" cy="188.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="650.6" y="176.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">87.92%</text>
+<circle cx="840.9" cy="152.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="840.9" y="174.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">99.69%</text>
+<circle cx="1031.2" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,447.3 269.9,424.7 460.3,387.6 650.6,342.2 840.9,251.9 1031.2,190.7" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="447.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="269.9" cy="424.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="269.9" y="412.7" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">9.11%</text>
+<circle cx="460.3" cy="387.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="460.3" y="409.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">21.45%</text>
+<circle cx="650.6" cy="342.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="650.6" y="364.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">36.6%</text>
+<circle cx="840.9" cy="251.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="848.9" y="271.9" font-size="12" fill="#245BDB" font-weight="bold">66.69%</text>
+<circle cx="1031.2" cy="190.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1043.2" y="153" font-size="13" fill="#D83931" font-weight="bold">16 条等价路径</text>
+<text x="1043.2" y="169" font-size="12" fill="#D83931">100%</text>
+<text x="1043.2" y="191.7" font-size="13" fill="#245BDB" font-weight="bold">64 条等价路径</text>
+<text x="1043.2" y="207.7" font-size="12" fill="#245BDB">87.1%</text>
+<text x="658.6" y="208.2" font-size="13" fill="#D83931" font-weight="bold">8 流达 87.92%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py ecmp 生日悖论精确复算</text>
+</svg>

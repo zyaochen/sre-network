@@ -1,0 +1,59 @@
+{
+  "type": "flow",
+  "title": "三可用区稳态水位超 66.7% 时同区优先必须溢出保护",
+  "subtitle": "单条上游请求在 Envoy Worker 内依次穿过拓扑选路、断路器快失败与被动异常点驱逐防线",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "路由与重试预算",
+      "lines": [
+        "RDS 匹配虚拟主机",
+        "重试并发占比 ≤ 20%"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "同可用区优先选路",
+      "lines": [
+        "PreferClose 优先本区",
+        "超 66.7% 水位跨区溢出"
+      ],
+      "metric": "66.7%",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "断路器快失败",
+      "lines": [
+        "核验连接与挂起上限",
+        "触顶默认 1024 秒拒 UO"
+      ],
+      "metric": "1024",
+      "tone": "risk"
+    },
+    {
+      "title": "被动异常点驱逐",
+      "lines": [
+        "连续 5 次 5xx 摘除实例",
+        "基础隔离窗 30 s 退避"
+      ],
+      "metric": "30 s",
+      "tone": "contrast"
+    },
+    {
+      "title": "上游连接池转发",
+      "lines": [
+        "P2C 最少请求选路",
+        "直连健康 Pod IP"
+      ],
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "label": "溢出红线",
+    "text": "三可用区单区故障或缩容时，若全网日常水位高于 66.7% 仍强制锁死本区不跨区溢出，局部副本将瞬间打穿 1024 阈值雪崩",
+    "tone": "risk"
+  },
+  "source": "来源：Kubernetes KEP-4444、Envoy Circuit Breakers / Outlier Detection 规范与本文算例"
+}

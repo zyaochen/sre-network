@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 542" width="1200" height="542">
+<rect x="0" y="0" width="1200" height="542" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">XDP 在分配 sk_buff 前截获报文，兼顾线速转发与内核控制面</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Linux 网卡驱动 NAPI poll 循环内的原生 XDP 钩子与四条动作分流路径</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">网卡与驱动收包</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">驱动内 eBPF 钩子</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">四类动作分流</text>
+<polyline points="294,318 476,318" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,312 486,318 476,324" fill="#8F959E"/>
+<polyline points="714,318 807,318 807,190.5 896,190.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,184.5 906,190.5 896,196.5" fill="#8F959E"/>
+<polyline points="714,318 807,318 807,275.5 896,275.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,269.5 906,275.5 896,281.5" fill="#8F959E"/>
+<polyline points="714,318 807,318 807,360.5 896,360.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,354.5 906,360.5 896,366.5" fill="#8F959E"/>
+<polyline points="714,318 807,318 807,445.5 896,445.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,439.5 906,445.5 896,451.5" fill="#8F959E"/>
+<rect x="70" y="285.5" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="313.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NIC RX Ring</text>
+<text x="180" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">DMA 写入 Page Pool</text>
+<rect x="490" y="285.5" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="600" y="313.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Native XDP</text>
+<text x="600" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">早于 sk_buff 分配</text>
+<rect x="910" y="158" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">XDP_DROP</text>
+<text x="1020" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">原地丢弃 DDoS 攻击包</text>
+<rect x="910" y="243" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">XDP_TX</text>
+<text x="1020" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">原口弹回（Katran LB）</text>
+<rect x="910" y="328" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="355.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">XDP_REDIRECT</text>
+<text x="1020" y="375.7" font-size="12" fill="#646A73" text-anchor="middle">AF_XDP 零拷贝进 UMEM</text>
+<rect x="910" y="413" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="440.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">XDP_PASS</text>
+<text x="1020" y="460.7" font-size="12" fill="#646A73" text-anchor="middle">分配 sk_buff 进内核栈</text>
+<text x="385" y="309" font-size="12" fill="#646A73" text-anchor="middle">xdp_buff</text>
+<text x="815" y="258.2" font-size="12" fill="#646A73">24 Mpps</text>
+<text x="760.5" y="309" font-size="12" fill="#646A73" text-anchor="middle">L4 封装</text>
+<text x="760.5" y="336" font-size="12" fill="#646A73" text-anchor="middle">绕过内核栈</text>
+<text x="815" y="385.8" font-size="12" fill="#646A73">BGP/SSH</text>
+<text x="40" y="518" font-size="12" fill="#646A73" data-role="source">来源：Høiland-Jørgensen et al. CoNEXT 2018 与 Meta Katran</text>
+</svg>

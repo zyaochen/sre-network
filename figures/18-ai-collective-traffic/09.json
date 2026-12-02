@@ -1,0 +1,74 @@
+{
+  "type": "tree",
+  "title": "按单机、双机、跨插槽、跨机柜四级阶梯定位 busbw 降级根因",
+  "subtitle": "nccl-tests 验收总线带宽跌破基线时的逐层二分排障路径",
+  "source": "来源：NVIDIA nccl-tests 性能指南、NCCL 环境变量文档与生产交付实践",
+  "root": {
+    "label": "nccl-tests busbw 不达标",
+    "sub": "单机 < 350 GB/s 或跨机 < 45 GB/s",
+    "tone": "main",
+    "children": [
+      {
+        "label": "单机 8 卡压测偏低",
+        "sub": "Scale-Up 域异常",
+        "tone": "base",
+        "children": [
+          {
+            "label": "NVLink 链路掉线",
+            "sub": "nvidia-smi nvlink -s"
+          },
+          {
+            "label": "Fabric Manager 异常",
+            "sub": "NVSwitch 路由未就绪"
+          }
+        ]
+      },
+      {
+        "label": "双机骤降至 18 GB/s",
+        "sub": "GDRDMA 零拷贝失效",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "BIOS 未关 PCIe ACS",
+            "sub": "ACSCtl 含 SrcValid+"
+          },
+          {
+            "label": "缺 nvidia_peermem",
+            "sub": "回退 CPU 内存弹跳"
+          }
+        ]
+      },
+      {
+        "label": "跨 NUMA 走 SYS",
+        "sub": "机内亲和度错位",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "GPU 与网卡跨插槽",
+            "sub": "穿越 UPI/QPI 瓶颈"
+          },
+          {
+            "label": "PXN 代理转发异常",
+            "sub": "对比 PXN_DISABLE=1"
+          }
+        ]
+      },
+      {
+        "label": "跨机柜扩模衰减",
+        "sub": "Scale-Out 交换网瓶颈",
+        "tone": "base",
+        "children": [
+          {
+            "label": "ECMP 碰撞 87.92%",
+            "sub": "流熵不足导致极化"
+          },
+          {
+            "label": "PFC 死锁或光模块闪断",
+            "sub": "转入 NET-19/20 排查"
+          }
+        ]
+      }
+    ]
+  }
+}

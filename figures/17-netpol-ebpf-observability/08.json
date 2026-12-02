@@ -1,0 +1,52 @@
+{
+  "type": "table",
+  "title": "五层 eBPF 观测钩子贯通从网卡驱动到加密前明文全路径",
+  "subtitle": "高亮行为适合全集群 7×24 常驻开启的低开销内核丢包原因监控（Linux 5.17+ SKB_DROP_REASON）",
+  "columns": [
+    "挂载层级与接口",
+    "内核触发时机",
+    "代表工具",
+    "运行开销",
+    "解决的核心黑盒问题"
+  ],
+  "highlight_row": 1,
+  "tone": "main",
+  "rows": [
+    [
+      "XDP / tc BPF",
+      "驱动收包最早与发包最晚点",
+      "cilium monitor / Hubble",
+      "纳秒级 (常驻)",
+      "核验 CNI 隧道头、策略放行与 NAT 改写前后五元组"
+    ],
+    [
+      "tracepoint: skb:kfree_skb",
+      "协议栈异常释放 sk_buff",
+      "Hubble / dropwatch / Retis",
+      "极低 (仅丢包触发)",
+      "直接输出 SKB_DROP_REASON（如 NETFILTER_DROP）"
+    ],
+    [
+      "kprobe / fentry 批量探针",
+      "逐函数追踪 sk_buff 流转",
+      "pwru",
+      "中等 (排障期带过滤)",
+      "打印报文消失前最后经过的内核函数、netns 与栈回溯"
+    ],
+    [
+      "sockops / tcp_retransmit_skb",
+      "TCP 建连迁移与超时重传",
+      "Hubble / Pixie / bpftrace",
+      "极低 (事件驱动)",
+      "免抓包统计服务间 SRTT、重传率与零窗口阻塞"
+    ],
+    [
+      "uprobe: SSL_write / Go tls",
+      "用户态加密写入与解密读取",
+      "Pixie / Tetragon / eCapture",
+      "较高 (排障按需启用)",
+      "免改业务代码排障 HTTPS / gRPC mTLS 内部七层异常"
+    ]
+  ],
+  "source": "来源：Linux Kernel BPF Documentation、skb_drop_reason.h 与 Cilium pwru 技术规范"
+}

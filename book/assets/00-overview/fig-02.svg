@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按线上症状五分钟定位到对应篇目与排障清单</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先分清是不通、慢、发布报错、跨区切流还是 AI 训推卡顿，再翻对应篇目</text>
+<rect x="139.8" y="376.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="239.8" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">线上网络症状</text>
+<text x="239.8" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">22 篇 · 267 项检查</text>
+<polyline points="339.8,406 419.8,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="419.8,193 419.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="419.8,193 499.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="499.8" y="163.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="599.8" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">包不通 / 偶发超时</text>
+<text x="599.8" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">连通与寻址</text>
+<polyline points="699.8,193 779.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,157.5 779.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,157.5 859.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="128" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">小包通大包卡死</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">NET-01 / NET-08 MTU</text>
+<polyline points="779.8,228.5 859.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="199" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">局部地区不可达</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">NET-02 / NET-11 BGP</text>
+<polyline points="419.8,335 499.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="499.8" y="305.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="599.8" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">吞吐低 / 长尾毛刺</text>
+<text x="599.8" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">容量与排队</text>
+<polyline points="699.8,335 779.8,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,299.5 779.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,299.5 859.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="270" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">带宽跑不满</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">NET-03 BDP / Mathis</text>
+<polyline points="779.8,370.5 859.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="341" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">均值低却狂丢包</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">NET-05 / NET-09 微突发</text>
+<polyline points="419.8,477 499.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="499.8" y="447.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="599.8" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器 / 网格报错</text>
+<text x="599.8" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">云原生层</text>
+<polyline points="699.8,477 779.8,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,441.5 779.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,441.5 859.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="412" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">滚动发布报 502/503</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">NET-15 / NET-16</text>
+<polyline points="779.8,512.5 859.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="483" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">DNS 偶发 5 秒超时</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">NET-04 / NET-17</text>
+<polyline points="419.8,619 499.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="499.8" y="589.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="599.8" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AI 训推挂死 / 慢卡</text>
+<text x="599.8" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">AI 基础设施层</text>
+<polyline points="699.8,619 779.8,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,583.5 779.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="779.8,583.5 859.8,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="554" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">PFC 风暴与死锁</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">NET-19 水线与看门狗</text>
+<polyline points="779.8,654.5 859.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="859.8" y="625" width="200.4" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">NCCL 超时与光衰</text>
+<text x="960" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">NET-18 / NET-20 慢节点</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：SRE-Network 阅读路径与 NET-21 清单总表</text>
+</svg>

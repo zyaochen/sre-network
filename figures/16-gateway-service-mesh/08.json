@@ -1,0 +1,64 @@
+{
+  "type": "table",
+  "title": "八类 Envoy 响应标志在 30 秒内区分断连与限流熔断",
+  "subtitle": "将笼统的 HTTP 502/503/504 拆解为精确传输层与治理层标记；高亮行为默认阈值最易静默触发的熔断溢出",
+  "columns": [
+    "标志",
+    "常见状态码",
+    "英文全称与触发阶段",
+    "高频线上根因与首要核查动作"
+  ],
+  "rows": [
+    [
+      "UH",
+      "503",
+      "No healthy upstream（选路期）",
+      "EndpointSlice 全未就绪或异常点驱逐把后端摘空"
+    ],
+    [
+      "UF",
+      "503",
+      "Upstream connection failure（建连期）",
+      "上游进程拒连（RST）、端口错配或 mTLS 握手失败"
+    ],
+    [
+      "UO",
+      "503",
+      "Upstream overflow（断路器拦截）",
+      "打满默认 1024 连接或挂起上限，查 overflow 计数"
+    ],
+    [
+      "UT",
+      "504",
+      "Upstream request timeout（等待响应）",
+      "后端慢查询超路由默认 15 s 超时，警惕重试风暴"
+    ],
+    [
+      "UC",
+      "502 / 503",
+      "Upstream connection termination（传输中）",
+      "上游空闲超时（如 60 s）早于 Envoy 关连接致竞态"
+    ],
+    [
+      "NR",
+      "404 / 503",
+      "No route configured（路由匹配期）",
+      "Host 头失配，或 RDS 早于 CDS 热身送达竞态"
+    ],
+    [
+      "DC",
+      "- / 499",
+      "Downstream connection termination（下游断）",
+      "客户端超时主动断连，网格在途调用随之取消"
+    ],
+    [
+      "RL",
+      "429",
+      "Rate limited（本地或全局限流）",
+      "命中令牌桶或外部限流配额，非后端网络故障"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "risk",
+  "source": "来源：Envoy Proxy Access Logging RESPONSE_FLAGS 官方参考规范"
+}

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 471" width="1200" height="471">
+<rect x="0" y="0" width="1200" height="471" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">HTTP/2 Rapid Reset 靠秒发 RST_STREAM 绕开并发上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">CVE-2023-44487 攻击链路：利用流取消与后端执行的时间差，在单连接上打穿并发流门禁</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">防御关键：统计单连接新建流总数与 RST_STREAM 取消比例（如取消率 ＞ 50%），超阈值立即发 GOAWAY 掐断整条 TCP 连接</text>
+<rect x="40" y="198" width="179.2" height="209" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="195.2" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">建立单条</text>
+<text x="60" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">TLS 连接</text>
+<text x="60" y="295.9" font-size="14" fill="#646A73">仅做 1 次握手</text>
+<text x="60" y="317.9" font-size="14" fill="#646A73">并发上限设为 100</text>
+<rect x="275.2" y="198" width="179.2" height="209" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="430.4" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="236.1" font-size="16" fill="#1F2329" font-weight="bold">连发</text>
+<text x="295.2" y="261.1" font-size="16" fill="#1F2329" font-weight="bold">HEADERS</text>
+<text x="295.2" y="286.1" font-size="16" fill="#1F2329" font-weight="bold">帧</text>
+<text x="295.2" y="314.9" font-size="14" fill="#646A73">开启奇数号新流</text>
+<text x="295.2" y="336.9" font-size="14" fill="#646A73">网关立刻派发后端</text>
+<rect x="510.4" y="198" width="179.2" height="209" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="224" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="665.6" y="228.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="236.1" font-size="16" fill="#1F2329" font-weight="bold">紧跟</text>
+<text x="530.4" y="261.1" font-size="16" fill="#1F2329" font-weight="bold">RST_STR</text>
+<text x="530.4" y="286.1" font-size="16" fill="#1F2329" font-weight="bold">EAM</text>
+<text x="530.4" y="314.9" font-size="14" fill="#646A73">同个 TCP 包内取</text>
+<text x="530.4" y="336.9" font-size="14" fill="#646A73">消流</text>
+<text x="530.4" y="358.9" font-size="14" fill="#646A73">网关秒释放 100</text>
+<text x="530.4" y="380.9" font-size="14" fill="#646A73">配额</text>
+<rect x="745.6" y="198" width="179.2" height="209" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="900.8" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">并发计数</text>
+<text x="765.6" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">永不触顶</text>
+<text x="765.6" y="295.9" font-size="14" fill="#646A73">无需等待响应 RTT</text>
+<text x="765.6" y="317.9" font-size="14" fill="#646A73">单连接无限压入新流</text>
+<rect x="980.8" y="198" width="179.2" height="209" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">后端算力</text>
+<text x="1000.8" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">彻底耗尽</text>
+<text x="1000.8" y="295.9" font-size="14" fill="#646A73">上游任务未及时中止</text>
+<text x="1000.8" y="317.9" font-size="14" fill="#646A73">峰值飙至 398M rps</text>
+<polyline points="225.2,302.5 259.2,302.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,296.5 269.2,302.5 259.2,308.5" fill="#8F959E"/>
+<polyline points="460.4,302.5 494.4,302.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,296.5 504.4,302.5 494.4,308.5" fill="#8F959E"/>
+<polyline points="695.6,302.5 729.6,302.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,296.5 739.6,302.5 729.6,308.5" fill="#8F959E"/>
+<polyline points="930.8,302.5 964.8,302.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,296.5 974.8,302.5 964.8,308.5" fill="#8F959E"/>
+<text x="40" y="447" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare、Google 与 AWS 联合披露 CVE-2023-44487 技术报告（2023 年 10 月）</text>
+</svg>

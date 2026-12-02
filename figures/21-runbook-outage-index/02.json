@@ -1,0 +1,64 @@
+{
+  "type": "layers",
+  "title": "20 份排障清单落入四个核心维度，先定连通再查排队与收敛",
+  "subtitle": "每份清单按首要排障目标归入四维，右侧贯通五个实战调用时机",
+  "layers": [
+    {
+      "name": "连通与寻址（5 份）",
+      "note": "包按什么规则送到对端",
+      "items": [
+        { "label": "NET-01 二层与 MTU", "sub": "载波/ARP/分片黑洞" },
+        { "label": "NET-02 IP 与 ECMP", "sub": "LPM/策略路由/RPF" },
+        { "label": "NET-08 隧道与 DPU", "sub": "VXLAN/EVPN/卸载" },
+        { "label": "NET-14 容器 CNI", "sub": "Netns/IPAM/路由" },
+        { "label": "NET-18 AI 拓扑门禁", "sub": "NVLink/PCIe PIX" }
+      ]
+    },
+    {
+      "name": "容量与排队（5 份）",
+      "note": "缓冲何时溢出放大尾延迟",
+      "items": [
+        { "label": "NET-03 TCP 与 BDP", "sub": "重传/窗口/BBR" },
+        { "label": "NET-04 DNS/TLS/QUIC", "sub": "四阶段耗时拆解" },
+        { "label": "NET-09 微突发与 XDP", "sub": "浅缓冲/Incast/ECN" },
+        { "label": "NET-16 网关与网格", "sub": "502-504 标志位" },
+        { "label": "NET-19 RoCEv2/PFC", "sub": "XOFF 水线/DCQCN" }
+      ]
+    },
+    {
+      "name": "故障域与收敛（6 份）",
+      "note": "坏多大范围、几毫秒切走",
+      "items": [
+        { "label": "NET-06 Clos 故障域", "sub": "收敛比/无损摘流" },
+        { "label": "NET-07 机房 BGP/BFD", "sub": "会话震荡/快检" },
+        { "label": "NET-10 DCI 骨干网", "sub": "KMZ 同沟审计" },
+        { "label": "NET-11 公网 BGP", "sub": "劫持泄露/Anycast" },
+        { "label": "NET-12 多活切流", "sub": "光速基线/逃逸" },
+        { "label": "NET-15 K8s Service", "sub": "切片/eBPF LB" }
+      ]
+    },
+    {
+      "name": "可观测与护栏（4 份）",
+      "note": "抓丢包现场并锁死变更半径",
+      "tone": "main",
+      "items": [
+        { "label": "NET-05 内核网络栈", "sub": "Ring/软中断丢包" },
+        { "label": "NET-13 DDoS 与门禁", "sub": "清洗/四道路由护栏", "emph": true },
+        { "label": "NET-17 安全与观测", "sub": "DNS 竞态/pwru" },
+        { "label": "NET-20 万卡运维", "sub": "光衰悬崖/慢卡定位", "emph": true }
+      ]
+    }
+  ],
+  "side": {
+    "title": "五个调用时机",
+    "tone": "main",
+    "items": [
+      "前 15 min 定界",
+      "长尾毛刺深挖",
+      "高危变更门禁",
+      "集群交付验收",
+      "跨区切流演练"
+    ]
+  },
+  "source": "来源：本文按 SRE-Network 四个核心维度与五个运维时机归纳"
+}

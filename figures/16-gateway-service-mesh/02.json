@@ -1,0 +1,103 @@
+{
+  "type": "graph",
+  "title": "Gateway API 按三层角色拆权并靠授权闸门控跨区引用",
+  "subtitle": "告别单体 Ingress 注解膨胀：基础设施、平台 SRE 与业务研发各司其职，跨命名空间挂载与转发默认拒绝",
+  "stages": [
+    {
+      "name": "基础设施与平台层",
+      "nodes": [
+        {
+          "id": "gc",
+          "title": "GatewayClass",
+          "sub": "基础设施方：绑定 Envoy 控制器",
+          "tone": "base"
+        },
+        {
+          "id": "gw",
+          "title": "Gateway (infra-ns)",
+          "sub": "平台 SRE：管 443 证书与监听端口",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "业务研发路由层",
+      "nodes": [
+        {
+          "id": "hr",
+          "title": "HTTPRoute (app-ns)",
+          "sub": "研发团队：Header 灰度 90% / 10%",
+          "tone": "good"
+        },
+        {
+          "id": "gr",
+          "title": "GRPCRoute (pay-ns)",
+          "sub": "研发团队：按方法级分发请求",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "跨命名空间安全闸门",
+      "nodes": [
+        {
+          "id": "rg",
+          "title": "ReferenceGrant",
+          "sub": "shared-ns 显式放行跨区后端引用",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "后端真实实例切片",
+      "nodes": [
+        {
+          "id": "ep1",
+          "title": "app-ns EndpointSlice",
+          "sub": "同区直连 Pod IP（免额外授权）",
+          "tone": "base"
+        },
+        {
+          "id": "ep2",
+          "title": "shared-ns EndpointSlice",
+          "sub": "经双向握手校验后直连 Pod IP",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "gc",
+      "to": "gw",
+      "label": "实例化"
+    },
+    {
+      "from": "gw",
+      "to": "hr",
+      "label": "允许挂载"
+    },
+    {
+      "from": "gw",
+      "to": "gr",
+      "label": "允许挂载"
+    },
+    {
+      "from": "hr",
+      "to": "ep1",
+      "label": "90% / 10%"
+    },
+    {
+      "from": "gr",
+      "to": "rg",
+      "label": "跨区引用"
+    },
+    {
+      "from": "rg",
+      "to": "ep2",
+      "label": "双向放行"
+    }
+  ],
+  "source": "来源：Kubernetes Gateway API v1.2 角色模型与 ReferenceGrant 安全规范"
+}

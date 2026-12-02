@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单卡通信拖尾 60 ms 会借同步屏障让全集群算力空转 25%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单轮训练迭代时序示意：16,383 张正常 GPU 被 1 条慢链路阻塞在 AllReduce 屏障前</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">GPU 计算</text>
+<rect x="152" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="174" y="141" font-size="13" fill="#646A73">正常通信</text>
+<rect x="261.1" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="283.1" y="141" font-size="13" fill="#646A73">慢链路拖尾</text>
+<rect x="384" y="129" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="406" y="141" font-size="13" fill="#646A73">屏障等待空转</text>
+<line x1="803.5" y1="186" x2="803.5" y2="366" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="803.5" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">理想屏障 180 ms</text>
+<line x1="1017.9" y1="186" x2="1017.9" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1017.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">实际屏障 240 ms</text>
+<text x="146.1" y="214" font-size="14" fill="#1F2329" text-anchor="end">GPU 0</text>
+<rect x="161.1" y="192" width="569.9" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="446.1" y="213.5" font-size="13" fill="#245BDB" text-anchor="middle">前向+反向计算 160 ms</text>
+<rect x="733" y="192" width="69.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="767.7" y="213.5" font-size="13" fill="#2EA121" text-anchor="middle">20 ms</text>
+<rect x="804.5" y="192" width="212.4" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="910.7" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">空转 60 ms</text>
+<text x="146.1" y="258" font-size="14" fill="#1F2329" text-anchor="end">GPU 1..16382</text>
+<rect x="161.1" y="236" width="569.9" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="446.1" y="257.5" font-size="13" fill="#245BDB" text-anchor="middle">前向+反向计算 160 ms</text>
+<rect x="733" y="236" width="69.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="767.7" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">20 ms</text>
+<rect x="804.5" y="236" width="212.4" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="910.7" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">16,383 卡同步等待 60 ms</text>
+<text x="146.1" y="302" font-size="14" fill="#1F2329" text-anchor="end">慢节点 GPU k</text>
+<rect x="161.1" y="280" width="569.9" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="446.1" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">前向+反向计算 160 ms</text>
+<rect x="733" y="280" width="283.9" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="875" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">拥塞重传拖尾 80 ms</text>
+<text x="146.1" y="346" font-size="14" fill="#1F2329" text-anchor="end">下一轮迭代</text>
+<rect x="1018.9" y="324" width="69.5" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<polyline points="160.1,376 1107.4,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,370 1117.4,376 1107.4,382" fill="#8F959E"/>
+<line x1="160.1" y1="372" x2="160.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="160.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="446.1" y1="372" x2="446.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="446.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<line x1="732" y1="372" x2="732" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="732" y="396" font-size="12" fill="#646A73" text-anchor="middle">160</text>
+<line x1="803.5" y1="372" x2="803.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="803.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<line x1="1017.9" y1="372" x2="1017.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1017.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<line x1="1089.4" y1="372" x2="1089.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">260</text>
+<text x="1125.4" y="380.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：Llama 3 16,384 H100 训练复盘 (Dubey et al., 2024) 与本文算例</text>
+</svg>

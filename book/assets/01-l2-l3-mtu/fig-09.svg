@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 841" width="1200" height="841">
+<rect x="0" y="0" width="1200" height="841" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按物理错包、邻居状态、包长阶梯三步定位挂死</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先排一二层硬伤，再查三层胶水表，最后二分探测路径 MTU</text>
+<rect x="117.9" y="423" width="201.4" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="218.6" y="447.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">网络不通或连接挂死</text>
+<text x="218.6" y="467.7" font-size="12" fill="#646A73" text-anchor="middle">先区分完全不通还是大包卡死</text>
+<polyline points="319.3,452.5 399.3,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="399.3,228.5 399.3,676.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="399.3,228.5 479.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="479.3" y="199" width="202.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580.7" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">物理与二层帧异常</text>
+<text x="580.7" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">ip -s link / ethtool -S</text>
+<polyline points="682.1,228.5 762.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="762.1,157.5 762.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="762.1,157.5 842.1,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">NO-CARRIER 或闪断</text>
+<text x="962.1" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查光模块收发光与线缆</text>
+<polyline points="762.1,228.5 842.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">rx_crc_errors 增长</text>
+<text x="962.1" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">换光纤/AOC 或查本端光口</text>
+<polyline points="762.1,299.5 842.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">同网段 VLAN 不通</text>
+<text x="962.1" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">核对 802.1Q VID 与 Native VLAN</text>
+<polyline points="399.3,452.5 479.3,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="479.3" y="423" width="202.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580.7" y="447.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ARP / NDP 解析异常</text>
+<text x="580.7" y="467.7" font-size="12" fill="#646A73" text-anchor="middle">ip -4/-6 neigh show</text>
+<polyline points="682.1,452.5 762.1,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="762.1,370.5 762.1,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="762.1,370.5 842.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">状态卡在 INCOMPLETE</text>
+<text x="962.1" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">对端宕机、VLAN 隔离或广播被拦</text>
+<polyline points="762.1,452.5 842.1,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="412" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">dmesg 报 table</text>
+<text x="962.1" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">overflow</text>
+<text x="962.1" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">调高 gc_thresh1/2/3 至 4096+</text>
+<polyline points="762.1,534.5 842.1,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="505" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="962.1" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">多网卡回错源 MAC</text>
+<text x="962.1" y="549.7" font-size="12" fill="#646A73" text-anchor="middle">设 arp_ignore=1 与 arp_announce=2</text>
+<polyline points="399.3,676.5 479.3,676.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="479.3" y="647" width="202.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580.7" y="671.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">小包通、大包卡死</text>
+<text x="580.7" y="691.7" font-size="12" fill="#646A73" text-anchor="middle">ping -M do -s 二分探测</text>
+<polyline points="682.1,676.5 762.1,676.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="762.1,605.5 762.1,747.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="762.1,605.5 842.1,605.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="576" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="600.9" font-size="14" fill="#1F2329" text-anchor="middle">1472B 不通但 1422B 通</text>
+<text x="962.1" y="620.7" font-size="12" fill="#646A73" text-anchor="middle">存在 50B VXLAN 隧道未扣 MTU</text>
+<polyline points="762.1,676.5 842.1,676.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="647" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.1" y="671.9" font-size="14" fill="#1F2329" text-anchor="middle">单向大包丢、反向正常</text>
+<text x="962.1" y="691.7" font-size="12" fill="#646A73" text-anchor="middle">查主机 9000B 与网关 1500B 不对称</text>
+<polyline points="762.1,747.5 842.1,747.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="842.1" y="718" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="962.1" y="742.9" font-size="14" fill="#1F2329" text-anchor="middle">公网 TLS 握手挂死</text>
+<text x="962.1" y="762.7" font-size="12" fill="#646A73" text-anchor="middle">放行 ICMP 3/4 并开 tcp_mtu_probing=1</text>
+<text x="40" y="817" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章排障 Runbook</text>
+</svg>

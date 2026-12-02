@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "TIME_WAIT 属正常护栏，CLOSE_WAIT 堆积必是进程漏关句柄",
+  "subtitle": "四次挥手阶段三类常见滞留状态的触发方、Linux 默认时长与处置方式",
+  "source": "来源：RFC 9293、RFC 7323 与 Linux ip-sysctl 文档",
+  "columns": [
+    "连接状态",
+    "所在一端",
+    "默认驻留时长",
+    "产生机制与根因",
+    "排障与处置动作"
+  ],
+  "rows": [
+    [
+      "TIME_WAIT",
+      "主动关连接方",
+      "60 s",
+      "防旧包串入新五元组并兜底末次 ACK",
+      "出向客户端开 tcp_tw_reuse=1"
+    ],
+    [
+      {
+        "text": "CLOSE_WAIT",
+        "bold": true,
+        "tone": "risk"
+      },
+      "被动关连接方",
+      {
+        "text": "无上限（随进程存活）",
+        "tone": "risk"
+      },
+      "应用读到 EOF (0 B) 后漏调 close()",
+      "ss -tp 定位进程修复句柄泄漏"
+    ],
+    [
+      "FIN_WAIT_2",
+      "主动关连接方",
+      "60 s (tcp_fin_timeout)",
+      "对端迟迟不发 FIN（对应对端 CLOSE_WAIT）",
+      "查对端业务线程阻塞或漏关连接"
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "risk"
+}

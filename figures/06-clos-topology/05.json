@@ -1,0 +1,33 @@
+{
+  "type": "bars",
+  "title": "四平面 Spine 允许 75.0% 稳态负载下容忍单台宕机",
+  "subtitle": "单台核心或单个 Spine 平面退出时，为避免剩余平面拥塞丢包所允许的最高稳态带宽利用率",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "双框核心（M = 2，掉 1 台损 50.0%）",
+      "value": 50.0,
+      "tone": "risk"
+    },
+    {
+      "label": "4 平面 Spine（M = 4，掉 1 台损 25.0%）",
+      "value": 75.0,
+      "tone": "main"
+    },
+    {
+      "label": "8 平面 Spine（M = 8，掉 1 台损 12.5%）",
+      "value": 87.5,
+      "tone": "good"
+    },
+    {
+      "label": "16 平面 Spine（M = 16，掉 1 台损 6.25%）",
+      "value": 93.8,
+      "tone": "good"
+    }
+  ],
+  "ref": {
+    "value": 75.0,
+    "label": "4 平面安全水位 75.0%"
+  },
+  "source": "来源：tools/arith.py headroom 2 / 4 / 8 / 16 优雅降级余量复算"
+}

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">新建流速率与子网颗粒度共同决定云原生节点的容量天花板</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴为单节点新建连接速率 λ，纵轴为单节点 Pod 密度与子网地址紧俏度</text>
+<rect x="128.9" y="152" width="509.5" height="150" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="148.9" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">地址碎片受限区</text>
+<circle cx="152.9" cy="221" r="3" fill="#FF8800"/>
+<text x="164.9" y="225.9" font-size="14" fill="#1F2329">/24 云子网扣 4 个地址仅剩 252 IP</text>
+<circle cx="152.9" cy="243" r="3" fill="#FF8800"/>
+<text x="164.9" y="247.9" font-size="14" fill="#1F2329">AWS /28 前缀委派每块批出 16 IP</text>
+<circle cx="152.9" cy="265" r="3" fill="#FF8800"/>
+<text x="164.9" y="269.9" font-size="14" fill="#1F2329">节点 CPU 未满却因 VPC IP 耗尽禁调</text>
+<rect x="650.4" y="152" width="509.5" height="150" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
+<text x="670.4" y="192.3" font-size="18" fill="#D83931" font-weight="bold">地址与状态表双高危区</text>
+<circle cx="674.4" cy="221" r="3" fill="#F54A45"/>
+<text x="686.4" y="225.9" font-size="14" fill="#1F2329">50,000 flows/s × 120 s = 6,000,000 条</text>
+<circle cx="674.4" cy="243" r="3" fill="#F54A45"/>
+<text x="686.4" y="247.9" font-size="14" fill="#1F2329">每条 320 B 吃掉 1831.1 MiB 内核内存</text>
+<circle cx="674.4" cy="265" r="3" fill="#F54A45"/>
+<text x="686.4" y="269.9" font-size="14" fill="#1F2329">既要 /28 紧凑前缀，又要 eBPF 扩表</text>
+<rect x="128.9" y="314" width="509.5" height="150" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="quadrant"/>
+<text x="148.9" y="354.3" font-size="18" fill="#2EA121" font-weight="bold">常态低风险区</text>
+<circle cx="152.9" cy="383" r="3" fill="#34C724"/>
+<text x="164.9" y="387.9" font-size="14" fill="#1F2329">默认 nf_conntrack_max 262,144 富余</text>
+<circle cx="152.9" cy="405" r="3" fill="#34C724"/>
+<text x="164.9" y="409.9" font-size="14" fill="#1F2329">Pod 启停平稳，IP 回收无争抢</text>
+<circle cx="152.9" cy="427" r="3" fill="#34C724"/>
+<text x="164.9" y="431.9" font-size="14" fill="#1F2329">维持 80% 水位阈值常规监控即可</text>
+<rect x="650.4" y="314" width="509.5" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="670.4" y="354.3" font-size="18" fill="#646A73" font-weight="bold">conntrack 满表丢包区</text>
+<circle cx="674.4" cy="383" r="3" fill="#BBBFC4"/>
+<text x="686.4" y="387.9" font-size="14" fill="#1F2329">IP 充裕但 table full 静默丢弃新包</text>
+<circle cx="674.4" cy="405" r="3" fill="#BBBFC4"/>
+<text x="686.4" y="409.9" font-size="14" fill="#1F2329">缩短超时或对探针流量配 NOTRACK</text>
+<circle cx="674.4" cy="427" r="3" fill="#BBBFC4"/>
+<text x="686.4" y="431.9" font-size="14" fill="#1F2329">高并发网关切换 Cilium eBPF CT 表</text>
+<polyline points="106.9,464 106.9,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="100.9,162 106.9,152 112.9,162" fill="#8F959E"/>
+<text x="106.9" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">子网紧俏度</text>
+<text x="96.9" y="176" font-size="13" fill="#646A73" text-anchor="end">紧凑 /24</text>
+<text x="96.9" y="456" font-size="13" fill="#646A73" text-anchor="end">宽裕 /22</text>
+<polyline points="128.9,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="128.9" y="506" font-size="13" fill="#646A73">低频长连接</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">50,000 flows/s</text>
+<text x="644.4" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">单节点新建流速率 λ</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：Little (1961)、Linux Netfilter 文档与 NET-05 / NET-14 算例</text>
+</svg>

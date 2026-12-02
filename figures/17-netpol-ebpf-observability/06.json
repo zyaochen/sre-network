@@ -1,0 +1,84 @@
+{
+  "type": "graph",
+  "title": "本地 DNS 缓存借 NOTRACK 免除跟踪并改走 TCP 回源",
+  "subtitle": "NodeLocal DNSCache 在每台宿主机监听 169.254.20.10，从根源斩断本地 UDP 连接跟踪与跨网丢包",
+  "stages": [
+    {
+      "name": "业务容器",
+      "nodes": [
+        {
+          "id": "pod",
+          "title": "应用 Pod",
+          "sub": "nameserver 169.254.20.10"
+        }
+      ]
+    },
+    {
+      "name": "宿主机 raw 表",
+      "nodes": [
+        {
+          "id": "notrack",
+          "title": "nodelocaldns 虚口",
+          "sub": "端口 53 标 NOTRACK (0 跟踪)",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "本机缓存进程",
+      "nodes": [
+        {
+          "id": "hit",
+          "title": "本地缓存命中",
+          "sub": "TTL 30 s 亚毫秒返回",
+          "tone": "main"
+        },
+        {
+          "id": "miss",
+          "title": "缓存未命中升级",
+          "sub": "UDP 自动转 TCP 复用",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "集群中心服务",
+      "nodes": [
+        {
+          "id": "coredns",
+          "title": "中心 CoreDNS",
+          "sub": "kube-dns ClusterIP:53"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pod",
+      "to": "notrack",
+      "label": "UDP 53"
+    },
+    {
+      "from": "notrack",
+      "to": "hit",
+      "label": "命中"
+    },
+    {
+      "from": "notrack",
+      "to": "miss",
+      "label": "未命中"
+    },
+    {
+      "from": "miss",
+      "to": "coredns",
+      "label": "TCP 53"
+    }
+  ],
+  "callout": {
+    "label": "双重收益",
+    "text": "本机 NOTRACK 令 UDP DNS 彻底脱离 nf_conntrack 状态表；上游改用 TCP 既消除并发包竞态，又避免半路静默丢包",
+    "tone": "main"
+  },
+  "source": "来源：Kubernetes NodeLocal DNSCache 官方架构规范 (KEP-1024)"
+}

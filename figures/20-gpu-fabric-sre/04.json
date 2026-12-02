@@ -1,0 +1,62 @@
+{
+  "type": "compare",
+  "aspect": "wide",
+  "title": "从多 QP 凑熵到 UEC 包喷洒，端网协同解除无损枷锁",
+  "subtitle": "四代 AI 以太网多路径负载均衡与传输层演进路线对比",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "静态 ECMP + 多 QP",
+      "verdict": "QP 状态膨胀",
+      "tone": "base",
+      "rows": [
+        {"k": "选路", "v": "五元组扩 4–8 QP"},
+        {"k": "乱序", "v": "单路保序投递"},
+        {"k": "无损", "v": "强依赖 PFC", "tone": "risk"},
+        {"k": "利用率", "v": "55%–70%", "tone": "risk"}
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✗",
+      "title": "DLB / Flowlet",
+      "verdict": "受制连续长流",
+      "tone": "base",
+      "rows": [
+        {"k": "选路", "v": "50–250 μs 间隙切分"},
+        {"k": "乱序", "v": "靠间隙规避乱序"},
+        {"k": "无损", "v": "仍需 PFC 兜底"},
+        {"k": "利用率", "v": "75%–85%"}
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Spectrum-X 喷洒",
+      "verdict": "单栈硬件成熟",
+      "tone": "base",
+      "rows": [
+        {"k": "选路", "v": "Spectrum-4 逐包"},
+        {"k": "乱序", "v": "BlueField-3 重排"},
+        {"k": "无损", "v": "硬件遥测控速"},
+        {"k": "利用率", "v": "~95%"}
+      ]
+    },
+    {
+      "id": "④",
+      "icon": "✓",
+      "title": "UEC 1.0 / SRD",
+      "verdict": "开放免 PFC 演进",
+      "primary": true,
+      "tone": "main",
+      "rows": [
+        {"k": "选路", "v": "多路径逐包喷洒"},
+        {"k": "乱序", "v": "乱序窗口+选重传"},
+        {"k": "无损", "v": "免全网 PFC"},
+        {"k": "利用率", "v": "90%–95%+"}
+      ]
+    }
+  ],
+  "source": "来源：AWS SRD (IEEE Micro 2020)、NVIDIA Spectrum-X (2024) 与 UEC 1.0 规范 (2025)"
+}

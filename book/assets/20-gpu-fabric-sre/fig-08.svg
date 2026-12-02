@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单卡亚健康卡死万卡屏障，根因收敛于四类硬件退化</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同步训练触发 600 s Watchdog 超时或整网 MFU 骤降时的端网故障拆解树</text>
+<rect x="120" y="376.5" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="240" y="401.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">万卡作业挂死或慢节点拖尾</text>
+<text x="240" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">16,384 卡同步集合通信受单一慢链路木桶限制</text>
+<polyline points="360,406 440,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="440,193 440,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="440,193 520,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="520" y="163.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="620" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">光层灰故障</text>
+<text x="620" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">端口 Up 却间歇丢帧</text>
+<polyline points="720,193 800,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 800,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 880,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">KP4 FEC 越过悬崖</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">Pre-FEC BER ＞ 2.4e-4</text>
+<polyline points="800,228.5 880,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">光模块秒级闪断</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">日均 3–5 次 Flap 震荡</text>
+<polyline points="440,335 520,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="520" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="620" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主机总线降级</text>
+<text x="620" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">显存 DMA 排空受阻</text>
+<polyline points="720,335 800,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,299.5 800,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,299.5 880,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">PCIe 协商降速降宽</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">Gen5 x16 跌至 Gen3 x4</text>
+<polyline points="800,370.5 880,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">ACS 未关绕行 CPU</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">PIX 退化为 SYS 掉速</text>
+<polyline points="440,477 520,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="520" y="447.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="620" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">RNIC 传输异常</text>
+<text x="620" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">重传与反压风暴</text>
+<polyline points="720,477 800,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,441.5 800,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,441.5 880,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">固件卡死发 PFC</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">暂停超 100–200 ms</text>
+<polyline points="800,512.5 880,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">乱序与 ACK 超时</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">out_of_sequence 飙升</text>
+<polyline points="440,619 520,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="520" y="589.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="620" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">拓扑与路由错配</text>
+<text x="620" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">跨轨绕行与哈希极化</text>
+<polyline points="720,619 800,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,583.5 800,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,583.5 880,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">LLDP 跨轨插错线</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">NIC-i 误插异号 Rail</text>
+<polyline points="800,654.5 880,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="625" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">BGP 黑洞或碰撞</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">Spine 局部丢包重传</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：MegaScale (NSDI 2024)、Meta Llama 3 (2024) 与 PyTorch Flight Recorder</text>
+</svg>

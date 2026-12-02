@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "内核转发面按反向校验、策略规则、最长前缀与哈希选路",
+  "subtitle": "从网卡收包到选定出接口，五步任一环错配都会造成静默丢包或黑洞",
+  "source": "来源：Linux 内核 IPv4 转发路径（ip_rcv → ip_route_input_noref）",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "入向反向校验",
+      "lines": [
+        "fib_validate_source",
+        "rp_filter = 0 / 1 / 2"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "策略路由匹配",
+      "lines": [
+        "ip rule 优先级链",
+        "0 → 自定义 → 32766"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "FIB 最长前缀",
+      "lines": [
+        "LC-trie 掩码比对",
+        "/32 优先于 /25 与 /24"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "ECMP 哈希选路",
+      "lines": [
+        "五元组或流标签哈希",
+        "选定唯一 nexthop"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "TTL 递减与转发",
+      "lines": [
+        "TTL 减 1，归 0 回 ICMP",
+        "查邻居表封装发包"
+      ],
+      "tone": "good"
+    }
+  ]
+}

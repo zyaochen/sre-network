@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "8 卡 Ring AllReduce 经 14 步搬运 1.750 GiB 耗时 4.77 ms",
+  "subtitle": "以 1 GiB 梯度张量、400 GB/s 总线带宽与 5 us 单步延迟拆解两阶段流水",
+  "source": "来源：Patarasuk & Yuan (JPDC 2009)、NCCL 文档与 tools/arith.py 复算",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "张量切块",
+      "lines": [
+        "均分 8 份 · 每块 128 MiB"
+      ],
+      "metric": "1 GiB",
+      "tone": "base"
+    },
+    {
+      "title": "ReduceScatter",
+      "lines": [
+        "7 步环上递推累加",
+        "每卡获 1/8 全局和"
+      ],
+      "metric": "0.875 GiB",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "AllGather",
+      "lines": [
+        "7 步环上逐跳广播",
+        "集齐全部 8 个分片"
+      ],
+      "metric": "0.875 GiB",
+      "tone": "main"
+    },
+    {
+      "title": "全卡归约完成",
+      "lines": [
+        "14 步共搬运 1.750 GiB",
+        "busbw = 1.75 × algbw"
+      ],
+      "metric": "4.77 ms",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "切分",
+    "求和",
+    "拼齐"
+  ]
+}

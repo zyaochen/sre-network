@@ -1,0 +1,115 @@
+{
+  "type": "timeline",
+  "title": "缺省 6 次 SYN 指数退避会让调用线程阻塞 127 秒",
+  "subtitle": "Linux 初始 RTO 为 1 秒（RFC 6298），每次重传等待翻倍；对比 2 秒应用层超时",
+  "source": "来源：RFC 6298 与 Linux tcp_syn_retries=6 默认行为",
+  "axis": {
+    "min": 0,
+    "max": 127,
+    "ticks": [
+      0,
+      15,
+      31,
+      63,
+      127
+    ],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "前 4 次发包",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "1s",
+          "tone": "base"
+        },
+        {
+          "start": 1,
+          "end": 3,
+          "text": "2s",
+          "tone": "base"
+        },
+        {
+          "start": 3,
+          "end": 7,
+          "text": "4s",
+          "tone": "base"
+        },
+        {
+          "start": 7,
+          "end": 15,
+          "text": "8s",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "第 4–5 次重传",
+      "spans": [
+        {
+          "start": 15,
+          "end": 31,
+          "text": "重传 #4 等 16 s",
+          "tone": "base"
+        },
+        {
+          "start": 31,
+          "end": 63,
+          "text": "重传 #5 等 32 s",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "label": "第 6 次重传",
+      "spans": [
+        {
+          "start": 63,
+          "end": 127,
+          "text": "重传 #6 再等 64 s 后报 ETIMEDOUT",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "应用层超时",
+      "spans": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "2s 止损",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 2,
+      "label": "2 s 止损",
+      "tone": "good"
+    },
+    {
+      "at": 127,
+      "label": "127 s 耗尽",
+      "tone": "risk"
+    }
+  ],
+  "legend": [
+    {
+      "label": "应用层 2 s 主动建连超时",
+      "tone": "good"
+    },
+    {
+      "label": "内核指数退避等待窗口",
+      "tone": "base"
+    },
+    {
+      "label": "拖垮线程池的末轮 64 s 死等",
+      "tone": "risk"
+    }
+  ]
+}

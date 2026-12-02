@@ -1,0 +1,87 @@
+{
+  "type": "sequence",
+  "title": "CNI ADD 串行阻塞沙箱启动，节点硬掉电易泄漏 IP",
+  "subtitle": "Pod 创建、销毁与垃圾回收的 CNI v1.1.0 调用时序；虚线为返回",
+  "source": "来源：CNCF CNI Specification v1.1.0 与 Kubernetes CRI 规范",
+  "actors": [
+    "Kubelet",
+    {
+      "name": "CRI 运行时",
+      "sub": "containerd"
+    },
+    {
+      "name": "CNI 插件",
+      "sub": "二进制进程",
+      "tone": "main"
+    },
+    {
+      "name": "IPAM / 云 API",
+      "sub": "地址池与 ENI",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Kubelet",
+      "to": "CRI 运行时",
+      "text": "RunPodSandbox 创建沙箱"
+    },
+    {
+      "from": "CRI 运行时",
+      "to": "CRI 运行时",
+      "text": "建 Pause 容器与 Netns"
+    },
+    {
+      "from": "CRI 运行时",
+      "to": "CNI 插件",
+      "text": "执行 CNI ADD (stdin JSON)"
+    },
+    {
+      "from": "CNI 插件",
+      "to": "IPAM / 云 API",
+      "text": "申请 IP 或挂载 ENI"
+    },
+    {
+      "from": "IPAM / 云 API",
+      "to": "CNI 插件",
+      "text": "返回地址 (池满/限流则卡死)",
+      "reply": true
+    },
+    {
+      "from": "CNI 插件",
+      "to": "CRI 运行时",
+      "text": "建网卡写路由并返回结果",
+      "reply": true
+    },
+    {
+      "from": "Kubelet",
+      "to": "CRI 运行时",
+      "text": "StopPodSandbox 销毁沙箱"
+    },
+    {
+      "from": "CRI 运行时",
+      "to": "CNI 插件",
+      "text": "幂等执行 CNI DEL"
+    },
+    {
+      "from": "CNI 插件",
+      "to": "IPAM / 云 API",
+      "text": "释放 IP (硬掉电则遗留泄漏)"
+    },
+    {
+      "from": "CRI 运行时",
+      "to": "CNI 插件",
+      "text": "重启执行 CNI GC 对齐存活表"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "沙箱启动与地址分配 (ADD)"
+    },
+    {
+      "at": 6,
+      "label": "沙箱销毁与泄漏回收 (DEL / GC)"
+    }
+  ]
+}

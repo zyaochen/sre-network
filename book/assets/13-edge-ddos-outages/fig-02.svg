@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
+<rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Memcached 反射把带宽放大 51000 倍，源地址伪造是祸根</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴采用 log10 对数刻度显示带宽放大倍数；攻击者仅发极短 UDP 请求即可诱导海量响应砸向受害者</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">若接入运营商全部落地 BCP 38（RFC 2827）源地址校验，反射放大攻击将在第一跳路由器被直接丢弃</text>
+<text x="239.8" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">Memcached (UDP 11211)</text>
+<rect x="253.8" y="198" width="906.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.8" y="198" width="619.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="881.3" y="216.5" font-size="13" fill="#D83931" font-weight="bold">51,000x</text>
+<text x="951.4" y="216.5" font-size="13" fill="#646A73">· 15 B 请求触发 750 KiB 响应</text>
+<text x="239.8" y="258.9" font-size="14" fill="#1F2329" text-anchor="end">NTP (UDP 123 monlist)</text>
+<rect x="253.8" y="240" width="906.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.8" y="240" width="317.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="579.7" y="258.5" font-size="13" fill="#D46B08" font-weight="bold">556.9x</text>
+<text x="639.9" y="258.5" font-size="13" fill="#646A73">· 单次返回最多 600 条历史地址</text>
+<text x="239.8" y="300.9" font-size="14" fill="#1F2329" text-anchor="end">CLDAP (UDP 389)</text>
+<rect x="253.8" y="282" width="906.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.8" y="282" width="165.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="427.4" y="300.5" font-size="13" fill="#646A73">56.8x</text>
+<text x="468.2" y="300.5" font-size="13" fill="#646A73">· 目录属性查询响应膨胀</text>
+<text x="239.8" y="342.9" font-size="14" fill="#1F2329" text-anchor="end">DNS (UDP 53 ANY+DNSSEC)</text>
+<rect x="253.8" y="324" width="906.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.8" y="324" width="162.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="424" y="342.5" font-size="13" fill="#646A73">54x</text>
+<text x="452.9" y="342.5" font-size="13" fill="#646A73">· 携带 RRSIG 签名与长记录集</text>
+<text x="239.8" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">SSDP (UDP 1900)</text>
+<rect x="253.8" y="366" width="906.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="253.8" y="366" width="124.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="386.5" y="384.5" font-size="13" fill="#646A73">30.8x</text>
+<text x="427.3" y="384.5" font-size="13" fill="#646A73">· 家用路由与物联网设备反射</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：CISA / US-CERT Alert TA14-017A、TA18-045A 与 Cloudflare 实测统计</text>
+</svg>

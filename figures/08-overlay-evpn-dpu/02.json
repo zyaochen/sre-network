@@ -1,0 +1,55 @@
+{
+  "type": "table",
+  "title": "VXLAN 吃掉 50 B 外层头，1500 B 链路内层 MSS 降至 1410 B",
+  "subtitle": "以太网物理线速效率另计入 38 B 帧开销（14 B L2 + 4 B FCS + 8 B 前导码 + 12 B IFG）",
+  "columns": [
+    "封装模式与物理 MTU",
+    "外层封装头",
+    "内层 MTU",
+    "内层 TCP MSS",
+    "有效载荷率"
+  ],
+  "rows": [
+    [
+      "原生 IPv4（1500 B 底座）",
+      "0 B",
+      "1500 B",
+      "1460 B",
+      "94.93%"
+    ],
+    [
+      "IPv4 VXLAN / 基础 GENEVE（1500 B）",
+      "50 B",
+      "1450 B",
+      "1410 B",
+      "91.68%"
+    ],
+    [
+      "IPv6 VXLAN / 20 B TLV GENEVE（1500 B）",
+      "70 B",
+      "1430 B",
+      "1390 B",
+      {
+        "text": "90.38%",
+        "tone": "risk"
+      }
+    ],
+    [
+      "IPv4 VXLAN + 巨型帧（9000 B 底座）",
+      "50 B",
+      "8950 B",
+      "8910 B",
+      {
+        "text": "98.58%",
+        "tone": "good",
+        "bold": true
+      }
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "main",
+  "callout": {
+    "text": "数据中心 Underlay 宜开启 9000 B 巨型帧，使租户内层维持标准 1500 B MTU 免除 PMTUD 黑洞"
+  },
+  "source": "来源：RFC 7348、RFC 8926 与 tools/arith.py 复算"
+}

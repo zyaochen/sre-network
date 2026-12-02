@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 728" width="1200" height="728">
+<rect x="0" y="0" width="1200" height="728" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">PD 分离借预分配显存块与单边 RDMA，绕过 CPU 搬运 KV</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">eth0 控制面预握手与 GPUDirect RDMA 专网逐层流式推送的双网协同流程</text>
+<line x1="180" y1="186" x2="180" y2="664" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">推理网关</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">KV 感知路由</text>
+<line x1="460" y1="186" x2="460" y2="664" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Prefill 实例</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">算力密集节点</text>
+<line x1="740" y1="186" x2="740" y2="664" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">KV 传输引擎</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">NIXL / Mooncake</text>
+<line x1="1020" y1="186" x2="1020" y2="664" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Decode 实例</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">访存密集节点</text>
+<rect x="40" y="204" width="280.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="180.2" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：eth0 控制面预留 Paged KV 显存句柄</text>
+<line x1="328.5" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">1. 请求分配 Paged KV 显存块</text>
+<polyline points="180,263 1008,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,257 1018,263 1008,269" fill="#8F959E"/>
+<text x="1010" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">2. 返回块虚拟地址 va + 32 位 rkey</text>
+<polyline points="1020,304 192,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,298 182,304 192,310" fill="#8F959E"/>
+<text x="190" y="336.6" font-size="13" fill="#1F2329">3. 转发 4096 词元请求与远端 rkey</text>
+<polyline points="180,345 448,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,339 458,345 448,351" fill="#8F959E"/>
+<rect x="40" y="361" width="315.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="197.6" y="377.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：逐层前向计算与 400G RDMA 专网流式重叠</text>
+<line x1="363.2" y1="373" x2="1160" y2="373" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="411.6" font-size="13" fill="#1F2329">4. 逐层前向计算生成 KV 并产出首词元</text>
+<polyline points="460,420 486,420 486,438 474,438" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="474,432 464,438 474,444" fill="#8F959E"/>
+<text x="470" y="478.6" font-size="13" fill="#1F2329">5. 算完一层即投递异步传输描述符</text>
+<polyline points="460,487 728,487" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,481 738,487 728,493" fill="#8F959E"/>
+<text x="750" y="519.5" font-size="13" fill="#1F2329">6. GPUDirect RDMA Write 直写远端</text>
+<text x="750" y="539.5" font-size="13" fill="#1F2329">HBM</text>
+<polyline points="740,548 1008,548" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,542 1018,548 1008,554" fill="#8F959E"/>
+<text x="750" y="580.5" font-size="13" fill="#1F2329">7. 末层 Write with Immediate 触</text>
+<text x="750" y="600.5" font-size="13" fill="#1F2329">发 CQE</text>
+<polyline points="740,609 1008,609" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,603 1018,609 1008,615" fill="#8F959E"/>
+<text x="1010" y="641.5" font-size="13" fill="#1F2329" text-anchor="end">8. 无缝接棒自回归解码，保住 ITL</text>
+<polyline points="1020,650 192,650" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,644 182,650 192,656" fill="#8F959E"/>
+<text x="40" y="704" font-size="12" fill="#646A73" data-role="source">来源：DistServe (OSDI 2024)、Mooncake (FAST 2025) 与 NVIDIA Dynamo / NIXL</text>
+</svg>
