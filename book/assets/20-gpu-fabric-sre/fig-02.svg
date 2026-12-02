@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">16 条等开销路径跑 8 条大象流，ECMP 碰撞率达 87.92%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">五元组静态哈希在不同并发 RDMA 大象流数下的至少一次碰撞概率（%）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">哈希碰撞概率 (%)</text>
+<line x1="79.6" y1="452" x2="969.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="969.3" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="969.3" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="969.3" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="969.3" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="969.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2 流</text>
+<text x="302" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 流</text>
+<text x="524.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">8 流</text>
+<text x="746.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">12 流</text>
+<text x="969.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">16 流</text>
+<text x="524.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">并发 RDMA 大象流数 k</text>
+<polyline points="79.6,433.2 302,351.9 524.5,188.2 746.9,152.9 969.3,152" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="433.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="302" cy="351.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="294" y="341.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">33.35%</text>
+<circle cx="524.5" cy="188.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="524.5" y="176.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">87.92%</text>
+<circle cx="746.9" cy="152.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="969.3" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,442.6 302,398.9 524.5,267.7 746.9,180.1 969.3,155.1" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="442.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="302" cy="398.9" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="302" y="420.9" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">17.69%</text>
+<circle cx="524.5" cy="267.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="532.5" y="287.7" font-size="12" fill="#D46B08" font-weight="bold">61.43%</text>
+<circle cx="746.9" cy="180.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="754.9" y="200.1" font-size="12" fill="#D46B08" font-weight="bold">90.62%</text>
+<circle cx="969.3" cy="155.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="981.3" y="153" font-size="13" fill="#D83931" font-weight="bold">16 条上联路径 (m=16)</text>
+<text x="981.3" y="169" font-size="12" fill="#D83931">100%</text>
+<text x="981.3" y="187" font-size="13" fill="#D46B08" font-weight="bold">32 条上联路径 (m=32)</text>
+<text x="981.3" y="203" font-size="12" fill="#D46B08">98.96%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py ecmp 生日悖论公式精确复算</text>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 554" width="1200" height="554">
+<rect x="0" y="0" width="1200" height="554" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RoCEv2 载荷与 CNP 控制帧必须分队列隔离，严禁全优先级开 PFC</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">生产三层 Clos 网络基于 Trust DSCP 模式的流量分类、队列映射与流控护栏基线</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">全网最多给 1–2 个业务优先级开 PFC；把 CNP 与 BGP 关进免暂停高优队列是防死锁的生命线</text>
+<rect x="40" y="198" width="1120" height="292" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="199" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="230" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="304" width="1118" height="62" fill="#F0F4FF"/>
+<line x1="40" y1="242" x2="1160" y2="242" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="304" x2="1159" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="366" x2="1159" y2="366" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="428" x2="1159" y2="428" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304" x2="1159" y2="304" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="366" x2="1159" y2="366" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="198" width="1120" height="292" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="225" font-size="14" fill="#1F2329" font-weight="bold">流量平面类别</text>
+<text x="295.1" y="225" font-size="14" fill="#1F2329" font-weight="bold">IP DSCP 标记</text>
+<text x="511.2" y="225" font-size="14" fill="#1F2329" font-weight="bold">队列优先级</text>
+<text x="647.9" y="225" font-size="14" fill="#1F2329" font-weight="bold">流控与丢包策略</text>
+<text x="825.6" y="225" font-size="14" fill="#1F2329" font-weight="bold">调度权重与工程职责</text>
+<text x="58" y="277.9" font-size="14" fill="#1F2329">常规 TCP / 监控日志</text>
+<text x="295.1" y="277.9" font-size="14" fill="#1F2329">DSCP 0 (CS0)</text>
+<text x="511.2" y="277.9" font-size="14" fill="#1F2329">Priority 0</text>
+<text x="647.9" y="266.9" font-size="14" fill="#1F2329">有损尾丢包</text>
+<text x="647.9" y="288.9" font-size="14" fill="#1F2329">(Lossy)</text>
+<text x="825.6" y="266.9" font-size="14" fill="#1F2329">DWRR 共享池，与 RDMA 缓冲彻底物理</text>
+<text x="825.6" y="288.9" font-size="14" fill="#1F2329">隔离</text>
+<text x="58" y="328.9" font-size="14" fill="#245BDB" font-weight="bold">RoCEv2 业务数据 (UDP</text>
+<text x="58" y="350.9" font-size="14" fill="#245BDB" font-weight="bold">4791)</text>
+<text x="295.1" y="339.9" font-size="14" fill="#245BDB" font-weight="bold">DSCP 26 (AF31)</text>
+<text x="511.2" y="339.9" font-size="14" fill="#245BDB" font-weight="bold">Priority 3</text>
+<text x="647.9" y="339.9" font-size="14" fill="#245BDB" font-weight="bold">开启 PFC + ECN</text>
+<text x="825.6" y="328.9" font-size="14" fill="#245BDB" font-weight="bold">DWRR 大权重保障 + 单口预留 114.7</text>
+<text x="825.6" y="350.9" font-size="14" fill="#245BDB" font-weight="bold">KiB XOFF</text>
+<text x="58" y="390.9" font-size="14" fill="#1F2329">DCQCN 拥塞通知包</text>
+<text x="58" y="412.9" font-size="14" fill="#1F2329">(CNP)</text>
+<text x="295.1" y="401.9" font-size="14" fill="#1F2329">DSCP 48 (CS6)</text>
+<text x="511.2" y="401.9" font-size="14" fill="#1F2329">Priority 6</text>
+<text x="647.9" y="390.9" font-size="14" fill="#1F2329">有损免暂停</text>
+<text x="647.9" y="412.9" font-size="14" fill="#1F2329">(No-PFC)</text>
+<text x="825.6" y="390.9" font-size="14" fill="#1F2329">Strict Priority 严格高优，防止刹车信</text>
+<text x="825.6" y="412.9" font-size="14" fill="#1F2329">号被反压</text>
+<text x="58" y="463.9" font-size="14" fill="#1F2329">BGP / BFD 路由控制面</text>
+<text x="295.1" y="452.9" font-size="14" fill="#1F2329">DSCP 48 / 56</text>
+<text x="295.1" y="474.9" font-size="14" fill="#1F2329">(CS6/CS7)</text>
+<text x="511.2" y="452.9" font-size="14" fill="#1F2329">Priority</text>
+<text x="511.2" y="474.9" font-size="14" fill="#1F2329">6 / 7</text>
+<text x="647.9" y="452.9" font-size="14" fill="#1F2329">有损免暂停</text>
+<text x="647.9" y="474.9" font-size="14" fill="#1F2329">(No-PFC)</text>
+<text x="825.6" y="452.9" font-size="14" fill="#1F2329">Strict Priority 保底，防 PFC 风暴断</text>
+<text x="825.6" y="474.9" font-size="14" fill="#1F2329">路由邻居</text>
+<text x="40" y="530" font-size="12" fill="#646A73" data-role="source">来源：Guo et al. SIGCOMM 2016 Microsoft 生产实践与 NVIDIA mlnx_qos 规范</text>
+</svg>

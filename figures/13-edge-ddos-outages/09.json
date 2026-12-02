@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "按外部流量形态与控制面状态四象限锁定应急止损动作",
+  "subtitle": "接到全网不可达告警后 3 min 内先对号入座，切忌把内部路由误变更当成外部攻击盲目加黑洞",
+  "x": {
+    "label": "公网边界入向流量与包率水位",
+    "low": "正常或突降",
+    "high": "Tbps/Mpps 暴涨"
+  },
+  "y": {
+    "label": "本网控制面状态",
+    "low": "刚发变更/震荡",
+    "high": "零变更全稳态"
+  },
+  "quadrants": [
+    {
+      "title": "象限 II：外部劫持或跨网黑洞",
+      "items": [
+        "查 bgp.tools 与 RIPE RIS 核验起源 AS",
+        "双向 mtr -rwzbc 100 定位跨网丢包点",
+        "降 LOCAL_PREF 并用 GSLB 切走受损运营商"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "象限 I：真实外部 DDoS 攻击",
+      "items": [
+        "核实网卡 XDP SYN Proxy 与 syncookies",
+        "核心业务切 /24 BGP 清洗中心 + GRE 回源",
+        "非核心受攻单 IP 挂 65535:666 护住邻桌"
+      ],
+      "tone": "main",
+      "highlight": true
+    },
+    {
+      "title": "象限 III：自身变更致泄露或撤空",
+      "items": [
+        "立即冻结配置流水线并回滚最近 1 次提交",
+        "带内失联立刻走独立 AS 带外串口控制台",
+        "恢复最少 1 个权威 DNS 与骨干种子节点"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "象限 IV：撤流过载或客户端重试潮",
+      "items": [
+        "局部 PoP 摘流引发邻近节点级联被打满",
+        "触发 75% 最小活跃 PoP 底线强制停止撤流",
+        "开启网关令牌桶限流掐断同步重试风暴"
+      ],
+      "tone": "contrast"
+    }
+  ],
+  "source": "来源：本文第 5 章应急处置 Runbook 决策模型"
+}

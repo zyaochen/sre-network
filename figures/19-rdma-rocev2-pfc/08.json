@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "DCQCN 借浅水位 ECN 与高优 CNP 闭环降速，把队列拦在 PFC 前面",
+  "subtitle": "严守 K_min < K_max < PFC_XOFF 水线铁律，让 ECN 充当日常刹车、PFC 退居安全气囊",
+  "center": "队列稳在 [K_min, K_max]",
+  "steps": [
+    {
+      "title": "发端 RNIC 步调发包",
+      "sub": "IP 头置 ECT(0)，硬件按 QP 速率注入",
+      "tone": "base"
+    },
+    {
+      "title": "交换机浅水位概率打标",
+      "sub": "队列越过 K_min (如 200 KiB) 概率置 CE=11",
+      "tone": "contrast",
+      "emph": true
+    },
+    {
+      "title": "收端聚合回发高优 CNP",
+      "sub": "收到 CE 包每 50 μs 经 Priority 6 发 CNP",
+      "tone": "main"
+    },
+    {
+      "title": "发端按 α 乘性削减速率",
+      "sub": "收到 CNP 更新 α，Rc = Rc × (1 − α/2)",
+      "tone": "risk"
+    },
+    {
+      "title": "字节计数与 55 μs 定时升速",
+      "sub": "无新 CNP 时经快速恢复与加性探测回升",
+      "tone": "good"
+    }
+  ],
+  "source": "来源：Zhu et al. SIGCOMM 2015 DCQCN 论文与 ConnectX 硬件拥塞控制规范"
+}

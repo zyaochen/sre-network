@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 698" width="1200" height="698">
+<rect x="0" y="0" width="1200" height="698" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Overlay 把 1677 万租户域架在纯三层 ECMP 底座上</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下为多租户逻辑平面、BGP EVPN 控制面、VTEP/DPU 封装面与 eBGP Underlay</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">Underlay 仅维护数千个 VTEP Loopback 的三层可达，租户广播域与 IP 迁移彻底同物理交换机解耦</text>
+<rect x="40" y="198" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="238.8" font-size="18" fill="#646A73" font-weight="bold">租户逻辑层</text>
+<text x="60" y="260.2" font-size="12" fill="#646A73">16,777,216 域</text>
+<rect x="221.8" y="214" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="371.5" y="237" font-size="14" fill="#1F2329" text-anchor="middle">跨柜二层子网</text>
+<text x="371.5" y="257" font-size="12" fill="#646A73" text-anchor="middle">突破 4094 VLAN 上限</text>
+<rect x="533.2" y="214" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="682.9" y="237" font-size="14" fill="#1F2329" text-anchor="middle">对称 IRB 路由</text>
+<text x="682.9" y="257" font-size="12" fill="#646A73" text-anchor="middle">跨 VNI 分布式三层网关</text>
+<rect x="844.6" y="214" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="994.3" y="237" font-size="14" fill="#1F2329" text-anchor="middle">安全身份元数据</text>
+<text x="994.3" y="257" font-size="12" fill="#646A73" text-anchor="middle">GENEVE TLV 携带策略标签</text>
+<polyline points="600,289 600,301" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,301 600,311 606,301" fill="#8F959E"/>
+<rect x="40" y="314" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="354.8" font-size="18" fill="#646A73" font-weight="bold">EVPN 控制层</text>
+<text x="60" y="376.2" font-size="12" fill="#646A73">AFI 25 / SAFI 70</text>
+<rect x="221.8" y="330" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="371.5" y="353" font-size="14" fill="#1F2329" text-anchor="middle">Type-2 MAC/IP 路由</text>
+<text x="371.5" y="373" font-size="12" fill="#646A73" text-anchor="middle">本地 VTEP 代答抑制 ARP</text>
+<rect x="533.2" y="330" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="682.9" y="353" font-size="14" fill="#1F2329" text-anchor="middle">Type-3 IMET 路由</text>
+<text x="682.9" y="373" font-size="12" fill="#646A73" text-anchor="middle">BUM 帧头端单播复制列表</text>
+<rect x="844.6" y="330" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="994.3" y="353" font-size="14" fill="#1F2329" text-anchor="middle">Type-5 IP 前缀路由</text>
+<text x="994.3" y="373" font-size="12" fill="#646A73" text-anchor="middle">纯三层 VPC 子网与外部互通</text>
+<polyline points="600,405 600,417" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,417 600,427 606,417" fill="#8F959E"/>
+<rect x="40" y="430" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="470.8" font-size="18" fill="#646A73" font-weight="bold">封装与卸载层</text>
+<text x="60" y="492.2" font-size="12" fill="#646A73">UDP 4789 / 6081</text>
+<rect x="221.8" y="446" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="371.5" y="469" font-size="14" fill="#1F2329" text-anchor="middle">外层源端口哈希熵</text>
+<text x="371.5" y="489" font-size="12" fill="#646A73" text-anchor="middle">49152–65535 打散 ECMP</text>
+<rect x="533.2" y="446" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="682.9" y="469" font-size="14" fill="#1F2329" text-anchor="middle">网卡隧道 TSO/GRO</text>
+<text x="682.9" y="489" font-size="12" fill="#646A73" text-anchor="middle">消除内核 64 KiB 软分段</text>
+<rect x="844.6" y="446" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="994.3" y="469" font-size="14" fill="#1F2329" text-anchor="middle">SmartNIC / DPU</text>
+<text x="994.3" y="489" font-size="12" fill="#646A73" text-anchor="middle">宿主机 0 核虚拟化损耗</text>
+<polyline points="600,521 600,533" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,533 600,543 606,533" fill="#8F959E"/>
+<rect x="40" y="546" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="586.8" font-size="18" fill="#646A73" font-weight="bold">三层物理底座</text>
+<text x="60" y="608.2" font-size="12" fill="#646A73">单跳 eBGP 底座</text>
+<rect x="221.8" y="562" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="371.5" y="585" font-size="14" fill="#1F2329" text-anchor="middle">ToR 仅存 Loopback</text>
+<text x="371.5" y="605" font-size="12" fill="#646A73" text-anchor="middle">告别 10 万级租户 MAC 表</text>
+<rect x="533.2" y="562" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="682.9" y="585" font-size="14" fill="#1F2329" text-anchor="middle">16/64 路等价 ECMP</text>
+<text x="682.9" y="605" font-size="12" fill="#646A73" text-anchor="middle">外层五元组无阻塞转发</text>
+<rect x="844.6" y="562" width="299.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="994.3" y="585" font-size="14" fill="#1F2329" text-anchor="middle">BFD 150 ms 收敛</text>
+<text x="994.3" y="605" font-size="12" fill="#646A73" text-anchor="middle">物理断纤对上层透明绕行</text>
+<text x="40" y="674" font-size="12" fill="#646A73" data-role="source">来源：RFC 7348、RFC 8365、RFC 8926 与本文架构梳理</text>
+</svg>

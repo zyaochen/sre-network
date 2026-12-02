@@ -1,0 +1,54 @@
+{
+  "type": "flow",
+  "title": "BFD 150 ms 切走机房内链路，公网 DNS 切流合规下限仍需 150 s",
+  "subtitle": "控制面故障收敛与跨区流量调度的四个时间量级及目标端水位约束",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "硬件 BFD 快检",
+      "lines": [
+        "50 ms × 3 次丢包判定",
+        "联动 BGP 撤回坏下一跳"
+      ],
+      "metric": "150 ms",
+      "tone": "good"
+    },
+    {
+      "title": "默认 BGP 保活",
+      "lines": [
+        "60 s Keepalive 周期",
+        "黑洞持续整整三分钟"
+      ],
+      "metric": "180 s",
+      "tone": "base"
+    },
+    {
+      "title": "GSLB 探测与 TTL",
+      "lines": [
+        "30 s × 3 失败 + 60 s TTL",
+        "顽固递归缓存拖尾更长"
+      ],
+      "metric": "150 s",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "多区静态容量水位",
+      "lines": [
+        "3 AZ 常态上限 66.7%",
+        "4 Spine 平面上限 75.0%"
+      ],
+      "metric": "(Z−1)/Z",
+      "tone": "main"
+    }
+  ],
+  "labels": [
+    "未配 BFD 退化",
+    "跨地域切流",
+    "存活域承接"
+  ],
+  "callout": {
+    "text": "切得快只是前半场：若存活可用区平时水位超过 (Z−1)/Z，150 ms 切流只会演变成 150 ms 级联雪崩"
+  },
+  "source": "来源：RFC 5880、RFC 4271、AWS Static Stability 与 NET-07 / NET-12 算例"
+}

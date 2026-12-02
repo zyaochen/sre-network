@@ -1,0 +1,50 @@
+{
+  "type": "flow",
+  "title": "东西向数据面同时受制于浅缓冲微突发与单核包率墙",
+  "subtitle": "从发端分段突发、ToR 浅缓冲排队到收端高速接包的四道关键控制点",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "发端步调",
+      "lines": [
+        "TSO 聚包 + EDT 匀化"
+      ],
+      "metric": "64 KiB",
+      "tone": "base"
+    },
+    {
+      "title": "浅缓冲 MMU",
+      "lines": [
+        "50 μs 扇入冲破阈值"
+      ],
+      "metric": "32 MiB",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "DCTCP 闭环",
+      "lines": [
+        "浅队列 K 置 CE 缩窗"
+      ],
+      "metric": "65 包",
+      "tone": "good"
+    },
+    {
+      "title": "高速数据面",
+      "lines": [
+        "XDP 钩子与 DPDK 旁路"
+      ],
+      "metric": "24 Mpps",
+      "tone": "main"
+    }
+  ],
+  "labels": [
+    "扇入突发",
+    "CE 标记",
+    "线速接包"
+  ],
+  "callout": {
+    "text": "治微突发靠发端 EDT 步调 + 交换机浅阈值 ECN；破包率墙靠 XDP 驱动钩子或 DPDK 轮询旁路"
+  },
+  "source": "来源：RFC 8257、CoNEXT 2018 XDP 论文与本文算例"
+}

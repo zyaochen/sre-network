@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "GSHUT 社区属性让上游先切走流量再安全断开会话",
+  "subtitle": "RFC 8326 计划内维护五步排空流水线；消除直接停进程造成的瞬断丢包",
+  "source": "来源：RFC 8326（Graceful BGP Session Shutdown）",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "打标 GSHUT",
+      "lines": [
+        "待维护节点发 UPDATE",
+        "附加社区 65535:0"
+      ],
+      "metric": "t = 0 s",
+      "tone": "main"
+    },
+    {
+      "title": "上游降级选路",
+      "lines": [
+        "邻居匹配 65535:0",
+        "LOCAL_PREF 设为 0"
+      ],
+      "metric": "控制面重算",
+      "tone": "base"
+    },
+    {
+      "title": "ECMP 无损迁流",
+      "lines": [
+        "上游 FIB 摘除该下一跳",
+        "流量切往其余 15 路"
+      ],
+      "metric": "0 丢包切换",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "核验流量归零",
+      "lines": [
+        "观测接口业务速率",
+        "仅余控制面探测包"
+      ],
+      "metric": "< 1 Mbps",
+      "tone": "base"
+    },
+    {
+      "title": "安全停机变更",
+      "lines": [
+        "停止 frr 或重启设备",
+        "更换光模块或升级"
+      ],
+      "metric": "安全下线",
+      "tone": "good"
+    }
+  ]
+}

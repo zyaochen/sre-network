@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Anycast 抗洪配 Unimog 保连接，GSLB 借 RUM 绕开绕远与拥塞</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">新加坡访客遇跨洋长号绕远（14,000 km / 137.11 ms RTT）时，GeoDNS + ECS 结合 RUM 将流量切回本地 8 ms 节点</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">终端与递归解析</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">全局智能控制面</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">边缘接入 PoP</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">连接无损保持层</text>
+<polyline points="252,393.5 330,393.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,387.5 340,393.5 330,399.5" fill="#8F959E"/>
+<polyline points="556,393.5 634,393.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,387.5 644,393.5 634,399.5" fill="#8F959E"/>
+<polyline points="860,272.5 901,272.5 901,333 938,333" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="938,327 948,333 938,339" fill="#8F959E"/>
+<polyline points="860,393.5 901,393.5 901,333 938,333" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,327 948,333 938,339" fill="#8F959E"/>
+<polyline points="181.4,236 181.4,214 714.6,214 714.6,226" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="708.6,226 714.6,236 720.6,226" fill="#8F959E"/>
+<polyline points="198.1,236 198.1,190 714.6,190 714.6,347" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="708.6,347 714.6,357 720.6,347" fill="#8F959E"/>
+<polyline points="448,309 448,347" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="442,347 448,357 454,347" fill="#8F959E"/>
+<rect x="40" y="240" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">新加坡终端访客</text>
+<text x="144" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">本地 ISP 仅在美西对等</text>
+<rect x="40" y="361" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">公共递归 DNS</text>
+<text x="144" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">透传 ECS /24 客户端子网</text>
+<rect x="344" y="240" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="448" y="267.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">RUM + EPE 控制器</text>
+<text x="448" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">实测绕远 137.11 ms RTT</text>
+<rect x="344" y="361" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">权威 GeoDNS</text>
+<text x="448" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">按拓扑与丢包优选 VIP</text>
+<rect x="648" y="240" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="267.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">洛杉矶 Anycast</text>
+<text x="752" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">盲选绕远 14,000 km</text>
+<rect x="648" y="361" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="388.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">新加坡专属 VIP</text>
+<text x="752" y="408.7" font-size="12" fill="#646A73" text-anchor="middle">本地 PNI 直连 RTT 8 ms</text>
+<rect x="952" y="300.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="328.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Unimog / QUIC CID</text>
+<text x="1056" y="348.2" font-size="12" fill="#646A73" text-anchor="middle">一致性哈希代转旧流不断连</text>
+<text x="448" y="205" font-size="12" fill="#646A73" text-anchor="middle">盲选绕远</text>
+<text x="291" y="384.5" font-size="12" fill="#646A73" text-anchor="middle">ECS /24</text>
+<text x="456" y="332" font-size="12" fill="#646A73">覆盖慢路</text>
+<text x="595" y="384.5" font-size="12" fill="#646A73" text-anchor="middle">优选 VIP</text>
+<text x="456.3" y="181" font-size="12" fill="#646A73" text-anchor="middle">8 ms 直达</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：RFC 4786、RFC 7871、Cloudflare Unimog 与 Google Espresso (SIGCOMM 2017)</text>
+</svg>

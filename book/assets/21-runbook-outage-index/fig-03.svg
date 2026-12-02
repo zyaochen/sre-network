@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">告警响后前 60 秒按症状树分流，首条命令先排除一半假说</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">事故现场不翻完整目录：按四类表征直达对应清单的第 1 条命令完成定界</text>
+<rect x="120" y="376.5" width="200" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="220" y="401.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">线上网络告警触发</text>
+<text x="220" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">前 60 s 敲第 1 条命令定界</text>
+<polyline points="320,406 400,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 400,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 480,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="163.5" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全站掉流或公网不可达</text>
+<text x="600" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">先排最近 30 min 变更乌龙</text>
+<polyline points="720,193 800,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 800,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 880,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-13 首条命令</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">3 min 核对变更与路由</text>
+<polyline points="800,228.5 880,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-11 首条命令</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">whois 查 RIB 与起源 AS</text>
+<polyline points="400,335 480,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="305.5" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单机断连或跨机房丢包</text>
+<text x="600" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">先验物理载波、选路与巨帧</text>
+<polyline points="720,335 800,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,299.5 800,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,299.5 880,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-01 / 02 首条</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">ethtool 与 ip route get</text>
+<polyline points="800,370.5 880,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-08 / 10 首条</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">ping -M do 验 MTU</text>
+<polyline points="400,477 480,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="447.5" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">K8s 5xx 或 5000 ms 毛刺</text>
+<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">先看代理标志位与连接跟踪</text>
+<polyline points="720,477 800,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,441.5 800,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,441.5 880,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-15 / 16 首条</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">切片就绪与 30 s 标志位</text>
+<polyline points="800,512.5 880,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-17 首条命令</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">conntrack -S 查竞态丢包</text>
+<polyline points="400,619 480,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="589.5" width="240" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">万卡训练挂死或吞吐腰斩</text>
+<text x="600" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">先抓死卡风暴与光模块劣化</text>
+<polyline points="720,619 800,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,583.5 800,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,583.5 880,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="554" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">NET-19 首条命令</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">pfcwd 抓 100-200 ms 风暴</text>
+<polyline points="800,654.5 880,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="625" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">NET-20 首条命令</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">mlxlink 查壳温 ＜ 68 °C</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本文汇总 NET-01 至 NET-20 首条排障命令整理</text>
+</svg>

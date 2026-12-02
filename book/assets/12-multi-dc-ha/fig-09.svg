@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨区异常先辨单边灰障与全断，再择机走局部摘除或逃逸</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Runbook 四路定界决策树：严防把局部单可用区抖动误判为整区切主而诱发脑裂</text>
+<rect x="128.7" y="376.5" width="208.9" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="233.1" y="401.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">跨可用区 / 跨地域告警</text>
+<text x="233.1" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">先定界爆炸半径</text>
+<polyline points="337.6,406 417.6,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="417.6,193 417.6,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="417.6,193 497.6,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="497.6" y="173" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="597.6" y="197.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">混合云专线告警</text>
+<polyline points="697.6,193 777.6,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,157.5 777.6,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,157.5 857.6,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="128" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.4" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">BFD 150 ms 切备路</text>
+<text x="964.4" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">核查去回程对称性</text>
+<polyline points="777.6,228.5 857.6,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="199" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.4" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">回退 IPsec 后卡死</text>
+<text x="964.4" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">校验 MSS 1360 B 钳制</text>
+<polyline points="417.6,335 497.6,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="497.6" y="315" width="200" height="40" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="597.6" y="339.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">同城单 AZ 灰障</text>
+<polyline points="697.6,335 777.6,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,299.5 777.6,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,299.5 857.6,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="270" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="964.4" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">单向丢包 / P99 突刺</text>
+<text x="964.4" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">仅摘除故障 AZ 节点</text>
+<polyline points="777.6,370.5 857.6,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="341" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="964.4" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">跨 AZ 流量翻倍</text>
+<text x="964.4" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">开启拓扑感知路由</text>
+<polyline points="417.6,477 497.6,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="497.6" y="457" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="597.6" y="481.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">异地单元流量跑偏</text>
+<polyline points="697.6,477 777.6,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,441.5 777.6,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,441.5 857.6,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="412" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.4" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">耗时涨至 300 ms</text>
+<text x="964.4" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">修 baggage 单元染色</text>
+<polyline points="777.6,512.5 857.6,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="483" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.4" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">公网漫游错入邻区</text>
+<text x="964.4" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">网关 1 RTT 代转纠偏</text>
+<polyline points="417.6,619 497.6,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="497.6" y="599" width="200" height="40" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="597.6" y="623.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">整 Region 级瘫痪</text>
+<polyline points="697.6,619 777.6,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,583.5 777.6,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="777.6,583.5 857.6,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="554" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="964.4" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">核对目标水位 ≤ 66.7%</text>
+<text x="964.4" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">先锁旧主再切归属表</text>
+<polyline points="777.6,654.5 857.6,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="857.6" y="625" width="213.8" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="964.4" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">网关代转 + 切 GSLB</text>
+<text x="964.4" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">控制面严禁自依赖</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本篇第 6 章 12 项演练与切流核查清单</text>
+</svg>

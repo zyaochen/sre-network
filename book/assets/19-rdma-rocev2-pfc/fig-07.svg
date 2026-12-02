@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
+<rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单台卡死网卡发 PAUSE 逐跳反压，冻结全组无辜节点的跨机架流量</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">PFC 队头拥塞扩散（Congestion Spreading）路径与交换机 Watchdog 100–200 ms 熔断护栏</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">发送端节点</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">源接入层</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">核心脊柱层</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">目的接入层</text>
+<polyline points="252,200 293,200 293,252 330,252" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,246 340,252 330,258" fill="#8F959E"/>
+<polyline points="252,304 293,304 293,252 330,252" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,246 340,252 330,258" fill="#8F959E"/>
+<polyline points="556,252 634,252" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,246 644,252 634,258" fill="#8F959E"/>
+<polyline points="860,252 901,252 901,200 938,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,194 948,200 938,206" fill="#8F959E"/>
+<polyline points="860,252 901,252 901,304 938,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,298 948,304 938,310" fill="#8F959E"/>
+<polyline points="1018.6,246 1018.6,372 789.4,372 789.4,308" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="783.4,308 789.4,298 795.4,308" fill="#8F959E"/>
+<polyline points="714.6,298 714.6,320 485.4,320 485.4,308" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="479.4,308 485.4,298 491.4,308" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">训练节点 A</text>
+<text x="144" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">发往故障节点 C</text>
+<rect x="40" y="262" width="208" height="84" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="144" y="299.4" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">无辜节点 B</text>
+<text x="144" y="319.2" font-size="12" fill="#646A73" text-anchor="middle">发往空闲节点 D（被连坐）</text>
+<rect x="344" y="210" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="247.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">源 Leaf #1</text>
+<text x="448" y="267.2" font-size="12" fill="#646A73" text-anchor="middle">上联 Priority 3 队列停发</text>
+<rect x="648" y="210" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="247.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">共享 Spine #1</text>
+<text x="752" y="267.2" font-size="12" fill="#646A73" text-anchor="middle">入向满水位向上游发 PAUSE</text>
+<rect x="952" y="158" width="208" height="84" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="1056" y="185.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">目的 Leaf #2</text>
+<text x="1056" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">卡死网卡 C · Watchdog</text>
+<text x="1056" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">100–200 ms</text>
+<rect x="952" y="262" width="208" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="299.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">目的 Leaf #3</text>
+<text x="1056" y="319.2" font-size="12" fill="#646A73" text-anchor="middle">空闲节点 D 收不到 B 的包</text>
+<text x="904" y="363" font-size="12" fill="#646A73" text-anchor="middle">PAUSE</text>
+<text x="600" y="311" font-size="12" fill="#646A73" text-anchor="middle">PAUSE</text>
+<text x="40" y="440" font-size="12" fill="#646A73" data-role="source">来源：Guo et al. SIGCOMM 2016 PFC Storm 事故复盘与 SONiC PFC Watchdog 机制</text>
+</svg>

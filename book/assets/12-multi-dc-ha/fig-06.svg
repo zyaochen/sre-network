@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">整机房逃逸禁先切 DNS，须按核容、切主、代转推进</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">严格遵循自底向上的五步逃逸序列，杜绝连接池打爆与新旧双主并发脏写</text>
+<rect x="40" y="128" width="164.1" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="180.1" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="180.1" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">核验目标</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">余量</text>
+<text x="60" y="233.1" font-size="26" fill="#646A73" font-weight="bold">≤ 66.7%</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">确认目标区水位</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">≤ 66.7%</text>
+<text x="60" y="309.9" font-size="14" fill="#646A73">预热连接池与配额</text>
+<text x="60" y="331.9" font-size="14" fill="#646A73">上限</text>
+<rect x="279" y="128" width="164.1" height="230" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="419.1" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="419.1" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="299" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">隔离故障</text>
+<text x="299" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">旧主</text>
+<text x="299" y="233.1" font-size="26" fill="#D83931" font-weight="bold">0 脏写</text>
+<text x="299" y="265.9" font-size="14" fill="#646A73">旧库置</text>
+<text x="299" y="287.9" font-size="14" fill="#646A73">super_read_only</text>
+<text x="299" y="309.9" font-size="14" fill="#646A73">递增 Fencing</text>
+<text x="299" y="331.9" font-size="14" fill="#646A73">Epoch 锁</text>
+<rect x="518" y="128" width="164.1" height="230" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="658" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="658" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="538" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">切换数据</text>
+<text x="538" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">所有权</text>
+<text x="538" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">＜ 5 s</text>
+<text x="538" y="265.9" font-size="14" fill="#646A73">下发新单元归属路</text>
+<text x="538" y="287.9" font-size="14" fill="#646A73">由表</text>
+<text x="538" y="309.9" font-size="14" fill="#646A73">目标库晋升或有损</text>
+<text x="538" y="331.9" font-size="14" fill="#646A73">降级</text>
+<rect x="756.9" y="128" width="164.1" height="230" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="897" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="897" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="776.9" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">网关秒级</text>
+<text x="776.9" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">代转</text>
+<text x="776.9" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">1–2 RTT</text>
+<text x="776.9" y="265.9" font-size="14" fill="#646A73">源区存活网关代理</text>
+<text x="776.9" y="287.9" font-size="14" fill="#646A73">转发</text>
+<text x="776.9" y="309.9" font-size="14" fill="#646A73">屏蔽客户端 DNS</text>
+<text x="776.9" y="331.9" font-size="14" fill="#646A73">滞后</text>
+<rect x="995.9" y="128" width="164.1" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">5</text>
+<text x="1015.9" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">收敛外网</text>
+<text x="1015.9" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">GSLB</text>
+<text x="1015.9" y="233.1" font-size="26" fill="#646A73" font-weight="bold">150 s</text>
+<text x="1015.9" y="265.9" font-size="14" fill="#646A73">摘除故障区 VIP</text>
+<text x="1015.9" y="287.9" font-size="14" fill="#646A73">权重</text>
+<text x="1015.9" y="309.9" font-size="14" fill="#646A73">等待递归缓存自然</text>
+<text x="1015.9" y="331.9" font-size="14" fill="#646A73">排空</text>
+<polyline points="210.1,243 263,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="263,237 273,243 263,249" fill="#8F959E"/>
+<text x="241.5" y="234" font-size="12" fill="#646A73" text-anchor="middle">余量达标</text>
+<polyline points="449.1,243 502,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="502,237 512,243 502,249" fill="#8F959E"/>
+<text x="480.5" y="234" font-size="12" fill="#646A73" text-anchor="middle">旧主封禁</text>
+<polyline points="688,243 740.9,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="740.9,237 750.9,243 740.9,249" fill="#8F959E"/>
+<text x="719.5" y="234" font-size="12" fill="#646A73" text-anchor="middle">新主就绪</text>
+<polyline points="927,243 979.9,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="979.9,237 989.9,243 979.9,249" fill="#8F959E"/>
+<text x="958.5" y="234" font-size="12" fill="#646A73" text-anchor="middle">外网摘流</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：跨地域流量逃逸（Region Drain）标准操作规程</text>
+</svg>

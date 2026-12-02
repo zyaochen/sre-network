@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "三层排障先查内核选路与丢包计数，再分段隔离链路",
+  "subtitle": "收到网络不通、单向丢包或偶发超时告警时的三分支定位路径",
+  "source": "来源：本文第 6 章 12 项排障 Runbook",
+  "root": {
+    "label": "三层连通异常",
+    "sub": "超时 · 单通 · 局部慢",
+    "tone": "main",
+    "children": [
+      {
+        "label": "查本机出向选路",
+        "sub": "ip route get 模拟",
+        "children": [
+          {
+            "label": "命中错误明细前缀",
+            "sub": "查 /25 泄露与 LPM",
+            "tone": "risk"
+          },
+          {
+            "label": "多网卡走错出接口",
+            "sub": "查 ip rule 与 fwmark"
+          }
+        ]
+      },
+      {
+        "label": "查入向静默丢包",
+        "sub": "nstat 计数器",
+        "children": [
+          {
+            "label": "IPReversePathFilter 涨",
+            "sub": "查 max(all,iface) 阈值",
+            "tone": "risk"
+          },
+          {
+            "label": "有状态防火墙拦截",
+            "sub": "非对称回包无正向状态"
+          }
+        ]
+      },
+      {
+        "label": "查多路径极化",
+        "sub": "ECMP 与 mtr 逐跳",
+        "children": [
+          {
+            "label": "单条上联打满丢包",
+            "sub": "开五元组哈希与弹性桶"
+          },
+          {
+            "label": "中间跳高丢包末跳 0%",
+            "sub": "属 CoPP 限速勿误判",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  }
+}

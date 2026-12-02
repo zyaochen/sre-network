@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "速率升至 800G 且拉远至 500 m 时单口 PFC 预留暴涨至 603.6 KiB",
+  "subtitle": "1200 ns 芯片反应延迟与 4224 B MTU 下，单无损优先级 XOFF Headroom 缓冲需求对比",
+  "unit": " KiB",
+  "rows": [
+    {
+      "label": "100 Gbps · 100 m 光纤 (35,690 B)",
+      "value": 34.9,
+      "tone": "good"
+    },
+    {
+      "label": "400 Gbps · 100 m 光纤 (117,415 B)",
+      "value": 114.7,
+      "tone": "main"
+    },
+    {
+      "label": "800 Gbps · 100 m 光纤 (226,382 B)",
+      "value": 221.1,
+      "tone": "contrast"
+    },
+    {
+      "label": "400 Gbps · 500 m 跨列光纤 (313,284 B)",
+      "value": 305.9,
+      "tone": "contrast"
+    },
+    {
+      "label": "800 Gbps · 500 m 跨列光纤 (618,120 B)",
+      "value": 603.6,
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "text": "64 口 800G 交换机在 500 m 光纤下单优先级静态预留即吞掉 37.73 MiB，占 132 MiB 片上 SRAM 的 28.6%"
+  },
+  "source": "来源：tools/arith.py pfc 公式复算与 Tomahawk 5 MMU 容量对比"
+}

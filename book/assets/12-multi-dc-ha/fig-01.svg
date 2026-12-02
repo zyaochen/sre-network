@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">光速划定复制半径，单元闭环与有序逃逸守住多活</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下为公网请求进入多中心架构的四道防线；右侧对应全书四个核心维度</text>
+<rect x="40" y="128" width="859.9" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">全局接入与切流层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">南北向调度</text>
+<rect x="260.8" y="144" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">DNS GSLB 调度</text>
+<text x="360.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">合规排空 150 s</text>
+<rect x="472.5" y="144" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="572.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Anycast 边缘接入</text>
+<text x="572.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">BGP 撤回约 15 s</text>
+<rect x="684.2" y="144" width="199.7" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="784" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">七层单元网关代转</text>
+<text x="784" y="187" font-size="12" fill="#646A73" text-anchor="middle">1–2 RTT 秒级归位</text>
+<polyline points="469.9,219 469.9,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="463.9,231 469.9,241 475.9,231" fill="#8F959E"/>
+<rect x="40" y="244" width="859.9" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">单元化流量闭环层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">东西向防穿回</text>
+<rect x="260.8" y="260" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">分片映射表</text>
+<text x="360.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">uid_hash → cell_id</text>
+<rect x="472.5" y="260" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="572.3" y="283" font-size="14" fill="#1F2329" text-anchor="middle">W3C Baggage 染色</text>
+<text x="572.3" y="303" font-size="12" fill="#646A73" text-anchor="middle">透传 cell 与 failover</text>
+<rect x="684.2" y="260" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="784" y="283" font-size="14" fill="#1F2329" text-anchor="middle">跨区调用熔断</text>
+<text x="784" y="303" font-size="12" fill="#646A73" text-anchor="middle">拦截 300 ms 串行查库</text>
+<polyline points="469.9,335 469.9,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="463.9,347 469.9,357 475.9,347" fill="#8F959E"/>
+<rect x="40" y="360" width="859.9" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">分布式状态复制层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">按距离定协议</text>
+<rect x="260.8" y="376" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">同城 Multi-AZ</text>
+<text x="360.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">＜ 2 ms 同步多数派</text>
+<rect x="472.5" y="376" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="572.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">异地跨地域（1500 km）</text>
+<text x="572.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">14.69 ms 单元内本地写</text>
+<rect x="684.2" y="376" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="784" y="399" font-size="14" fill="#1F2329" text-anchor="middle">旧主隔离锁</text>
+<text x="784" y="419" font-size="12" fill="#646A73" text-anchor="middle">Fencing 防双主脑裂</text>
+<polyline points="469.9,451 469.9,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="463.9,463 469.9,473 475.9,463" fill="#8F959E"/>
+<rect x="40" y="476" width="859.9" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">物理光速与专线层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">硬边界与底座</text>
+<rect x="260.8" y="492" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="360.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">石英光纤群速度</text>
+<text x="360.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">单向 4.90 μs/km</text>
+<rect x="472.5" y="492" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="572.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">3-AZ 静态稳定水位</text>
+<text x="572.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">稳态上限 66.7%</text>
+<rect x="684.2" y="492" width="199.7" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="784" y="515" font-size="14" fill="#1F2329" text-anchor="middle">双专线 + IPsec 备路</text>
+<text x="784" y="535" font-size="12" fill="#646A73" text-anchor="middle">BFD 150 ms 收敛</text>
+<rect x="911.9" y="128" width="248.1" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1035.9" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四个核心维度</text>
+<rect x="927.9" y="184" width="216.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1035.9" y="211" font-size="14" fill="#1F2329" text-anchor="middle">连通与寻址：分片与 CIDR</text>
+<rect x="927.9" y="238" width="216.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1035.9" y="265" font-size="14" fill="#1F2329" text-anchor="middle">容量与排队：66.7% 冗余水位</text>
+<rect x="927.9" y="292" width="216.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1035.9" y="319" font-size="14" fill="#1F2329" text-anchor="middle">故障域与收敛：单元隔离逃逸</text>
+<rect x="927.9" y="346" width="216.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1035.9" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测与护栏：演练前核查单</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：AWS Builders' Library 单元化架构与本文工程模型</text>
+</svg>

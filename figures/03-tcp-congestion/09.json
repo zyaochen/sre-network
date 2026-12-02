@@ -1,0 +1,57 @@
+{
+  "type": "tree",
+  "title": "用 ss -ti 三步分流：先判应用饥饿、接收窗受限还是丢包降窗",
+  "subtitle": "TCP 单流吞吐偏低与 P99 尾延迟毛刺的线上排障定界路径",
+  "source": "来源：本文第 6 章 Runbook 与 Linux iproute2 ss 指标定义",
+  "root": {
+    "label": "吞吐低 / P99 高",
+    "sub": "跑 ss -ti 与 nstat",
+    "tone": "main",
+    "children": [
+      {
+        "label": "应用喂包受限",
+        "sub": "unacked 远小于 cwnd",
+        "children": [
+          {
+            "label": "Nagle 撞延迟确认",
+            "sub": "ato:40 致 40 ms 毛刺"
+          },
+          {
+            "label": "发送端写出慢",
+            "sub": "Send-Q 长期接近 0"
+          }
+        ]
+      },
+      {
+        "label": "接收窗口受限",
+        "sub": "rwnd 小于 cwnd×MSS",
+        "children": [
+          {
+            "label": "缺窗口缩放选项",
+            "sub": "锁死 65,535 B 上限"
+          },
+          {
+            "label": "tcp_rmem 偏小",
+            "sub": "默认 6 MiB 跑不满专线"
+          }
+        ]
+      },
+      {
+        "label": "丢包与拥塞降窗",
+        "sub": "retrans 涨且 cwnd 缩",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "尾丢包等 RTO",
+            "sub": "核查 TLP 与 200 ms"
+          },
+          {
+            "label": "广域有损压垮 CUBIC",
+            "sub": "切 BBR 配 fq 调度"
+          }
+        ]
+      }
+    ]
+  }
+}

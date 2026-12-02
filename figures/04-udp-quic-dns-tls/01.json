@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "业务首包发出前要过三道握手，任一环节都能卡秒级",
+  "subtitle": "客户端发起 HTTPS 请求前的全链路阶段与典型排障指标",
+  "source": "来源：RFC 1035、RFC 8446、RFC 9000 与本文算例",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "Stub 解析",
+      "lines": [
+        "resolv.conf 搜索域",
+        "默认 timeout 5 s"
+      ],
+      "metric": "0–10 s",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "递归与权威",
+      "lines": [
+        "EDNS0 1232 B 上限",
+        "TTL 60 s 与负缓存"
+      ],
+      "metric": "1–150 ms",
+      "tone": "base"
+    },
+    {
+      "title": "传输与加密",
+      "lines": [
+        "TCP+TLS 1.3 需 2 RTT",
+        "QUIC 合并为 1 RTT"
+      ],
+      "metric": "1–2 RTT",
+      "tone": "main"
+    },
+    {
+      "title": "多路复用流",
+      "lines": [
+        "HTTP/2 共享字节流",
+        "HTTP/3 独立流控"
+      ],
+      "metric": "0 队头阻塞",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "UDP 53",
+    "拿到 IP",
+    "ALPN 协商"
+  ]
+}

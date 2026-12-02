@@ -1,0 +1,77 @@
+{
+  "type": "sequence",
+  "title": "防火墙一刀切拦截 ICMP，握手成功但大包永远卡死",
+  "subtitle": "VXLAN 瓶颈链路（1450B）叠加安全组丢弃 ICMP Type 3 Code 4 时的连接挂死时序",
+  "source": "来源：RFC 1191、RFC 2923 与线上排障复现",
+  "actors": [
+    {
+      "name": "客户端",
+      "sub": "MTU 1500B"
+    },
+    {
+      "name": "隧道网关",
+      "sub": "内层 MTU 1450B",
+      "tone": "contrast"
+    },
+    {
+      "name": "边界防火墙",
+      "sub": "禁全部 ICMP",
+      "tone": "risk"
+    },
+    {
+      "name": "TLS 服务端",
+      "sub": "MTU 1500B",
+      "tone": "main"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段一：小包三次握手与请求正常通过（< 400B）"
+    },
+    {
+      "at": 3,
+      "label": "阶段二：证书大包撞墙且差错报文被吞"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端",
+      "to": "TLS 服务端",
+      "text": "SYN (MSS=1460B, 60B)"
+    },
+    {
+      "from": "TLS 服务端",
+      "to": "客户端",
+      "text": "SYN+ACK (MSS=1460B, 60B)",
+      "reply": true
+    },
+    {
+      "from": "客户端",
+      "to": "TLS 服务端",
+      "text": "ACK + ClientHello (320B)"
+    },
+    {
+      "from": "TLS 服务端",
+      "to": "隧道网关",
+      "text": "ServerHello+证书 (1500B, DF=1)",
+      "reply": true
+    },
+    {
+      "from": "隧道网关",
+      "to": "边界防火墙",
+      "text": "ICMP 3/4 需分片 (MTU 1450B)"
+    },
+    {
+      "from": "边界防火墙",
+      "to": "边界防火墙",
+      "text": "命中 Drop ICMP 静默丢弃"
+    },
+    {
+      "from": "TLS 服务端",
+      "to": "隧道网关",
+      "text": "超时重传 1500B 大包（持续失败）",
+      "reply": true
+    }
+  ]
+}

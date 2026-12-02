@@ -1,0 +1,88 @@
+{
+  "type": "layers",
+  "title": "AI 负载按延迟与吞吐劈出三张物理隔离网络平面",
+  "subtitle": "自上而下为分布式并行策略、集合通信原语与底层三张物理网络的映射关系",
+  "source": "来源：Meta SIGCOMM 2024、DeepSeek-V3 技术报告与 NVIDIA HGX 架构文档",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "并行策略层",
+      "note": "切分维度",
+      "tone": "base",
+      "items": [
+        {
+          "label": "TP 张量并行",
+          "sub": "逐层同步 · 亚毫秒敏感"
+        },
+        {
+          "label": "EP 专家并行",
+          "sub": "MoE 稀疏跨卡分发"
+        },
+        {
+          "label": "DP / FSDP 数据并行",
+          "sub": "梯度归约与参数拉取"
+        },
+        {
+          "label": "PP 流水线并行",
+          "sub": "跨阶段传微批次激活"
+        }
+      ]
+    },
+    {
+      "name": "集合原语层",
+      "note": "NCCL 通信",
+      "items": [
+        {
+          "label": "AllReduce",
+          "sub": "TP 逐层 / DP 梯度规约"
+        },
+        {
+          "label": "All-to-All",
+          "sub": "441.00 MiB/GPU 突发",
+          "tone": "contrast",
+          "emph": true
+        },
+        {
+          "label": "ReduceScatter + AllGather",
+          "sub": "ZeRO-3 / FSDP 拆解流水"
+        },
+        {
+          "label": "P2P Send / Recv",
+          "sub": "PP 点对点小包传输"
+        }
+      ]
+    },
+    {
+      "name": "物理网络层",
+      "note": "三网隔离",
+      "items": [
+        {
+          "label": "Scale-Up 超节点网",
+          "sub": "NVLink 双向 900–1800 GB/s",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "Scale-Out 东西向网",
+          "sub": "每卡 1:1 400/800 Gbps RDMA",
+          "tone": "main"
+        },
+        {
+          "label": "前端存储与管理网",
+          "sub": "100/200 Gbps TCP 隔离读写",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "SRE 四维治理",
+    "items": [
+      "连通与寻址",
+      "容量与排队",
+      "故障域与收敛",
+      "可观测与护栏"
+    ],
+    "tone": "good"
+  }
+}

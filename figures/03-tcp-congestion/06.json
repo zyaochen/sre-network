@@ -1,0 +1,52 @@
+{
+  "type": "line",
+  "title": "50 ms 链路随机丢包 0.1%，传统单流上限跌至 7.39 Mbps",
+  "subtitle": "MSS=1460 B 下 Mathis 宏观吞吐上界随随机丢包率衰减（物理带宽 ≥1 Gbps 亦受此限）",
+  "source": "来源：Mathis et al. (CCR 1997) 与 tools/arith.py mathis 复算",
+  "x": {
+    "labels": [
+      "0.001%",
+      "0.01%",
+      "0.1%",
+      "1%"
+    ],
+    "title": "随机丢包率 p"
+  },
+  "y": {
+    "title": "单流吞吐上界",
+    "unit": " Mbps",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "RTT = 20 ms",
+      "values": [
+        184.68,
+        58.4,
+        18.47,
+        5.84
+      ],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "RTT = 50 ms",
+      "values": [
+        73.87,
+        23.36,
+        7.39,
+        2.34
+      ],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 1,
+      "index": 2,
+      "text": "0.1% 仅 7.39 Mbps"
+    }
+  ]
+}

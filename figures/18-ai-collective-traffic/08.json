@@ -1,0 +1,49 @@
+{
+  "type": "bars",
+  "title": "超节点与跨机网卡存在 18 倍单向带宽断层，ACS 误开再砍六成",
+  "subtitle": "对数坐标对比各层互连单卡单向峰值/实测字节带宽（GB/s，1 GB/s = 10^9 B/s）",
+  "source": "来源：NVIDIA H100/B200 白皮书、ConnectX-7/8 规格书与 nccl-tests 实测",
+  "unit": " GB/s",
+  "log": true,
+  "rows": [
+    {
+      "label": "前端存储网 (100 Gbps)",
+      "value": 12.5,
+      "tone": "base"
+    },
+    {
+      "label": "400G RDMA · ACS 未关回退",
+      "value": 18,
+      "tone": "risk",
+      "note": "回退主机内存"
+    },
+    {
+      "label": "400G RDMA · GDRDMA 直通",
+      "value": 50,
+      "tone": "main",
+      "note": "跨机线速"
+    },
+    {
+      "label": "PCIe Gen5 x16 单向峰值",
+      "value": 64,
+      "tone": "base"
+    },
+    {
+      "label": "800G RDMA (ConnectX-8)",
+      "value": 100,
+      "tone": "main"
+    },
+    {
+      "label": "H100 NVLink 4 单向峰值",
+      "value": 450,
+      "tone": "good",
+      "note": "双向 900 GB/s"
+    },
+    {
+      "label": "B200 NVLink 5 单向峰值",
+      "value": 900,
+      "tone": "good",
+      "note": "双向 1800 GB/s"
+    }
+  ]
+}

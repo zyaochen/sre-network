@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 841" width="1200" height="841">
+<rect x="0" y="0" width="1200" height="841" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨机房劣化按光层、封装、QoS 队列与窗口四路定界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从物理光衰灰障到端侧 TCP 窗口，逐层排查跨区高延迟、吞吐骤降与双线中断</text>
+<rect x="88.9" y="427" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="208.9" y="451.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">跨区 DCI 吞吐骤降 / 抖动</text>
+<text x="208.9" y="473.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">告警</text>
+<text x="208.9" y="493.7" font-size="12" fill="#646A73" text-anchor="middle">先区分物理全断 LOS 还是百兆级灰障</text>
+<polyline points="328.9,467.5 408.9,467.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="408.9,228.5 408.9,706.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="408.9,228.5 488.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="488.9" y="199" width="222.2" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="223.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1. 光层与同沟 SRLG</text>
+<text x="600" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">查光衰与 FEC 悬崖</text>
+<polyline points="711.1,228.5 791.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,157.5 791.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,157.5 871.1,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="991.1" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">ethtool -m 查光功率</text>
+<text x="991.1" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">Rx 逼近 -14 dBm 或偏离 ＞3 dB</text>
+<polyline points="791.1,228.5 871.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="991.1" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">Pre/Post-FEC 计数</text>
+<text x="991.1" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">uncorrected ＞ 0 即产生丢包</text>
+<polyline points="791.1,299.5 871.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="991.1" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">KMZ 路由同沟审计</text>
+<text x="991.1" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">咽喉段间距 ＞ 500 m 防双断</text>
+<polyline points="408.9,406 488.9,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="488.9" y="376.5" width="222.2" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="401.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">2. 封装 MTU 与对称性</text>
+<text x="600" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">查分片黑洞与绕行</text>
+<polyline points="711.1,406 791.1,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,370.5 791.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,370.5 871.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="991.1" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">ping -M do 测内层 MTU</text>
+<text x="991.1" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">扣减 SRH 88 B / IPsec 72 B</text>
+<polyline points="791.1,441.5 871.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="991.1" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">双向 mtr 核对往返路径</text>
+<text x="991.1" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">消除跨运营商非对称绕行</text>
+<polyline points="408.9,548 488.9,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="488.9" y="518.5" width="222.2" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="543.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">3. QoS 调度与深缓冲</text>
+<text x="600" y="563.2" font-size="12" fill="#646A73" text-anchor="middle">查备份流挤占在线带宽</text>
+<polyline points="711.1,548 791.1,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,512.5 791.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,512.5 871.1,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="483" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="991.1" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">ping -Q 分队列探测</text>
+<text x="991.1" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">对比 EF(0xb8) 与 CS1(0x20)</text>
+<polyline points="791.1,583.5 871.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="554" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="991.1" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">核查边界 VOQ 水位</text>
+<text x="991.1" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">异步复制打入 CS1 拾荒队列</text>
+<polyline points="408.9,706.5 488.9,706.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="488.9" y="677" width="222.2" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="701.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">4. 端侧 BDP 与拥塞算法</text>
+<text x="600" y="721.7" font-size="12" fill="#646A73" text-anchor="middle">查长肥管道窗口封顶</text>
+<polyline points="711.1,706.5 791.1,706.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,665.5 791.1,747.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="791.1,665.5 871.1,665.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="625" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="991.1" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">sysctl tcp_rmem /</text>
+<text x="991.1" y="671.9" font-size="14" fill="#1F2329" text-anchor="middle">wmem</text>
+<text x="991.1" y="691.7" font-size="12" fill="#646A73" text-anchor="middle">匹配 596.05 MiB BDP 水位</text>
+<polyline points="791.1,747.5 871.1,747.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="871.1" y="718" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="991.1" y="742.9" font-size="14" fill="#1F2329" text-anchor="middle">跨区专线启用 BBR</text>
+<text x="991.1" y="762.7" font-size="12" fill="#646A73" text-anchor="middle">替代对 0.01% 丢包敏感的 CUBIC</text>
+<text x="40" y="817" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 12 项 DCI 验收与排障 Runbook 汇总</text>
+</svg>

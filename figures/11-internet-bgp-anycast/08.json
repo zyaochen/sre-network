@@ -1,0 +1,45 @@
+{
+  "type": "cycle",
+  "title": "晚高峰 8% 丢包逃生：双向迁流必须锁死最少活跃 PoP 防自锁",
+  "subtitle": "单条对等口 8% 丢包会把 60 ms RTT 的单流 TCP 压垮至 0.69 Mbps，须按六步闭环安全绕行",
+  "center": "最少 75% PoP 在线护栏",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "检出互联口劣化",
+      "sub": "晚高峰对等口 8% 丢包，TCP 跌至 0.69 Mbps",
+      "tone": "risk"
+    },
+    {
+      "title": "备选容量预检",
+      "sub": "确认备选 Transit 与邻近 PoP 水位 < 75%",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "出向快速摘流",
+      "sub": "LOCAL_PREF 由 300 降至 50 或启用 EPE",
+      "tone": "base"
+    },
+    {
+      "title": "入向联动排空",
+      "sub": "挂 Community 降权并调低 GSLB 权重",
+      "tone": "base"
+    },
+    {
+      "title": "防自锁熔断门禁",
+      "sub": "存活 PoP 触及 75% 底线立即冻结撤销",
+      "tone": "contrast"
+    },
+    {
+      "title": "外部探针验收",
+      "sub": "RIPE Atlas 核验丢包率回落 < 0.1%",
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "text": "血泪红线：自动化健康检查严禁无上限撤销 Anycast 前缀，否则局部故障会级联演变为全球雪崩黑洞",
+    "tone": "risk"
+  },
+  "source": "来源：Mathis 公式复算、RFC 8326、RFC 7999 与大型 CDN 流量逃逸工程实践"
+}

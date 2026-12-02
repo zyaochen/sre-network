@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">包出网卡过三道本地关卡，每层失效表现截然不同</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下为发包查表与封装顺序；右侧为对应的内核与网卡观测入口</text>
+<rect x="40" y="128" width="904.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">三层分片与 MTU</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">发包前裁切</text>
+<rect x="260.8" y="144" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="368" y="167" font-size="14" fill="#1F2329" text-anchor="middle">路由 MTU 与 PMTUD</text>
+<text x="368" y="187" font-size="12" fill="#646A73" text-anchor="middle">IPv4 DF=1 / IPv6 ≥ 1280B</text>
+<rect x="487.2" y="144" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="594.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TCP MSS 协商</text>
+<text x="594.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认 1460B，隧道压至 1410B</text>
+<rect x="713.7" y="144" width="214.4" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
+<text x="820.9" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ICMP 差错闭环</text>
+<text x="820.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">被拦即卡死在大包</text>
+<polyline points="492,219 492,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486,231 492,241 498,231" fill="#8F959E"/>
+<rect x="40" y="244" width="904.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">邻居解析胶水层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">IP 映射 MAC</text>
+<rect x="260.8" y="260" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="368" y="283" font-size="14" fill="#1F2329" text-anchor="middle">IPv4 ARP 缓存</text>
+<text x="368" y="303" font-size="12" fill="#646A73" text-anchor="middle">默认 gc_thresh3=1024</text>
+<rect x="487.2" y="260" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="594.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">IPv6 NDP 组播</text>
+<text x="594.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">NS/NA 消除全网广播</text>
+<rect x="713.7" y="260" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="820.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">GARP 与多网卡响应</text>
+<text x="820.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">VIP 漂移与 ARP Flux</text>
+<polyline points="492,335 492,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486,347 492,357 498,347" fill="#8F959E"/>
+<rect x="40" y="360" width="904.1" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">二层交换与物理帧</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">线速与广播域</text>
+<rect x="260.8" y="376" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="368" y="399" font-size="14" fill="#1F2329" text-anchor="middle">802.1Q VLAN</text>
+<text x="368" y="419" font-size="12" fill="#646A73" text-anchor="middle">4B 标签隔离 4094 个域</text>
+<rect x="487.2" y="376" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="594.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">MAC 学习与 STP</text>
+<text x="594.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">环路引发广播风暴</text>
+<rect x="713.7" y="376" width="214.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="820.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">以太网帧开销</text>
+<text x="820.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">64B 帧占线 84B → 14.88 Mpps</text>
+<rect x="956.1" y="128" width="203.9" height="320" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1058" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">SRE 观测入口</text>
+<rect x="972.1" y="184" width="171.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1058" y="211" font-size="14" fill="#1F2329" text-anchor="middle">ss -i / tracepath</text>
+<rect x="972.1" y="238" width="171.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1058" y="265" font-size="14" fill="#1F2329" text-anchor="middle">ip -s neigh / sysctl</text>
+<rect x="972.1" y="292" width="171.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1058" y="319" font-size="14" fill="#1F2329" text-anchor="middle">ethtool -S / tcpdump</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：RFC 826、RFC 1191、IEEE 802.3 与本文整理</text>
+</svg>

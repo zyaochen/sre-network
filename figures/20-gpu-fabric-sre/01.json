@@ -1,0 +1,48 @@
+{
+  "type": "layers",
+  "title": "万卡集群把瓶颈推向负载均衡、KV 专网与光模块稳定性",
+  "subtitle": "从上层大模型训练与推理负载到底层 400G/800G 物理光互联的四层架构演进",
+  "layers": [
+    {
+      "name": "负载与容错层",
+      "note": "同步屏障与推理分离",
+      "tone": "main",
+      "items": [
+        {"label": "万卡同步训练", "sub": "16,384 卡屏障受最慢单卡拖累"},
+        {"label": "PD 分离推理", "sub": "4096 词元搬运 1280.00 MiB KV"},
+        {"label": "3 分钟自动自愈", "sub": "cordon 隔离慢卡 + 热备节点顶替"}
+      ]
+    },
+    {
+      "name": "多路径传输层",
+      "note": "终结五元组碰撞与 PFC",
+      "tone": "main",
+      "items": [
+        {"label": "多 QP / DLB 过渡", "sub": "源端口扩熵与 50–250 μs 间隙切分"},
+        {"label": "Spectrum-X 包喷洒", "sub": "逐包自适应选路，有效利用率 95%"},
+        {"label": "UEC 1.0 / SRD", "sub": "硬件乱序位图与选择性重传，免全网 PFC"}
+      ]
+    },
+    {
+      "name": "容器直通专网层",
+      "note": "控制面与 RDMA 数据面解耦",
+      "tone": "contrast",
+      "items": [
+        {"label": "eth0 容器网 (25 Gbps)", "sub": "K8s 信令与 HTTP 路由，禁跑 KV"},
+        {"label": "Multus + SR-IOV 直通", "sub": "8×400 Gbps RNIC 零拷贝挂载 Pod"},
+        {"label": "NIXL / Mooncake", "sub": "400G 单口 26.84 ms 异步流式推送"}
+      ]
+    },
+    {
+      "name": "物理光层与巡检层",
+      "note": "万卡集群第一高频故障源",
+      "tone": "risk",
+      "items": [
+        {"label": "机内 NVL72 铜缆", "sub": "DAC ≤ 2–3 m 零光电转换免闪断"},
+        {"label": "跨柜 400G/800G 光模块", "sub": "55–70 °C 高温，日均 3–5 次闪断"},
+        {"label": "KP4 FEC 与总线护栏", "sub": "RS(544,514) 纠错悬崖与 Gen5 x16"}
+      ]
+    }
+  ],
+  "source": "来源：Meta Llama 3 (2024)、MegaScale (NSDI 2024)、UEC 1.0 (2025) 与本文算例"
+}

@@ -1,0 +1,56 @@
+{
+  "type": "flow",
+  "title": "iptables 靠递减概率链均摊流量，规则随规模线性膨胀",
+  "subtitle": "仅首包 SYN 或无状态 UDP 首包遍历 nat 表链，后续报文直接命中 nf_conntrack 状态表",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "PREROUTING / OUTPUT",
+      "lines": [
+        "Pod 包经网桥入 PREROUTING",
+        "宿主机发包入 OUTPUT 钩子"
+      ],
+      "metric": "首包触发",
+      "tone": "base"
+    },
+    {
+      "title": "KUBE-SERVICES 链",
+      "lines": [
+        "逐条比对目的 ClusterIP",
+        "10,000 服务平均查 5,000 条"
+      ],
+      "metric": "O(N) 遍历",
+      "tone": "risk"
+    },
+    {
+      "title": "KUBE-SVC-XXX 分发",
+      "lines": [
+        "3 副本概率 0.3333 / 0.5 / 1",
+        "statistic mode random"
+      ],
+      "metric": "1/k 概率",
+      "tone": "contrast"
+    },
+    {
+      "title": "KUBE-SEP-YYY 改写",
+      "lines": [
+        "执行 DNAT 改目的为 PodIP",
+        "自访问打 0x4000 标做 Hairpin"
+      ],
+      "metric": "DNAT",
+      "tone": "main"
+    },
+    {
+      "title": "nf_conntrack 落表",
+      "lines": [
+        "记录正反向五元组映射",
+        "回包自动还原源为 ClusterIP"
+      ],
+      "metric": "320 B/流",
+      "tone": "good"
+    }
+  ],
+  "source": "来源：Kubernetes kube-proxy iptables 实现与 Netfilter NAT 机制"
+}

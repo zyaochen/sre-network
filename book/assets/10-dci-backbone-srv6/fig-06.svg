@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
+<rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SRv6 将路径指令编入包头，中间路由器零状态显式转发</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">告别 RSVP-TE 逐跳维护软状态：头端压入 128 bit 段指令（uSID 仅需 56 B 即可编入 6 跳）</text>
+<rect x="40" y="128" width="204.8" height="252" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="220.8" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="220.8" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">头端节点</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">Ingress</text>
+<text x="60" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">SL = 2</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">接收控制器显式路径</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">策略</text>
+<text x="60" y="309.9" font-size="14" fill="#646A73">压入外层 IPv6 + SRH 头</text>
+<text x="60" y="331.9" font-size="14" fill="#646A73">uSID 56 B 可压入 6 跳</text>
+<text x="60" y="353.9" font-size="14" fill="#646A73">指令</text>
+<rect x="345.1" y="128" width="204.8" height="252" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="525.8" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="525.8" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="365.1" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">核心节点</text>
+<text x="365.1" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">Transit</text>
+<text x="365.1" y="233.1" font-size="26" fill="#646A73" font-weight="bold">零隧道状态</text>
+<text x="365.1" y="265.9" font-size="14" fill="#646A73">无需解析 SRH 扩展头</text>
+<text x="365.1" y="287.9" font-size="14" fill="#646A73">仅按外层目的 IPv6</text>
+<text x="365.1" y="309.9" font-size="14" fill="#646A73">查 FIB</text>
+<text x="365.1" y="331.9" font-size="14" fill="#646A73">普通 /48 最长前缀线速</text>
+<text x="365.1" y="353.9" font-size="14" fill="#646A73">转发</text>
+<rect x="650.2" y="128" width="204.8" height="252" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="830.9" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="830.9" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="670.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">中间锚点</text>
+<text x="670.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">End.X</text>
+<text x="670.2" y="233.1" font-size="26" fill="#D46B08" font-weight="bold">SL = 1</text>
+<text x="670.2" y="265.9" font-size="14" fill="#646A73">命中本地 Locator:Func</text>
+<text x="670.2" y="287.9" font-size="14" fill="#646A73">SL 减 1 更新外层目的</text>
+<text x="670.2" y="309.9" font-size="14" fill="#646A73">地址</text>
+<text x="670.2" y="331.9" font-size="14" fill="#646A73">强制走指定非最短路</text>
+<text x="670.2" y="353.9" font-size="14" fill="#646A73">邻接</text>
+<rect x="955.2" y="128" width="204.8" height="252" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="975.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">尾端节点</text>
+<text x="975.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">End.DT4</text>
+<text x="975.2" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">SL = 0</text>
+<text x="975.2" y="265.9" font-size="14" fill="#646A73">SL = 0 剥离外层</text>
+<text x="975.2" y="287.9" font-size="14" fill="#646A73">IPv6 头</text>
+<text x="975.2" y="309.9" font-size="14" fill="#646A73">按 Func 定位租户</text>
+<text x="975.2" y="331.9" font-size="14" fill="#646A73">VRF 表</text>
+<text x="975.2" y="353.9" font-size="14" fill="#646A73">还原内层 IPv4 报文交付</text>
+<polyline points="250.8,254 329.1,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="329.1,248 339.1,254 329.1,260" fill="#8F959E"/>
+<text x="294.9" y="245" font-size="12" fill="#646A73" text-anchor="middle">压入 SID 栈</text>
+<polyline points="555.8,254 634.2,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634.2,248 644.2,254 634.2,260" fill="#8F959E"/>
+<text x="600" y="245" font-size="12" fill="#646A73" text-anchor="middle">纯 IPv6 转发</text>
+<polyline points="860.9,254 939.2,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="939.2,248 949.2,254 939.2,260" fill="#8F959E"/>
+<text x="905.1" y="245" font-size="12" fill="#646A73" text-anchor="middle">绕开拥塞链路</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 8754 (SRH)、RFC 8986 (SRv6 网络编程) 与 RFC 9603 (uSID)</text>
+</svg>

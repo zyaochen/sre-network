@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 538" width="1200" height="538">
+<rect x="0" y="0" width="1200" height="538" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">未裁剪 Sidecar 在高密节点吃掉数千 MiB 代理内存税</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">在含 1,000 个 Service 的集群中，单台工作节点随 Pod 密度上升的数据面代理总内存占用对比（示意算例）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">百节点集群乘数：</text>
+<text x="198.4" y="155.9" font-size="14" fill="#1F2329">按 100 节点 × 50 Pods（共 5,000 Pods）核算：未裁剪 Sidecar 合计消耗 600,000 MiB，而节点级 ztunnel 仅需 4,500 MiB</text>
+<rect x="173.2" y="200" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="191.2" y="211" font-size="13" fill="#646A73">未裁剪 Sidecar（120 MiB/Pod）</text>
+<rect x="428" y="200" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="446" y="211" font-size="13" fill="#646A73">Sidecar CRD 按需裁剪（50 MiB/Pod）</text>
+<rect x="719.3" y="200" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="737.3" y="211" font-size="13" fill="#646A73">Ambient ztunnel 节点级共享</text>
+<text x="159.2" y="268.9" font-size="14" fill="#1F2329" text-anchor="end">20 Pods / 节点</text>
+<rect x="173.2" y="230" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="230" width="174.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="356" y="244.5" font-size="13" fill="#646A73">2,400 MiB</text>
+<rect x="173.2" y="254" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="254" width="72.8" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="254" y="268.5" font-size="13" fill="#646A73">1,000 MiB</text>
+<rect x="173.2" y="278" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="278" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="185.2" y="292.5" font-size="13" fill="#646A73">40 MiB</text>
+<text x="159.2" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">50 Pods / 节点</text>
+<rect x="173.2" y="318" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="318" width="437.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="618.3" y="332.5" font-size="13" fill="#646A73">6,000 MiB</text>
+<rect x="173.2" y="342" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="342" width="182.1" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="363.3" y="356.5" font-size="13" fill="#646A73">2,500 MiB</text>
+<rect x="173.2" y="366" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="366" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="185.2" y="380.5" font-size="13" fill="#646A73">45 MiB</text>
+<text x="159.2" y="444.9" font-size="14" fill="#1F2329" text-anchor="end">100 Pods / 节点</text>
+<rect x="173.2" y="406" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="406" width="874.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1055.4" y="420.5" font-size="13" fill="#646A73">12,000 MiB</text>
+<rect x="173.2" y="430" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="430" width="364.2" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="545.4" y="444.5" font-size="13" fill="#646A73">5,000 MiB</text>
+<rect x="173.2" y="454" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="173.2" y="454" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="185.2" y="468.5" font-size="13" fill="#646A73">50 MiB</text>
+<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：Istio Performance and Scalability 官方文档与本文规模算例</text>
+</svg>

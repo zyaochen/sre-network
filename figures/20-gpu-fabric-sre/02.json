@@ -1,0 +1,33 @@
+{
+  "type": "line",
+  "title": "16 条等开销路径跑 8 条大象流，ECMP 碰撞率达 87.92%",
+  "subtitle": "五元组静态哈希在不同并发 RDMA 大象流数下的至少一次碰撞概率（%）",
+  "x": {
+    "labels": ["2 流", "4 流", "8 流", "12 流", "16 流"],
+    "title": "并发 RDMA 大象流数 k"
+  },
+  "y": {
+    "title": "哈希碰撞概率 (%)",
+    "min": 0,
+    "max": 100,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "16 条上联路径 (m=16)",
+      "values": [6.25, 33.35, 87.92, 99.69, 100.0],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "32 条上联路径 (m=32)",
+      "values": [3.12, 17.69, 61.43, 90.62, 98.96],
+      "tone": "contrast",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {"series": 0, "index": 2, "text": "半负载 8 流即达 87.92%"}
+  ],
+  "source": "来源：tools/arith.py ecmp 生日悖论公式精确复算"
+}

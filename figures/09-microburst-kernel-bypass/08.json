@@ -1,0 +1,108 @@
+{
+  "type": "compare",
+  "title": "云原生与四层网关优先选 XDP/AF_XDP，专有转发网元再上 DPDK",
+  "subtitle": "通用内核栈、XDP / AF_XDP 快路径与 DPDK 全旁路三类数据面取舍；✓ = 通用推荐",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✓",
+      "title": "标准内核栈",
+      "subtitle": "GRO/TSO + EDT 步调",
+      "tone": "base",
+      "verdict": "默认基线",
+      "rows": [
+        [
+          "64B 包率",
+          "1.2–2.0 Mpps"
+        ],
+        [
+          "大包吞吐",
+          "单核跑满 100G"
+        ],
+        [
+          "CPU 模式",
+          "NAPI 按需轮询"
+        ],
+        [
+          "内核工具",
+          "100% 原生兼容"
+        ],
+        [
+          "适用场景",
+          "RPC 与存储节点"
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "XDP / AF_XDP",
+      "subtitle": "驱动 eBPF + 零拷贝",
+      "tone": "main",
+      "primary": true,
+      "verdict": "云原生首选",
+      "rows": [
+        [
+          "64B 包率",
+          "16.0–24.0 Mpps"
+        ],
+        [
+          "大包吞吐",
+          "Multi-Buffer 线速"
+        ],
+        [
+          "CPU 模式",
+          "随流量弹性伸缩"
+        ],
+        [
+          "内核工具",
+          "共享 netdev 控制面"
+        ],
+        [
+          "适用场景",
+          "DDoS 与四层 LB"
+        ]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✗",
+      "title": "DPDK 全旁路",
+      "subtitle": "VFIO 接管 + 轮询",
+      "tone": "base",
+      "verdict": "专有网元",
+      "rows": [
+        [
+          "64B 包率",
+          "60.0 Mpps 级"
+        ],
+        [
+          "大包吞吐",
+          "亚微秒确定性"
+        ],
+        [
+          "CPU 模式",
+          {
+            "v": "独占核 100% 空转",
+            "tone": "risk"
+          }
+        ],
+        [
+          "内核工具",
+          {
+            "v": "ss/tcpdump 失效",
+            "tone": "risk"
+          }
+        ],
+        [
+          "适用场景",
+          "VPC 网关与 NFV"
+        ]
+      ]
+    }
+  ],
+  "footline": {
+    "text": "常规 25G/100G 业务靠 GRO/TSO + EDT 即可跑满；抗小包洪峰优先选 XDP 保住 Linux 运维生态"
+  },
+  "source": "来源：Linux Kernel XDP/AF_XDP 文档与 DPDK 架构指南"
+}

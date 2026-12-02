@@ -1,0 +1,75 @@
+{
+  "type": "tree",
+  "title": "按物理错包、邻居状态、包长阶梯三步定位挂死",
+  "subtitle": "先排一二层硬伤，再查三层胶水表，最后二分探测路径 MTU",
+  "source": "来源：本文第 6 章排障 Runbook",
+  "root": {
+    "label": "网络不通或连接挂死",
+    "sub": "先区分完全不通还是大包卡死",
+    "children": [
+      {
+        "label": "物理与二层帧异常",
+        "sub": "ip -s link / ethtool -S",
+        "children": [
+          {
+            "label": "NO-CARRIER 或闪断",
+            "sub": "查光模块收发光与线缆",
+            "tone": "risk"
+          },
+          {
+            "label": "rx_crc_errors 增长",
+            "sub": "换光纤/AOC 或查本端光口",
+            "tone": "risk"
+          },
+          {
+            "label": "同网段 VLAN 不通",
+            "sub": "核对 802.1Q VID 与 Native VLAN",
+            "tone": "contrast"
+          }
+        ]
+      },
+      {
+        "label": "ARP / NDP 解析异常",
+        "sub": "ip -4/-6 neigh show",
+        "children": [
+          {
+            "label": "状态卡在 INCOMPLETE",
+            "sub": "对端宕机、VLAN 隔离或广播被拦",
+            "tone": "risk"
+          },
+          {
+            "label": "dmesg 报 table overflow",
+            "sub": "调高 gc_thresh1/2/3 至 4096+",
+            "tone": "risk"
+          },
+          {
+            "label": "多网卡回错源 MAC",
+            "sub": "设 arp_ignore=1 与 arp_announce=2",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "小包通、大包卡死",
+        "sub": "ping -M do -s 二分探测",
+        "children": [
+          {
+            "label": "1472B 不通但 1422B 通",
+            "sub": "存在 50B VXLAN 隧道未扣 MTU",
+            "tone": "contrast"
+          },
+          {
+            "label": "单向大包丢、反向正常",
+            "sub": "查主机 9000B 与网关 1500B 不对称",
+            "tone": "risk"
+          },
+          {
+            "label": "公网 TLS 握手挂死",
+            "sub": "放行 ICMP 3/4 并开 tcp_mtu_probing=1",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  }
+}

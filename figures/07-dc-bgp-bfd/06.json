@@ -1,0 +1,112 @@
+{
+  "type": "timeline",
+  "title": "硬件 BFD 在 150 ms 内检出灰故障，避免 180 s 静默黑洞",
+  "subtitle": "t = 0 ms 发生光模块单向劣化（物理 Carrier 未断）后的转发恢复对比",
+  "source": "来源：RFC 4271、RFC 5880 与 RFC 4724",
+  "axis": {
+    "min": 0,
+    "max": 350,
+    "ticks": [
+      0,
+      50,
+      100,
+      150,
+      200,
+      250,
+      300,
+      350
+    ],
+    "unit": "ms"
+  },
+  "lanes": [
+    {
+      "label": "默认 Hold Timer (180 s)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 350,
+          "text": "持续静默黑洞（直等 180,000 ms 超时）",
+          "tone": "risk",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "label": "软件 BFD (100 ms × 3)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 300,
+          "text": "3 周期探测超时 (300 ms)",
+          "tone": "contrast"
+        },
+        {
+          "start": 300,
+          "end": 320,
+          "text": "摘路",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "硬件 BFD (50 ms × 3)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 150,
+          "text": "150 ms 检出",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "start": 150,
+          "end": 165,
+          "text": "切流",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "label": "Graceful Restart (120 s)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 350,
+          "text": "控制面重启期间 FIB 保留 Stale 路由无损转发",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 150,
+      "label": "硬件 BFD 150 ms",
+      "tone": "main"
+    },
+    {
+      "at": 300,
+      "label": "软件 BFD 300 ms",
+      "tone": "contrast"
+    }
+  ],
+  "legend": [
+    {
+      "label": "硬件 BFD 检出窗口",
+      "tone": "main"
+    },
+    {
+      "label": "软件 BFD 检出窗口",
+      "tone": "contrast"
+    },
+    {
+      "label": "正常转发或切换完成",
+      "tone": "good"
+    },
+    {
+      "label": "持续黑洞丢包",
+      "tone": "risk",
+      "style": "dashed"
+    }
+  ]
+}

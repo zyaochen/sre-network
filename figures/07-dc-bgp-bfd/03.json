@@ -1,0 +1,77 @@
+{
+  "type": "graph",
+  "title": "ToR 独立 ASN 搭配同组 Spine 共享 ASN 阻断跨跳回绕",
+  "subtitle": "32 位私有 ASN 分配（RFC 6996）；同 Pod Spine 共享 4200001000 自动丢弃折返路由",
+  "source": "来源：RFC 7938 第 5.2 节与 RFC 6996",
+  "stages": [
+    {
+      "name": "目的机柜",
+      "nodes": [
+        {
+          "id": "tor2",
+          "title": "ToR-2",
+          "sub": "ASN 4200001002\n通告 10.1.2.0/24",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "正常上联 Spine",
+      "nodes": [
+        {
+          "id": "sp1",
+          "title": "Spine-1",
+          "sub": "ASN 4200001000\n转发正常",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "邻柜 ToR",
+      "nodes": [
+        {
+          "id": "tor1",
+          "title": "ToR-1",
+          "sub": "ASN 4200001001\n含 4200001000 路径",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "断连上联 Spine",
+      "nodes": [
+        {
+          "id": "sp2",
+          "title": "Spine-2",
+          "sub": "ASN 4200001000\n见自身 ASN 拒收",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "tor2",
+      "to": "sp1",
+      "label": "通告 /24"
+    },
+    {
+      "from": "sp1",
+      "to": "tor1",
+      "label": "AS 路径 2 跳"
+    },
+    {
+      "from": "tor1",
+      "to": "sp2",
+      "dashed": true,
+      "label": "折返被拒收"
+    },
+    {
+      "from": "tor2",
+      "to": "sp2",
+      "dashed": true,
+      "label": "直连中断"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "type": "tree",
+  "title": "告警响后前 60 秒按症状树分流，首条命令先排除一半假说",
+  "subtitle": "事故现场不翻完整目录：按四类表征直达对应清单的第 1 条命令完成定界",
+  "root": {
+    "label": "线上网络告警触发",
+    "sub": "前 60 s 敲第 1 条命令定界",
+    "children": [
+      {
+        "label": "全站掉流或公网不可达",
+        "sub": "先排最近 30 min 变更乌龙",
+        "children": [
+          { "label": "NET-13 首条命令", "sub": "3 min 核对变更与路由" },
+          { "label": "NET-11 首条命令", "sub": "whois 查 RIB 与起源 AS" }
+        ]
+      },
+      {
+        "label": "单机断连或跨机房丢包",
+        "sub": "先验物理载波、选路与巨帧",
+        "children": [
+          { "label": "NET-01 / 02 首条", "sub": "ethtool 与 ip route get" },
+          { "label": "NET-08 / 10 首条", "sub": "ping -M do 验 MTU" }
+        ]
+      },
+      {
+        "label": "K8s 5xx 或 5000 ms 毛刺",
+        "sub": "先看代理标志位与连接跟踪",
+        "children": [
+          { "label": "NET-15 / 16 首条", "sub": "切片就绪与 30 s 标志位" },
+          { "label": "NET-17 首条命令", "sub": "conntrack -S 查竞态丢包" }
+        ]
+      },
+      {
+        "label": "万卡训练挂死或吞吐腰斩",
+        "sub": "先抓死卡风暴与光模块劣化",
+        "tone": "main",
+        "children": [
+          { "label": "NET-19 首条命令", "sub": "pfcwd 抓 100-200 ms 风暴", "emph": true },
+          { "label": "NET-20 首条命令", "sub": "mlxlink 查壳温 < 68 °C" }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文汇总 NET-01 至 NET-20 首条排障命令整理"
+}

@@ -1,0 +1,72 @@
+{
+  "type": "layers",
+  "title": "骨干网靠物理异路由、三层隔离与源路由 TE 守住跨区可用性",
+  "subtitle": "自上而下四层解耦：集中式 TE 榨干容量、源路由消除中间状态、三层边界锁死广播风暴、光层波分抗物理挖断",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "流量工程层",
+      "note": "90%–98% 利用率",
+      "tone": "main",
+      "items": [
+        {
+          "label": "SDN TE 控制器",
+          "sub": "B4 / SWAN 全局配额与无拥塞步进",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "DSCP 四级队列",
+          "sub": "EF 实时 / AF 在线 / BE 默认 / CS1 拾荒"
+        }
+      ]
+    },
+    {
+      "name": "源路由层",
+      "note": "50 ms 内切流",
+      "tone": "base",
+      "items": [
+        {
+          "label": "SR-MPLS / SRv6",
+          "sub": "头端压入 SID 栈，中间节点零会话"
+        },
+        {
+          "label": "uSID 压缩与 TI-LFA",
+          "sub": "56 B 编入 6 跳，预装无环备份下一跳"
+        }
+      ]
+    },
+    {
+      "name": "边界加密层",
+      "note": "终结广播域",
+      "tone": "base",
+      "items": [
+        {
+          "label": "L3 / EVPN 边界路由",
+          "sub": "拦截跨机房 ARP 洪泛与 MAC 漂移"
+        },
+        {
+          "label": "深缓冲 + MACsec",
+          "sub": "8 GiB HBM 吞 596.05 MiB BDP，32 B 加密"
+        }
+      ]
+    },
+    {
+      "name": "光层管道层",
+      "note": "往返 9.79 ms",
+      "tone": "base",
+      "items": [
+        {
+          "label": "DWDM 与 400ZR+ 彩光",
+          "sub": "C 波段 96 波 × 400 Gbps，80 km EDFA"
+        },
+        {
+          "label": "SRLG 异路由审计",
+          "sub": "核查 KMZ 管道坐标防同沟双断",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "source": "来源：RFC 8402 / RFC 8986、SIGCOMM B4/SWAN 与本文整理"
+}

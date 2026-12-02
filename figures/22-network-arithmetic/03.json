@@ -1,0 +1,65 @@
+{
+  "type": "line",
+  "title": "50 ms 长肥管道遇 0.1% 丢包，单流吞吐上限跌至 7.39 Mbps",
+  "subtitle": "Mathis 宏观上界（MSS = 1460 B，C = 1）：单条丢包驱动型 TCP 流在不同随机丢包率下的吞吐上限",
+  "x": {
+    "labels": [
+      "0.001%",
+      "0.01%",
+      "0.05%",
+      "0.1%",
+      "0.5%",
+      "1.0%",
+      "2.0%"
+    ],
+    "title": "随机丢包率 p"
+  },
+  "y": {
+    "title": "单流吞吐上限",
+    "unit": " Mbps",
+    "min": 0,
+    "max": 400
+  },
+  "series": [
+    {
+      "name": "RTT = 10 ms",
+      "values": [
+        369.35,
+        116.8,
+        52.23,
+        36.94,
+        16.52,
+        11.68,
+        8.26
+      ],
+      "tone": "main"
+    },
+    {
+      "name": "RTT = 50 ms",
+      "values": [
+        73.87,
+        23.36,
+        10.45,
+        7.39,
+        3.3,
+        2.34,
+        1.65
+      ],
+      "tone": "risk",
+      "area": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "36.94 Mbps"
+    },
+    {
+      "series": 1,
+      "index": 3,
+      "text": "7.39 Mbps"
+    }
+  ],
+  "source": "来源：Mathis et al. (CCR 1997) 与 tools/arith.py mathis 复算"
+}

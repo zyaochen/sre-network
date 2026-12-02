@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">逐包喷洒打平负载，接收网卡硬件重排消除乱序</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">交换机逐包自适应选路与目的 RNIC 片上乱序重排协同，将有效利用率从 60% 推至 95%</text>
+<text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">源端网卡</text>
+<text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入向交换机</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">全 Spine 均摊</text>
+<text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">出向汇聚</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">接收端卸载</text>
+<polyline points="191.2,337 269.2,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,331 279.2,337 269.2,343" fill="#8F959E"/>
+<polyline points="434.4,337 475.4,337 475.4,211 512.4,211" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,205 522.4,211 512.4,217" fill="#8F959E"/>
+<polyline points="434.4,337 512.4,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,331 522.4,337 512.4,343" fill="#8F959E"/>
+<polyline points="434.4,337 475.4,337 475.4,463 512.4,463" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,457 522.4,463 512.4,469" fill="#8F959E"/>
+<polyline points="677.6,211 718.6,211 718.6,337 755.6,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,331 765.6,337 755.6,343" fill="#8F959E"/>
+<polyline points="677.6,337 755.6,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,331 765.6,337 755.6,343" fill="#8F959E"/>
+<polyline points="677.6,463 718.6,463 718.6,337 755.6,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,331 765.6,337 755.6,343" fill="#8F959E"/>
+<polyline points="920.8,337 998.8,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,331 1008.8,337 998.8,343" fill="#8F959E"/>
+<rect x="40" y="284" width="147.2" height="106" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="322.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">源 RNIC</text>
+<text x="113.6" y="342.7" font-size="12" fill="#646A73" text-anchor="middle">单 QP 连续发 PSN</text>
+<text x="113.6" y="361.7" font-size="12" fill="#646A73" text-anchor="middle">101..103</text>
+<rect x="283.2" y="284" width="147.2" height="106" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="356.8" y="322.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">源 Leaf</text>
+<text x="356.8" y="342.7" font-size="12" fill="#646A73" text-anchor="middle">按各上联队列深度逐</text>
+<text x="356.8" y="361.7" font-size="12" fill="#646A73" text-anchor="middle">包喷洒</text>
+<rect x="526.4" y="158" width="147.2" height="106" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="206.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine-1</text>
+<text x="600" y="226.2" font-size="12" fill="#646A73" text-anchor="middle">转发 PSN 101</text>
+<rect x="526.4" y="284" width="147.2" height="106" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="332.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine-2</text>
+<text x="600" y="352.2" font-size="12" fill="#646A73" text-anchor="middle">转发 PSN 102</text>
+<rect x="526.4" y="410" width="147.2" height="106" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="458.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine-3</text>
+<text x="600" y="478.2" font-size="12" fill="#646A73" text-anchor="middle">转发 PSN 103</text>
+<rect x="769.6" y="284" width="147.2" height="106" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="322.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">目的 Leaf</text>
+<text x="843.2" y="342.7" font-size="12" fill="#646A73" text-anchor="middle">乱序到达</text>
+<text x="843.2" y="361.7" font-size="12" fill="#646A73" text-anchor="middle">102→101→103</text>
+<rect x="1012.8" y="284" width="147.2" height="106" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="1086.4" y="311.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">目的 RNIC /</text>
+<text x="1086.4" y="333.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">DPU</text>
+<text x="1086.4" y="353.7" font-size="12" fill="#646A73" text-anchor="middle">片上乱序位图重排后</text>
+<text x="1086.4" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">写 HBM</text>
+<text x="230.2" y="328" font-size="12" fill="#646A73" text-anchor="middle">400G</text>
+<text x="959.8" y="328" font-size="12" fill="#646A73" text-anchor="middle">保序交付</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Spectrum-X 架构文档 (2024) 与 UEC 1.0 传输规范 (2025)</text>
+</svg>

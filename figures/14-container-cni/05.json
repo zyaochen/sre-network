@@ -1,0 +1,57 @@
+{
+  "type": "table",
+  "title": "跨节点 CNI 数据面用底座耦合换取零封装线速",
+  "subtitle": "1500 B 标准物理链路下四种跨节点容器转发模型的核心工程指标对比",
+  "source": "来源：RFC 7348、Calico / Cilium 路由文档与本文算例",
+  "columns": [
+    "跨节点数据面方案",
+    "封装开销与内层 MTU",
+    "物理网 / 云底座要求",
+    "报文可见性与安全审计",
+    "规模化首要瓶颈"
+  ],
+  "rows": [
+    [
+      "Overlay (VXLAN / GENEVE)",
+      {
+        "text": "50 B 头 / 1450 B MTU",
+        "tone": "risk"
+      },
+      "任意三层 IP 互通即可",
+      "线上仅见 UDP 4789/6081",
+      "缺少隧道 TSO 时吞吐骤降"
+    ],
+    [
+      "IPIP 轻量隧道 (Calico)",
+      "20 B 头 / 1480 B MTU",
+      "需放行 IP 协议号 4",
+      "云安全组常默认拦截协议 4",
+      "无外层端口熵难散列 ECMP"
+    ],
+    [
+      "Underlay BGP 路由直通",
+      {
+        "text": "0 B 封装 / 1500 B MTU",
+        "tone": "good",
+        "bold": true
+      },
+      "同二层或 ToR BGP 对等",
+      "物理防火墙直见真实 Pod IP",
+      "ToR 硬件 FIB 表项容量"
+    ],
+    [
+      "云厂商 VPC Native (ENI)",
+      {
+        "text": "0 B 封装 / 硬件线速",
+        "tone": "main",
+        "bold": true
+      },
+      "强绑定云 VPC 控制面 API",
+      "原生安全组与流日志直管",
+      {
+        "text": "子网 IP 耗尽与 API 限流",
+        "tone": "risk"
+      }
+    ]
+  ]
+}

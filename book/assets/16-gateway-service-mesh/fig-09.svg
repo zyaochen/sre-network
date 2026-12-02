@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 748" width="1200" height="748">
+<rect x="0" y="0" width="1200" height="748" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">网关与网格故障按标志、同步态、水位与证书四路定界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">线上突增 502/503/504 或切换严格 mTLS 异常时，从访问日志出发按四条分支 30 秒定位根因</text>
+<rect x="115.9" y="376.5" width="240" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="235.9" y="401.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">网关 / 网格流量异常</text>
+<text x="235.9" y="421.2" font-size="12" fill="#646A73" text-anchor="middle">先查 RESPONSE_FLAGS 再验控制面与水位</text>
+<polyline points="355.9,406 435.9,406" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="435.9,193 435.9,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="435.9,193 515.9,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="515.9" y="163.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="615.9" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1. 访问日志定界</text>
+<text x="615.9" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">拆解 502/503/504</text>
+<polyline points="715.9,193 795.9,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,157.5 795.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,157.5 875.9,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="128" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">UH / UF / NR</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">查端点健康、端口与路由</text>
+<polyline points="795.9,228.5 875.9,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="199" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">UO / UT / RL</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">查熔断上限、慢查询与配额</text>
+<polyline points="435.9,335 515.9,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="515.9" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="615.9" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">2. 控制面同步态</text>
+<text x="615.9" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">istioctl proxy-status</text>
+<polyline points="715.9,335 795.9,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,299.5 795.9,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,299.5 875.9,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="270" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">STALE / NOT SENT</text>
+<text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">查 istiod 负载与推送延迟</text>
+<polyline points="795.9,370.5 875.9,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="341" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">千服务内存暴涨</text>
+<text x="980" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">配 Sidecar CRD 裁剪出口</text>
+<polyline points="435.9,477 515.9,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="515.9" y="447.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="615.9" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">3. 连接池与长连接</text>
+<text x="615.9" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">/stats/prometheus</text>
+<polyline points="715.9,477 795.9,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,441.5 795.9,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,441.5 875.9,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="412" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">overflow ＞ 0</text>
+<text x="980" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">上调默认 1024 断路器阈值</text>
+<polyline points="795.9,512.5 875.9,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="483" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">偶发 503 UC</text>
+<text x="980" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">对齐空闲超时 下游 ＜ 上游</text>
+<polyline points="435.9,619 515.9,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="515.9" y="589.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="615.9" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">4. 零信任与退出</text>
+<text x="615.9" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">mTLS / Native Sidecar</text>
+<polyline points="715.9,619 795.9,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,583.5 795.9,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="795.9,583.5 875.9,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="554" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">切 STRICT 断连</text>
+<text x="980" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">先开 PERMISSIVE 清明文流</text>
+<polyline points="795.9,654.5 875.9,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="875.9" y="625" width="208.1" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">Job 跑完不退出</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">升级 K8s 1.29+ 原生边车</text>
+<text x="40" y="724" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章网关与服务网格排障及 mTLS 灰度迁移 Runbook</text>
+</svg>

@@ -1,0 +1,95 @@
+{
+  "type": "layers",
+  "title": "收发栈五层一一对应观测探针与丢包计数器",
+  "subtitle": "自顶向下为发包路径，自底向上为收包路径；右侧列出每一层定位静默丢包的首选工具",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "应用与 Socket 缓冲层",
+      "note": "ss -lnt / -tin",
+      "tone": "base",
+      "items": [
+        {
+          "label": "Accept / RcvBuf 队列",
+          "sub": "ListenOverflows / RcvPruned"
+        },
+        {
+          "label": "本地临时端口池",
+          "sub": "ip_local_port_range 耗尽"
+        }
+      ]
+    },
+    {
+      "name": "传输与路由转发层",
+      "note": "nstat / perf",
+      "tone": "main",
+      "items": [
+        {
+          "label": "TCP / UDP / FIB 选路",
+          "sub": "SKB_DROP_REASON 原因枚举"
+        },
+        {
+          "label": "rp_filter 反向路径校验",
+          "sub": "IPReversePathFilter 丢包"
+        }
+      ]
+    },
+    {
+      "name": "Netfilter 状态层",
+      "note": "conntrack -S",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "iptables / nftables 规则",
+          "sub": "NETFILTER_DROP 策略拦截"
+        },
+        {
+          "label": "nf_conntrack 哈希表",
+          "sub": "drop / insert_failed 计数"
+        }
+      ]
+    },
+    {
+      "name": "流量控制与软中断层",
+      "note": "tc -s / softnet",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "Qdisc 队列（fq_codel / fq）",
+          "sub": "tx_queue_len 与排队超限丢包"
+        },
+        {
+          "label": "NAPI 轮询与 BQL 限长",
+          "sub": "time_squeeze / 驱动在途字节上限"
+        }
+      ]
+    },
+    {
+      "name": "网卡驱动与 DMA 层",
+      "note": "ethtool -S / -g",
+      "tone": "good",
+      "items": [
+        {
+          "label": "rx_ring / tx_ring 描述符",
+          "sub": "rx_missed_errors / FIFO 溢出"
+        },
+        {
+          "label": "硬件分段与校验卸载",
+          "sub": "TSO / GRO / Checksum Offload"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "逐层丢包定位工具链",
+    "items": [
+      "ss -lnt 对比 Recv-Q 与 Send-Q",
+      "nstat -az 抓协议栈异常增量",
+      "conntrack -S 查状态表满溢",
+      "tc -s qdisc 查发包排队丢弃",
+      "perf trace -e skb:kfree_skb"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：Linux 5.17+ SKB_DROP_REASON (LWN 884104) 与内核网络可观测体系"
+}

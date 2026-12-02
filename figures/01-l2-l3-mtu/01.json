@@ -1,0 +1,80 @@
+{
+  "type": "layers",
+  "title": "包出网卡过三道本地关卡，每层失效表现截然不同",
+  "subtitle": "自上而下为发包查表与封装顺序；右侧为对应的内核与网卡观测入口",
+  "source": "来源：RFC 826、RFC 1191、IEEE 802.3 与本文整理",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "三层分片与 MTU",
+      "note": "发包前裁切",
+      "tone": "base",
+      "items": [
+        {
+          "label": "路由 MTU 与 PMTUD",
+          "sub": "IPv4 DF=1 / IPv6 ≥ 1280B"
+        },
+        {
+          "label": "TCP MSS 协商",
+          "sub": "默认 1460B，隧道压至 1410B"
+        },
+        {
+          "label": "ICMP 差错闭环",
+          "sub": "被拦即卡死在大包",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "邻居解析胶水层",
+      "note": "IP 映射 MAC",
+      "tone": "base",
+      "items": [
+        {
+          "label": "IPv4 ARP 缓存",
+          "sub": "默认 gc_thresh3=1024",
+          "tone": "risk"
+        },
+        {
+          "label": "IPv6 NDP 组播",
+          "sub": "NS/NA 消除全网广播",
+          "tone": "good"
+        },
+        {
+          "label": "GARP 与多网卡响应",
+          "sub": "VIP 漂移与 ARP Flux"
+        }
+      ]
+    },
+    {
+      "name": "二层交换与物理帧",
+      "note": "线速与广播域",
+      "tone": "base",
+      "items": [
+        {
+          "label": "802.1Q VLAN",
+          "sub": "4B 标签隔离 4094 个域"
+        },
+        {
+          "label": "MAC 学习与 STP",
+          "sub": "环路引发广播风暴"
+        },
+        {
+          "label": "以太网帧开销",
+          "sub": "64B 帧占线 84B → 14.88 Mpps",
+          "tone": "main"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "SRE 观测入口",
+    "tone": "main",
+    "items": [
+      "ss -i / tracepath",
+      "ip -s neigh / sysctl",
+      "ethtool -S / tcpdump"
+    ]
+  }
+}

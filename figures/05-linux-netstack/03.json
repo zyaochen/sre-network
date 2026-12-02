@@ -1,0 +1,46 @@
+{
+  "type": "table",
+  "title": "三组内核计数器精准区分网卡漏包与软中断饥饿",
+  "subtitle": "/proc/net/softnet_stat 每行为一个 CPU 核的十六进制累计值，必须结合 ethtool -S 交叉核对",
+  "columns": [
+    "观测数据源",
+    "关键字段 / 列位置",
+    "内核触发条件",
+    "SRE 处置动作"
+  ],
+  "rows": [
+    [
+      "ethtool -S eth0",
+      "rx_missed_errors",
+      "rx_ring 已满或 PCIe 拥塞导致网卡 FIFO 溢出丢帧",
+      "检查 IRQ 绑核偏斜；ethtool -G 扩大 rx_ring"
+    ],
+    [
+      "softnet_stat",
+      "第 1 列 processed",
+      "该 CPU 核 NET_RX_SOFTIRQ 累计处理的网络包总数",
+      "对比各行增量，识别单核软中断热点"
+    ],
+    [
+      "softnet_stat",
+      "第 2 列 dropped",
+      "RPS 跨核队列或单核 backlog 超过 1000 上限被丢弃",
+      "调大 net.core.netdev_max_backlog（如 16384）"
+    ],
+    [
+      "softnet_stat",
+      "第 3 列 time_squeeze",
+      "耗尽 300 包或 2000 μs 预算时驱动环里仍有待收包",
+      "调大 net.core.netdev_budget 至 600 减少截断"
+    ],
+    [
+      "softnet_stat",
+      "第 10 列 received_rps",
+      "该 CPU 核被其他核通过 RPS 跨核 IPI 唤醒的次数",
+      "支持硬件 RSS 时关闭多余 RPS 减少核间中断"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "risk",
+  "source": "来源：Linux Kernel net/core/net-procfs.c (softnet_seq_show)"
+}

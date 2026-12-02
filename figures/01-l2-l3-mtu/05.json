@@ -1,0 +1,56 @@
+{
+  "type": "flow",
+  "title": "ARP 表超 1024 条即拒建新项，大子网必须调高阈值",
+  "subtitle": "Linux neighbour 状态流转与默认三级回收水位（gc_thresh1=128 / 2=512 / 3=1024）",
+  "source": "来源：Linux Documentation/networking/ip-sysctl.rst",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "INCOMPLETE",
+      "metric": "3 次",
+      "lines": [
+        "mcast_solicit 广播探测",
+        "暂存待发队列"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "REACHABLE",
+      "metric": "30 s",
+      "lines": [
+        "基准 30000 ms",
+        "随机散列 15–45 s"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "STALE",
+      "metric": "60 s",
+      "lines": [
+        "gc_stale_time 闲置期",
+        "无引用时允许回收"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "DELAY 与 PROBE",
+      "metric": "5 s",
+      "lines": [
+        "发包延迟等待上层确认",
+        "超期发 3 次单播重探"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "FAILED 或溢出",
+      "metric": "1024",
+      "lines": [
+        "触及 gc_thresh3 硬上限",
+        "报 table overflow 丢包"
+      ],
+      "tone": "risk",
+      "emph": true
+    }
+  ],
+  "footline": "默认阈值：低于 128 不回收；超 512 延迟 5 s 软回收；触及 1024 硬上限立即丢包"
+}

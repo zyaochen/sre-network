@@ -1,0 +1,63 @@
+{
+  "type": "tree",
+  "title": "机房路由排障先分层定界会话、FIB 下一跳与哈希偏斜",
+  "subtitle": "数据中心 eBGP 异常五分钟分流路径；红色分支为控制面阻断高发点",
+  "source": "来源：本文第 6 章 Runbook 汇总",
+  "root": {
+    "label": "机房路由与转发异常",
+    "sub": "先定界控制面还是数据面",
+    "tone": "main",
+    "children": [
+      {
+        "label": "会话未达 Established",
+        "sub": "show bgp summary",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "卡 Active / Connect",
+            "sub": "查 TCP 179、RA 与 TTL=255"
+          },
+          {
+            "label": "建邻 180 s 后断连",
+            "sub": "查 9000 对 1500 MTU 黑洞"
+          }
+        ]
+      },
+      {
+        "label": "会话正常但切流慢或丢包",
+        "sub": "show bfd peers / ip route",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "灰故障黑洞 > 1 s",
+            "sub": "核查 BFD 50 ms × 3 是否联动"
+          },
+          {
+            "label": "RIB 有路由但 FIB 缺失",
+            "sub": "查 zebra、TCAM 水位与掩码"
+          },
+          {
+            "label": "计划变更瞬断丢包",
+            "sub": "补配 GSHUT 65535:0 排空"
+          }
+        ]
+      },
+      {
+        "label": "转发通畅但单口拥塞",
+        "sub": "ethtool -S / 链路水位",
+        "tone": "base",
+        "children": [
+          {
+            "label": "Spine 部分上联空载",
+            "sub": "打散跨层同构 Hash Seed"
+          },
+          {
+            "label": "少数大象流撞车",
+            "sub": "16 路 8 流碰撞率 87.92%"
+          }
+        ]
+      }
+    ]
+  }
+}

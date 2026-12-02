@@ -1,0 +1,51 @@
+{
+  "type": "bars",
+  "title": "两级交换机共用哈希种子会让单条上联吃下 100% 流量",
+  "subtitle": "4 台 Spine × 4 条上联下 Spine-0 各口流量占比；异构种子恢复 25% 均分",
+  "source": "来源：RFC 2991 与两级取模极化算例",
+  "unit": "%",
+  "series": [
+    {
+      "name": "同构种子 H(x) mod 4",
+      "tone": "risk"
+    },
+    {
+      "name": "异构种子 H'(x) mod 4",
+      "tone": "good"
+    }
+  ],
+  "rows": [
+    {
+      "label": "Spine-0 上联口 0",
+      "values": [
+        100,
+        25
+      ]
+    },
+    {
+      "label": "Spine-0 上联口 1",
+      "values": [
+        0,
+        25
+      ]
+    },
+    {
+      "label": "Spine-0 上联口 2",
+      "values": [
+        0,
+        25
+      ]
+    },
+    {
+      "label": "Spine-0 上联口 3",
+      "values": [
+        0,
+        25
+      ]
+    }
+  ],
+  "ref": {
+    "value": 25,
+    "label": "理想均衡 25%"
+  }
+}

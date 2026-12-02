@@ -1,0 +1,68 @@
+{
+  "type": "tree",
+  "title": "跨区异常先辨单边灰障与全断，再择机走局部摘除或逃逸",
+  "subtitle": "Runbook 四路定界决策树：严防把局部单可用区抖动误判为整区切主而诱发脑裂",
+  "source": "来源：本篇第 6 章 12 项演练与切流核查清单",
+  "root": {
+    "label": "跨可用区 / 跨地域告警",
+    "sub": "先定界爆炸半径",
+    "tone": "main",
+    "children": [
+      {
+        "label": "混合云专线告警",
+        "children": [
+          {
+            "label": "BFD 150 ms 切备路",
+            "sub": "核查去回程对称性"
+          },
+          {
+            "label": "回退 IPsec 后卡死",
+            "sub": "校验 MSS 1360 B 钳制"
+          }
+        ]
+      },
+      {
+        "label": "同城单 AZ 灰障",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "单向丢包 / P99 突刺",
+            "sub": "仅摘除故障 AZ 节点"
+          },
+          {
+            "label": "跨 AZ 流量翻倍",
+            "sub": "开启拓扑感知路由"
+          }
+        ]
+      },
+      {
+        "label": "异地单元流量跑偏",
+        "children": [
+          {
+            "label": "耗时涨至 300 ms",
+            "sub": "修 baggage 单元染色"
+          },
+          {
+            "label": "公网漫游错入邻区",
+            "sub": "网关 1 RTT 代转纠偏"
+          }
+        ]
+      },
+      {
+        "label": "整 Region 级瘫痪",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "核对目标水位 ≤ 66.7%",
+            "sub": "先锁旧主再切归属表"
+          },
+          {
+            "label": "网关代转 + 切 GSLB",
+            "sub": "控制面严禁自依赖"
+          }
+        ]
+      }
+    ]
+  }
+}

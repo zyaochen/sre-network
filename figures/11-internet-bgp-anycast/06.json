@@ -1,0 +1,44 @@
+{
+  "type": "graph",
+  "title": "Anycast 抗洪配 Unimog 保连接，GSLB 借 RUM 绕开绕远与拥塞",
+  "subtitle": "新加坡访客遇跨洋长号绕远（14,000 km / 137.11 ms RTT）时，GeoDNS + ECS 结合 RUM 将流量切回本地 8 ms 节点",
+  "stages": [
+    {
+      "name": "终端与递归解析",
+      "nodes": [
+        { "id": "user", "title": "新加坡终端访客", "sub": "本地 ISP 仅在美西对等" },
+        { "id": "ldns", "title": "公共递归 DNS", "sub": "透传 ECS /24 客户端子网" }
+      ]
+    },
+    {
+      "name": "全局智能控制面",
+      "nodes": [
+        { "id": "rum", "title": "RUM + EPE 控制器", "sub": "实测绕远 137.11 ms RTT", "tone": "main", "emph": true },
+        { "id": "gslb", "title": "权威 GeoDNS", "sub": "按拓扑与丢包优选 VIP", "tone": "main" }
+      ]
+    },
+    {
+      "name": "边缘接入 PoP",
+      "nodes": [
+        { "id": "lax", "title": "洛杉矶 Anycast", "sub": "盲选绕远 14,000 km", "tone": "risk" },
+        { "id": "sin", "title": "新加坡专属 VIP", "sub": "本地 PNI 直连 RTT 8 ms", "tone": "good" }
+      ]
+    },
+    {
+      "name": "连接无损保持层",
+      "nodes": [
+        { "id": "unimog", "title": "Unimog / QUIC CID", "sub": "一致性哈希代转旧流不断连", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "user", "to": "lax", "label": "盲选绕远", "dashed": true },
+    { "from": "ldns", "to": "gslb", "label": "ECS /24" },
+    { "from": "rum", "to": "gslb", "label": "覆盖慢路" },
+    { "from": "gslb", "to": "sin", "label": "优选 VIP" },
+    { "from": "user", "to": "sin", "label": "8 ms 直达" },
+    { "from": "lax", "to": "unimog", "dashed": true },
+    { "from": "sin", "to": "unimog" }
+  ],
+  "source": "来源：RFC 4786、RFC 7871、Cloudflare Unimog 与 Google Espresso (SIGCOMM 2017)"
+}

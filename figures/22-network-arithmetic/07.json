@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "新建流速率与子网颗粒度共同决定云原生节点的容量天花板",
+  "subtitle": "横轴为单节点新建连接速率 λ，纵轴为单节点 Pod 密度与子网地址紧俏度",
+  "x": {
+    "label": "单节点新建流速率 λ",
+    "low": "低频长连接",
+    "high": "50,000 flows/s"
+  },
+  "y": {
+    "label": "子网紧俏度",
+    "low": "宽裕 /22",
+    "high": "紧凑 /24"
+  },
+  "quadrants": [
+    {
+      "title": "地址碎片受限区",
+      "tone": "contrast",
+      "items": [
+        "/24 云子网扣 4 个地址仅剩 252 IP",
+        "AWS /28 前缀委派每块批出 16 IP",
+        "节点 CPU 未满却因 VPC IP 耗尽禁调"
+      ]
+    },
+    {
+      "title": "地址与状态表双高危区",
+      "tone": "risk",
+      "highlight": true,
+      "items": [
+        "50,000 flows/s × 120 s = 6,000,000 条",
+        "每条 320 B 吃掉 1831.1 MiB 内核内存",
+        "既要 /28 紧凑前缀，又要 eBPF 扩表"
+      ]
+    },
+    {
+      "title": "常态低风险区",
+      "tone": "good",
+      "items": [
+        "默认 nf_conntrack_max 262,144 富余",
+        "Pod 启停平稳，IP 回收无争抢",
+        "维持 80% 水位阈值常规监控即可"
+      ]
+    },
+    {
+      "title": "conntrack 满表丢包区",
+      "tone": "base",
+      "items": [
+        "IP 充裕但 table full 静默丢弃新包",
+        "缩短超时或对探针流量配 NOTRACK",
+        "高并发网关切换 Cilium eBPF CT 表"
+      ]
+    }
+  ],
+  "source": "来源：Little (1961)、Linux Netfilter 文档与 NET-05 / NET-14 算例"
+}

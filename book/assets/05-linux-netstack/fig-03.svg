@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 546" width="1200" height="546">
+<rect x="0" y="0" width="1200" height="546" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三组内核计数器精准区分网卡漏包与软中断饥饿</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">/proc/net/softnet_stat 每行为一个 CPU 核的十六进制累计值，必须结合 ethtool -S 交叉核对</text>
+<rect x="40" y="128" width="1120" height="354" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="296" width="1118" height="62" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="420" x2="1159" y2="420" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="354" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">观测数据源</text>
+<text x="210.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">关键字段 / 列位置</text>
+<text x="403.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">内核触发条件</text>
+<text x="793.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">SRE 处置动作</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">ethtool -S</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">eth0</text>
+<text x="210.4" y="196.9" font-size="14" fill="#1F2329">rx_missed_erro</text>
+<text x="210.4" y="218.9" font-size="14" fill="#1F2329">rs</text>
+<text x="403.1" y="196.9" font-size="14" fill="#1F2329">rx_ring 已满或 PCIe 拥塞导致网卡 FIFO 溢</text>
+<text x="403.1" y="218.9" font-size="14" fill="#1F2329">出丢帧</text>
+<text x="793.2" y="196.9" font-size="14" fill="#1F2329">检查 IRQ 绑核偏斜；ethtool -G 扩大</text>
+<text x="793.2" y="218.9" font-size="14" fill="#1F2329">rx_ring</text>
+<text x="58" y="258.9" font-size="14" fill="#1F2329">softnet_sta</text>
+<text x="58" y="280.9" font-size="14" fill="#1F2329">t</text>
+<text x="210.4" y="269.9" font-size="14" fill="#1F2329">第 1 列 processed</text>
+<text x="403.1" y="258.9" font-size="14" fill="#1F2329">该 CPU 核 NET_RX_SOFTIRQ 累计处理的</text>
+<text x="403.1" y="280.9" font-size="14" fill="#1F2329">网络包总数</text>
+<text x="793.2" y="269.9" font-size="14" fill="#1F2329">对比各行增量，识别单核软中断热点</text>
+<text x="58" y="320.9" font-size="14" fill="#D83931" font-weight="bold">softnet_sta</text>
+<text x="58" y="342.9" font-size="14" fill="#D83931" font-weight="bold">t</text>
+<text x="210.4" y="331.9" font-size="14" fill="#D83931" font-weight="bold">第 2 列 dropped</text>
+<text x="403.1" y="320.9" font-size="14" fill="#D83931" font-weight="bold">RPS 跨核队列或单核 backlog 超过 1000 上</text>
+<text x="403.1" y="342.9" font-size="14" fill="#D83931" font-weight="bold">限被丢弃</text>
+<text x="793.2" y="320.9" font-size="14" fill="#D83931" font-weight="bold">调大 net.core.netdev_max_backlog（如</text>
+<text x="793.2" y="342.9" font-size="14" fill="#D83931" font-weight="bold">16384）</text>
+<text x="58" y="382.9" font-size="14" fill="#1F2329">softnet_sta</text>
+<text x="58" y="404.9" font-size="14" fill="#1F2329">t</text>
+<text x="210.4" y="382.9" font-size="14" fill="#1F2329">第 3 列</text>
+<text x="210.4" y="404.9" font-size="14" fill="#1F2329">time_squeeze</text>
+<text x="403.1" y="382.9" font-size="14" fill="#1F2329">耗尽 300 包或 2000 μs 预算时驱动环里仍有</text>
+<text x="403.1" y="404.9" font-size="14" fill="#1F2329">待收包</text>
+<text x="793.2" y="382.9" font-size="14" fill="#1F2329">调大 net.core.netdev_budget 至 600 减</text>
+<text x="793.2" y="404.9" font-size="14" fill="#1F2329">少截断</text>
+<text x="58" y="444.9" font-size="14" fill="#1F2329">softnet_sta</text>
+<text x="58" y="466.9" font-size="14" fill="#1F2329">t</text>
+<text x="210.4" y="444.9" font-size="14" fill="#1F2329">第 10 列</text>
+<text x="210.4" y="466.9" font-size="14" fill="#1F2329">received_rps</text>
+<text x="403.1" y="444.9" font-size="14" fill="#1F2329">该 CPU 核被其他核通过 RPS 跨核 IPI 唤醒的</text>
+<text x="403.1" y="466.9" font-size="14" fill="#1F2329">次数</text>
+<text x="793.2" y="444.9" font-size="14" fill="#1F2329">支持硬件 RSS 时关闭多余 RPS 减少核间</text>
+<text x="793.2" y="466.9" font-size="14" fill="#1F2329">中断</text>
+<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel net/core/net-procfs.c (softnet_seq_show)</text>
+</svg>

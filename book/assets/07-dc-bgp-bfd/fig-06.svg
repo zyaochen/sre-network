@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">硬件 BFD 在 150 ms 内检出灰故障，避免 180 s 静默黑洞</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">t = 0 ms 发生光模块单向劣化（物理 Carrier 未断）后的转发恢复对比</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">硬件 BFD 检出窗口</text>
+<rect x="211" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="233" y="141" font-size="13" fill="#646A73">软件 BFD 检出窗口</text>
+<rect x="382" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="404" y="141" font-size="13" fill="#646A73">正常转发或切换完成</text>
+<rect x="560" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="582" y="141" font-size="13" fill="#646A73">持续黑洞丢包</text>
+<line x1="604.1" y1="186" x2="604.1" y2="366" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="604.1" y="180" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">硬件 BFD 150 ms</text>
+<line x1="968.1" y1="186" x2="968.1" y2="366" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="968.1" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">软件 BFD 300 ms</text>
+<text x="226.2" y="214" font-size="14" fill="#1F2329" text-anchor="end">默认 Hold Timer (180 s)</text>
+<rect x="241.2" y="192" width="847.2" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="664.8" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">持续静默黑洞（直等 180,000 ms 超时）</text>
+<text x="226.2" y="258" font-size="14" fill="#1F2329" text-anchor="end">软件 BFD (100 ms × 3)</text>
+<rect x="241.2" y="236" width="725.9" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="604.1" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">3 周期探测超时 (300 ms)</text>
+<rect x="969.1" y="236" width="46.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="992.3" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">摘路</text>
+<text x="226.2" y="302" font-size="14" fill="#1F2329" text-anchor="end">硬件 BFD (50 ms × 3)</text>
+<rect x="241.2" y="280" width="361.9" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<text x="422.2" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">150 ms 检出</text>
+<rect x="605.1" y="280" width="34.4" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="622.3" y="301.5" font-size="12" fill="#2EA121" text-anchor="middle">切流</text>
+<text x="226.2" y="346" font-size="14" fill="#1F2329" text-anchor="end">Graceful Restart (120 s)</text>
+<rect x="241.2" y="324" width="847.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="664.8" y="345.5" font-size="13" fill="#2EA121" text-anchor="middle">控制面重启期间 FIB 保留 Stale 路由无损转发</text>
+<polyline points="240.2,376 1107.4,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1107.4,370 1117.4,376 1107.4,382" fill="#8F959E"/>
+<line x1="240.2" y1="372" x2="240.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="240.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="361.5" y1="372" x2="361.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="361.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<line x1="482.8" y1="372" x2="482.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="482.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<line x1="604.1" y1="372" x2="604.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="604.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">150</text>
+<line x1="725.5" y1="372" x2="725.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="725.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<line x1="846.8" y1="372" x2="846.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="846.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">250</text>
+<line x1="968.1" y1="372" x2="968.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="968.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<line x1="1089.4" y1="372" x2="1089.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1089.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">350</text>
+<text x="1125.4" y="380.5" font-size="12" fill="#646A73">ms</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：RFC 4271、RFC 5880 与 RFC 4724</text>
+</svg>

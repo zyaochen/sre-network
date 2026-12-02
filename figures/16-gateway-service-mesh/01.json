@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "南北网关与东西网格在四层服务之上补齐七层韧性",
+  "subtitle": "自顶向下从集群南北入口深入东西向网格与四层底座；右侧对应全书四个核心网络维度",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "南北网关入口",
+      "note": "Gateway API",
+      "tone": "main",
+      "items": [
+        {
+          "label": "三层角色分权治理",
+          "sub": "基础设施、平台与研发解耦"
+        },
+        {
+          "label": "直连 EndpointSlice",
+          "sub": "旁路 NodePort 保留真实源 IP"
+        }
+      ]
+    },
+    {
+      "name": "Envoy 七层引擎",
+      "note": "xDS / stats",
+      "tone": "good",
+      "items": [
+        {
+          "label": "xDS 动态增量下发",
+          "sub": "LDS/RDS/CDS/EDS 热身收敛"
+        },
+        {
+          "label": "熔断、驱逐与同区优先",
+          "sub": "默认 1024 上限与 66.7% 水位"
+        }
+      ]
+    },
+    {
+      "name": "东西向服务网格",
+      "note": "Sidecar / Ambient",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "Pod 级 Sidecar 劫持",
+          "sub": "15006/15001 双跳代理与内存税"
+        },
+        {
+          "label": "Ambient 分层网格",
+          "sub": "节点 ztunnel 15008 + Waypoint"
+        }
+      ]
+    },
+    {
+      "name": "四层容器底座",
+      "note": "CNI / Socket LB",
+      "tone": "base",
+      "items": [
+        {
+          "label": "扁平容器网络寻址",
+          "sub": "veth / IPVLAN / Host-Routing"
+        },
+        {
+          "label": "连接级虚拟地址翻译",
+          "sub": "无法感知 HTTP/2 流与七层故障"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四维治理与观测入口",
+    "items": [
+      "连通寻址：直连 PodIP 与 HBONE",
+      "容量排队：默认 1024 阈值与内存税",
+      "故障收敛：异常点驱逐与跨区溢出",
+      "可观测护栏：响应标志与 mTLS 灰度"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：Kubernetes Gateway API v1.2、Envoy 与 Istio Ambient 架构规范"
+}

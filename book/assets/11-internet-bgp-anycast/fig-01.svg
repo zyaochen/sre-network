@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 696" width="1200" height="696">
+<rect x="0" y="0" width="1200" height="696" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">公网边界横跨商业互联、密码学验签与全局调度四层</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下依次为用户接入调度、连接保持、路由防劫持与自治系统商业结算底座</text>
+<rect x="40" y="128" width="882" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">全局接入调度层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">覆盖盲目选路</text>
+<rect x="280" y="144" width="180.3" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="370.2" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">BGP Anycast</text>
+<text x="370.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">多 PoP 同宣告 /24 VIP</text>
+<rect x="472.3" y="144" width="206.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="575.5" y="167" font-size="14" fill="#1F2329" text-anchor="middle">权威 GeoDNS + ECS</text>
+<text x="575.5" y="187" font-size="12" fill="#646A73" text-anchor="middle">按客户端 /24 子网精准调度</text>
+<rect x="690.6" y="144" width="215.4" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="798.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">RUM 拨测与 EPE</text>
+<text x="798.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">实测时延丢包反哺出入口选路</text>
+<polyline points="481,219 481,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="475,231 481,241 487,231" fill="#8F959E"/>
+<rect x="40" y="244" width="882" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#2EA121" font-weight="bold">状态保持与传输层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">收敛不断连接</text>
+<rect x="280" y="260" width="211.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="385.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Unimog / Maglev</text>
+<text x="385.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">机房内一致性哈希代转存量包</text>
+<rect x="503.2" y="260" width="185.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="596.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">QUIC Connection ID</text>
+<text x="596.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">换路漂移免除四元组断连</text>
+<rect x="701" y="260" width="205" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="803.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">DNS 故障切换窗口</text>
+<text x="803.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">探测加缓存最低约 90 s 延迟</text>
+<polyline points="481,335 481,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="475,347 481,357 487,347" fill="#8F959E"/>
+<rect x="40" y="360" width="882" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#D83931" font-weight="bold">路由安全与验签层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">拦截伪造与泄露</text>
+<rect x="280" y="376" width="200.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="380.3" y="399" font-size="14" fill="#1F2329" text-anchor="middle">RPKI ROA 源站校验</text>
+<text x="380.3" y="419" font-size="12" fill="#646A73" text-anchor="middle">密码学拦截伪造 Origin AS</text>
+<rect x="492.7" y="376" width="200.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="593" y="399" font-size="14" fill="#1F2329" text-anchor="middle">ASPA 无谷路径校验</text>
+<text x="593" y="419" font-size="12" fill="#646A73" text-anchor="middle">验证客户到提供商合法关系</text>
+<rect x="705.3" y="376" width="200.7" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="805.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">IRR 过滤与 max-prefix</text>
+<text x="805.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">入站严格白名单与会话熔断</text>
+<polyline points="481,451 481,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="475,463 481,473 487,463" fill="#8F959E"/>
+<rect x="40" y="476" width="882" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="550.8" font-size="18" fill="#646A73" font-weight="bold">自治系统商业互联层</text>
+<text x="60" y="572.2" font-size="12" fill="#646A73">75,000+ 公网 AS</text>
+<rect x="280" y="492" width="307" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="433.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Tier-1 免结算骨干</text>
+<text x="433.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">全互联覆盖全球 100 万+ 前缀</text>
+<rect x="599" y="492" width="307" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="752.5" y="515" font-size="14" fill="#1F2329" text-anchor="middle">IXP 公共交换中心</text>
+<text x="752.5" y="535" font-size="12" fill="#646A73" text-anchor="middle">二层交换矩阵免流量费对等</text>
+<rect x="280" y="560" width="626" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="593" y="583" font-size="14" fill="#1F2329" text-anchor="middle">PNI 私有物理直连</text>
+<text x="593" y="603" font-size="12" fill="#646A73" text-anchor="middle">100 Gbps / 400 Gbps 独占跳纤</text>
+<rect x="934" y="128" width="226" height="504" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1047" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">外部可观测与护栏</text>
+<rect x="950" y="184" width="194" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047" y="211" font-size="14" fill="#1F2329" text-anchor="middle">RIPE RIS 与 RouteViews</text>
+<rect x="950" y="238" width="194" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047" y="265" font-size="14" fill="#1F2329" text-anchor="middle">bgp.tools 与 mtr -z</text>
+<rect x="950" y="292" width="194" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047" y="319" font-size="14" fill="#1F2329" text-anchor="middle">ROA 提前 14 天续签告警</text>
+<rect x="950" y="346" width="194" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1047" y="373" font-size="14" fill="#1F2329" text-anchor="middle">最少 75% PoP 防自锁底线</text>
+<text x="40" y="672" font-size="12" fill="#646A73" data-role="source">来源：RFC 4271、RFC 4786、RFC 6811、RFC 7871 与 Google Espresso (SIGCOMM 2017)</text>
+</svg>

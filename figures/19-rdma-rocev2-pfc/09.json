@@ -1,0 +1,72 @@
+{
+  "type": "layers",
+  "title": "轨道优化拓扑配合 PXN 把跨节点通信收敛在同一同号卡交换机内",
+  "subtitle": "8 卡 GPU 节点按轨道编号对齐接入 Rail Leaf，借节点内 900 GB/s NVSwitch 消除跨轨 Spine 绕行",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "机内 Scale-Up",
+      "note": "900 GB/s",
+      "tone": "good",
+      "items": [
+        {
+          "label": "GPU 0..7 阵列",
+          "sub": "单机 8 卡张量与流水并行"
+        },
+        {
+          "label": "NVSwitch 互联",
+          "sub": "900 GB/s 机内双向无阻塞带宽"
+        },
+        {
+          "label": "NCCL PXN 代发",
+          "sub": "跨轨包经 NVLink 转同轨本地卡",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "专属 RNIC 层",
+      "note": "8×400 Gbps",
+      "tone": "base",
+      "items": [
+        {
+          "label": "PCIe Switch 直连",
+          "sub": "GPU-i 与 NIC-i 1:1 亲和免跨 NUMA"
+        },
+        {
+          "label": "GPUDirect RDMA",
+          "sub": "网卡 DMA 直读写 HBM 绕过主机内存"
+        }
+      ]
+    },
+    {
+      "name": "Rail Leaf 层",
+      "note": "32–64 节点",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Rail-0 Leaf",
+          "sub": "汇聚全 SU 所有 NIC-0 一跳互通",
+          "emph": true
+        },
+        {
+          "label": "Rail-1..7 Leaf",
+          "sub": "8 个平行轨道平面闭环同号卡通信"
+        }
+      ]
+    },
+    {
+      "name": "Spine 核心层",
+      "note": "跨 SU 汇聚",
+      "tone": "base",
+      "items": [
+        {
+          "label": "多平面 Spine 矩阵",
+          "sub": "PXN 消除跨轨绕行，仅转同轨跨 SU 包"
+        }
+      ]
+    }
+  ],
+  "source": "来源：NVIDIA Rail-Optimized 集群参考架构与 NCCL PXN 技术文档"
+}

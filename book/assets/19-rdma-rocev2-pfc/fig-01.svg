@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 426" width="1200" height="426">
+<rect x="0" y="0" width="1200" height="426" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RDMA 硬件卸载把时延压到微秒级，却要求端网死守无损水线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从应用显存零拷贝直写、网卡重传状态机到交换机 ECN/PFC 与轨道拓扑的四道硬件关卡</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">日常拥塞靠浅队列 ECN/DCQCN 提前降速；PFC 仅作兜底安全气囊，配合轨道拓扑收敛跨跳冲突</text>
+<rect x="40" y="198" width="223.8" height="164" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="239.8" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="239.8" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">RNIC 零拷贝</text>
+<text x="60" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">卸载</text>
+<text x="60" y="303.1" font-size="26" fill="#245BDB" font-weight="bold">1.5 μs</text>
+<text x="60" y="335.9" font-size="14" fill="#646A73">绕过内核直写远端 MR</text>
+<rect x="338.7" y="198" width="223.8" height="164" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="538.6" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="538.6" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="358.7" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">Go-Back-N</text>
+<text x="358.7" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">脆弱性</text>
+<text x="358.7" y="303.1" font-size="26" fill="#D83931" font-weight="bold">0.01%</text>
+<text x="358.7" y="335.9" font-size="14" fill="#646A73">单包丢弃冲刷整窗流水线</text>
+<rect x="637.4" y="198" width="223.8" height="164" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="837.3" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="837.3" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">3</text>
+<text x="657.4" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">DCQCN 提前</text>
+<text x="657.4" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">踩刹</text>
+<text x="657.4" y="303.1" font-size="26" fill="#2EA121" font-weight="bold">Priority 6</text>
+<text x="657.4" y="335.9" font-size="14" fill="#646A73">浅水位 ECN 触发高优 CNP</text>
+<rect x="936.2" y="198" width="223.8" height="164" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="956.2" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">PFC 与轨道</text>
+<text x="956.2" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">拓扑</text>
+<text x="956.2" y="303.1" font-size="26" fill="#646A73" font-weight="bold">114.7 KiB</text>
+<text x="956.2" y="335.9" font-size="14" fill="#646A73">预留飞行缓冲 + 同轨一跳</text>
+<polyline points="269.8,280 322.7,280" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="322.7,274 332.7,280 322.7,286" fill="#8F959E"/>
+<text x="301.3" y="271" font-size="12" fill="#646A73" text-anchor="middle">丢包敏感</text>
+<polyline points="568.6,280 621.4,280" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="621.4,274 631.4,280 621.4,286" fill="#8F959E"/>
+<text x="600" y="271" font-size="12" fill="#646A73" text-anchor="middle">端网闭环</text>
+<polyline points="867.3,280 920.2,280" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="920.2,274 930.2,280 920.2,286" fill="#8F959E"/>
+<text x="898.7" y="271" font-size="12" fill="#646A73" text-anchor="middle">拓扑兜底</text>
+<text x="40" y="402" font-size="12" fill="#646A73" data-role="source">来源：Zhu et al. SIGCOMM 2015、Guo et al. SIGCOMM 2016 与本文算例</text>
+</svg>

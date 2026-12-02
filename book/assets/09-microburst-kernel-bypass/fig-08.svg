@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 549" width="1200" height="549">
+<rect x="0" y="0" width="1200" height="549" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">云原生与四层网关优先选 XDP/AF_XDP，专有转发网元再上 DPDK</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">通用内核栈、XDP / AF_XDP 快路径与 DPDK 全旁路三类数据面取舍；✓ = 通用推荐</text>
+<rect x="40" y="128" width="357.3" height="301" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="304.5" y="148" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="340.9" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">默认基线</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ 标准内核栈</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">GRO/TSO + EDT 步调</text>
+<line x1="60" y1="213" x2="377.3" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="247" font-size="14" fill="#646A73">64B 包率</text>
+<text x="377.3" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1.2–2.0 Mpps</text>
+<line x1="60" y1="261" x2="377.3" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="285" font-size="14" fill="#646A73">大包吞吐</text>
+<text x="377.3" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">单核跑满 100G</text>
+<line x1="60" y1="299" x2="377.3" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="323" font-size="14" fill="#646A73">CPU 模式</text>
+<text x="377.3" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">NAPI 按需轮询</text>
+<line x1="60" y1="337" x2="377.3" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="361" font-size="14" fill="#646A73">内核工具</text>
+<text x="377.3" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">100% 原生兼容</text>
+<line x1="60" y1="375" x2="377.3" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="399" font-size="14" fill="#646A73">适用场景</text>
+<text x="377.3" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">RPC 与存储节点</text>
+<rect x="421.3" y="128" width="357.3" height="301" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="433.3" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<rect x="673.1" y="148" width="85.6" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="715.9" y="164.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">云原生首选</text>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="166.3" font-size="18" fill="#245BDB" font-weight="bold" data-role="card-title">✓ XDP / AF_XDP</text>
+<text x="471.3" y="188.6" font-size="13" fill="#646A73">驱动 eBPF + 零拷贝</text>
+<line x1="441.3" y1="213" x2="758.7" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="247" font-size="14" fill="#646A73">64B 包率</text>
+<text x="758.7" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">16.0–24.0 Mpps</text>
+<line x1="441.3" y1="261" x2="758.7" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="285" font-size="14" fill="#646A73">大包吞吐</text>
+<text x="758.7" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Multi-Buffer 线速</text>
+<line x1="441.3" y1="299" x2="758.7" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="323" font-size="14" fill="#646A73">CPU 模式</text>
+<text x="758.7" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">随流量弹性伸缩</text>
+<line x1="441.3" y1="337" x2="758.7" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="361" font-size="14" fill="#646A73">内核工具</text>
+<text x="758.7" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共享 netdev 控制面</text>
+<line x1="441.3" y1="375" x2="758.7" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="399" font-size="14" fill="#646A73">适用场景</text>
+<text x="758.7" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">DDoS 与四层 LB</text>
+<rect x="802.7" y="128" width="357.3" height="301" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="1067.1" y="148" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="1103.6" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">专有网元</text>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ DPDK 全旁路</text>
+<text x="852.7" y="191.6" font-size="13" fill="#646A73">VFIO 接管 + 轮询</text>
+<line x1="822.7" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="247" font-size="14" fill="#646A73">64B 包率</text>
+<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">60.0 Mpps 级</text>
+<line x1="822.7" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="285" font-size="14" fill="#646A73">大包吞吐</text>
+<text x="1140" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">亚微秒确定性</text>
+<line x1="822.7" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="323" font-size="14" fill="#646A73">CPU 模式</text>
+<rect x="975.7" y="308" width="164.3" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="323" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">独占核 100% 空转</text>
+<line x1="822.7" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="361" font-size="14" fill="#646A73">内核工具</text>
+<rect x="972.8" y="346" width="167.2" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="361" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">ss/tcpdump 失效</text>
+<line x1="822.7" y1="375" x2="1140" y2="375" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="399" font-size="14" fill="#646A73">适用场景</text>
+<text x="1140" y="399" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">VPC 网关与 NFV</text>
+<rect x="40" y="447" width="1120" height="38" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="footline"/>
+<rect x="40" y="447" width="4" height="38" rx="2" fill="#FF8800"/>
+<text x="60" y="468.9" font-size="14" fill="#1F2329">常规 25G/100G 业务靠 GRO/TSO + EDT 即可跑满；抗小包洪峰优先选 XDP 保住 Linux 运维生态</text>
+<text x="40" y="525" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel XDP/AF_XDP 文档与 DPDK 架构指南</text>
+</svg>

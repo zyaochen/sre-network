@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "BGP 选路只看策略权重与 AS 跳数，对丢包与时延完全失明",
+  "subtitle": "RFC 4271 决策链自左向右逐级淘汰备选路径；哪怕对等口出现 8% 丢包，只要会话未断就继续命中",
+  "numbered": true,
+  "per_row": 3,
+  "steps": [
+    {
+      "title": "最高 LOCAL_PREF",
+      "metric": "默认 100",
+      "lines": ["本 AS 内全网传递生效", "300 PNI 压过 100 Transit"],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "最短 AS_PATH",
+      "metric": "跳数越短越优",
+      "lines": ["不区分海底光缆或绕远", "入向靠 Prepend 拉长降权"],
+      "tone": "base"
+    },
+    {
+      "title": "最低 ORIGIN 类型",
+      "metric": "IGP 优于 ?",
+      "lines": ["显式宣告优于重分发", "现代调度极少改动此项"],
+      "tone": "base"
+    },
+    {
+      "title": "最低 MED 度量值",
+      "metric": "同邻越低越优",
+      "lines": ["默认仅同邻居 AS 间对比", "上游常重置为 0 忽略它"],
+      "tone": "base"
+    },
+    {
+      "title": "eBGP 优于 iBGP",
+      "metric": "热土豆路由",
+      "lines": ["就近推出本网边界省骨干", "长途传输压力转嫁对端"],
+      "tone": "contrast"
+    },
+    {
+      "title": "最低 IGP 与 ID",
+      "metric": "最近出口胜出",
+      "lines": ["选本网最近出口路由器", "全程零感知 8% 丢包与 RTT"],
+      "tone": "risk"
+    }
+  ],
+  "callout": {
+    "text": "控制出向改本网 LOCAL_PREF 一步生效；控制入向发 Community 或拆 /24 明细，但最终解释权握在对端 AS 手中",
+    "tone": "main"
+  },
+  "source": "来源：RFC 4271 §9.1 BGP 决策过程与运营商路由策略规范"
+}

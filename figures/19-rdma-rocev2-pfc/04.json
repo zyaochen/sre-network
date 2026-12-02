@@ -1,0 +1,75 @@
+{
+  "type": "compare",
+  "title": "InfiniBand 靠信用流控原生无损，RoCEv2 借标准以太网换开放生态",
+  "subtitle": "AI 训练与高性能存储两大 RDMA 承载网技术栈架构对比；✓ = 大规模云厂商开放主流",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✓",
+      "title": "InfiniBand (NDR/XDR)",
+      "subtitle": "IBTA 原生无损专网",
+      "tone": "base",
+      "verdict": "极致低时延专网",
+      "rows": [
+        [
+          "链路无损机制",
+          "信用流控 (Credit-Based VL)"
+        ],
+        [
+          "控制面与选路",
+          "集中式 Subnet Manager"
+        ],
+        [
+          "网内加速能力",
+          "硬件 AR 自适应路由 + SHARP"
+        ],
+        [
+          "单跳芯片时延",
+          "约 130–200 ns"
+        ],
+        [
+          "运维与生态边界",
+          {
+            "v": "单厂商封闭，SM 故障域大",
+            "tone": "risk"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "RoCEv2 无损以太网",
+      "subtitle": "UDP 4791 + BGP L3 Clos",
+      "tone": "main",
+      "primary": true,
+      "verdict": "大规模开放主流",
+      "rows": [
+        [
+          "链路无损机制",
+          "IEEE 802.1Qbb PFC 反压暂停"
+        ],
+        [
+          "控制面与选路",
+          "分布式 eBGP + 轨道优化"
+        ],
+        [
+          "网内加速能力",
+          "DCQCN + NCCL PXN / 包喷洒"
+        ],
+        [
+          "单跳芯片时延",
+          "约 400–800 ns"
+        ],
+        [
+          "运维与生态边界",
+          "多厂商商用芯片，需防 PFC 风暴"
+        ]
+      ]
+    }
+  ],
+  "footline": {
+    "text": "InfiniBand 在链路层消灭溢出可能；RoCEv2 复用以太网生态，但必须靠 ECN + PFC Watchdog 管住反压副作用"
+  },
+  "source": "来源：IBTA Annex A17、IEEE 802.1Qbb 与 Gangidi et al. SIGCOMM 2024"
+}

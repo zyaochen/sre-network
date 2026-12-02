@@ -1,0 +1,99 @@
+{
+  "type": "layers",
+  "title": "光速划定复制半径，单元闭环与有序逃逸守住多活",
+  "subtitle": "自顶向下为公网请求进入多中心架构的四道防线；右侧对应全书四个核心维度",
+  "source": "来源：AWS Builders' Library 单元化架构与本文工程模型",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "全局接入与切流层",
+      "note": "南北向调度",
+      "tone": "base",
+      "items": [
+        {
+          "label": "DNS GSLB 调度",
+          "sub": "合规排空 150 s"
+        },
+        {
+          "label": "Anycast 边缘接入",
+          "sub": "BGP 撤回约 15 s"
+        },
+        {
+          "label": "七层单元网关代转",
+          "sub": "1–2 RTT 秒级归位",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "单元化流量闭环层",
+      "note": "东西向防穿回",
+      "tone": "base",
+      "items": [
+        {
+          "label": "分片映射表",
+          "sub": "uid_hash → cell_id"
+        },
+        {
+          "label": "W3C Baggage 染色",
+          "sub": "透传 cell 与 failover"
+        },
+        {
+          "label": "跨区调用熔断",
+          "sub": "拦截 300 ms 串行查库",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "分布式状态复制层",
+      "note": "按距离定协议",
+      "tone": "base",
+      "items": [
+        {
+          "label": "同城 Multi-AZ",
+          "sub": "< 2 ms 同步多数派"
+        },
+        {
+          "label": "异地跨地域（1500 km）",
+          "sub": "14.69 ms 单元内本地写",
+          "tone": "good"
+        },
+        {
+          "label": "旧主隔离锁",
+          "sub": "Fencing 防双主脑裂"
+        }
+      ]
+    },
+    {
+      "name": "物理光速与专线层",
+      "note": "硬边界与底座",
+      "tone": "base",
+      "items": [
+        {
+          "label": "石英光纤群速度",
+          "sub": "单向 4.90 μs/km"
+        },
+        {
+          "label": "3-AZ 静态稳定水位",
+          "sub": "稳态上限 66.7%"
+        },
+        {
+          "label": "双专线 + IPsec 备路",
+          "sub": "BFD 150 ms 收敛"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "items": [
+      "连通与寻址：分片与 CIDR",
+      "容量与排队：66.7% 冗余水位",
+      "故障域与收敛：单元隔离逃逸",
+      "可观测与护栏：演练前核查单"
+    ],
+    "tone": "main"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "type": "graph",
+  "title": "更具体的 /25 前缀在转发面永远压倒管理距离更优的 /24",
+  "subtitle": "控制面只在相同前缀内比管理距离（AD）；转发面只认掩码长度",
+  "source": "来源：RFC 4632（CIDR）与路由表选路规则",
+  "stages": [
+    {
+      "name": "控制面路由源",
+      "nodes": [
+        {
+          "id": "ebgp",
+          "title": "eBGP 优选路由",
+          "sub": "10.20.0.0/24 · AD 20",
+          "tone": "good"
+        },
+        {
+          "id": "ospf",
+          "title": "OSPF 备选路由",
+          "sub": "10.20.0.0/24 · AD 110",
+          "tone": "base"
+        },
+        {
+          "id": "leak",
+          "title": "泄露的明细路由",
+          "sub": "10.20.0.0/25 · AD 200",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "控制面 RIB",
+      "nodes": [
+        {
+          "id": "rib24",
+          "title": "RIB 优选 /24",
+          "sub": "AD 20 淘汰 AD 110",
+          "tone": "base"
+        },
+        {
+          "id": "rib25",
+          "title": "RIB 并存 /25",
+          "sub": "前缀不同不竞争",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "转发面 FIB",
+      "nodes": [
+        {
+          "id": "fib",
+          "title": "查目的 10.20.0.66",
+          "sub": "25 位掩码胜过 24 位",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "实际下一跳",
+      "nodes": [
+        {
+          "id": "good_nh",
+          "title": "预期高速专线",
+          "sub": "仅 10.20.0.128/25 命中",
+          "tone": "base"
+        },
+        {
+          "id": "bad_nh",
+          "title": "绕行或黑洞路径",
+          "sub": "前半段 128 个 IP 被劫持",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "ebgp",
+      "to": "rib24",
+      "label": "胜出"
+    },
+    {
+      "from": "ospf",
+      "to": "rib24",
+      "label": "落选"
+    },
+    {
+      "from": "leak",
+      "to": "rib25"
+    },
+    {
+      "from": "rib24",
+      "to": "fib"
+    },
+    {
+      "from": "rib25",
+      "to": "fib"
+    },
+    {
+      "from": "fib",
+      "to": "good_nh",
+      "label": "后半段"
+    },
+    {
+      "from": "fib",
+      "to": "bad_nh",
+      "label": "前半段"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 612" width="1200" height="612">
+<rect x="0" y="0" width="1200" height="612" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">交换机维护先通告 GSHUT 排空流量再执行重启</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">遵循 RFC 8326 标准团体属性 65535:0，让上下游提前绕行，消除直接断电引发的秒级黑洞</text>
+<line x1="180" y1="186" x2="180" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">带外管控（OOB）</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">独立 SSH / Console</text>
+<line x1="460" y1="186" x2="460" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">待维护 Spine #1</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">准备固件升级</text>
+<line x1="740" y1="186" x2="740" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">正常 Spine #2..4</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">剩余 75.0% 容量承接</text>
+<line x1="1020" y1="186" x2="1020" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">全体 ToR Leaf</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">ECMP 转发面</text>
+<text x="190" y="220.6" font-size="13" fill="#1F2329">1. 预检其余 3 台 Spine 负载低于 75.0%</text>
+<text x="190" y="240.6" font-size="13" fill="#1F2329">水位</text>
+<polyline points="180,249 448,249" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,243 458,249 448,255" fill="#8F959E"/>
+<text x="190" y="281.6" font-size="13" fill="#1F2329">2. 下发 graceful-shutdown，注入团体</text>
+<text x="190" y="301.6" font-size="13" fill="#1F2329">65535:0</text>
+<polyline points="180,310 448,310" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,304 458,310 448,316" fill="#8F959E"/>
+<text x="470" y="342.6" font-size="13" fill="#1F2329">3. 通告 BGP UPDATE（携带 GSHUT</text>
+<text x="470" y="362.6" font-size="13" fill="#1F2329">65535:0）</text>
+<polyline points="460,371 1008,371" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,365 1018,371 1008,377" fill="#8F959E"/>
+<text x="1010" y="403.6" font-size="13" fill="#1F2329" text-anchor="end">4. 将 Spine #1 路由 LP 降为 0，ECMP</text>
+<text x="1010" y="423.6" font-size="13" fill="#1F2329" text-anchor="end">无损切流</text>
+<polyline points="1020,432 752,432" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,426 742,432 752,438" fill="#8F959E"/>
+<text x="450" y="464.6" font-size="13" fill="#1F2329" text-anchor="end">5. 核实端口速率归零后安全升级重启</text>
+<polyline points="460,473 192,473" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,467 182,473 192,479" fill="#8F959E"/>
+<text x="470" y="505.6" font-size="13" fill="#1F2329">6. 光功率与邻居稳定 5 分钟后撤销</text>
+<text x="470" y="525.5" font-size="13" fill="#1F2329">GSHUT</text>
+<polyline points="460,534 1008,534" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,528 1018,534 1008,540" fill="#8F959E"/>
+<text x="40" y="588" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 8326 (Graceful BGP Session Shutdown) 标准维护规程</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">骨干网靠物理异路由、三层隔离与源路由 TE 守住跨区可用性</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自上而下四层解耦：集中式 TE 榨干容量、源路由消除中间状态、三层边界锁死广播风暴、光层波分抗物理挖断</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">流量工程层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">90%–98% 利用率</text>
+<rect x="196" y="144" width="468" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="430" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SDN TE 控制器</text>
+<text x="430" y="187" font-size="12" fill="#646A73" text-anchor="middle">B4 / SWAN 全局配额与无拥塞步进</text>
+<rect x="676" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="167" font-size="14" fill="#1F2329" text-anchor="middle">DSCP 四级队列</text>
+<text x="910" y="187" font-size="12" fill="#646A73" text-anchor="middle">EF 实时 / AF 在线 / BE 默认 / CS1 拾荒</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">源路由层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">50 ms 内切流</text>
+<rect x="196" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="283" font-size="14" fill="#1F2329" text-anchor="middle">SR-MPLS / SRv6</text>
+<text x="430" y="303" font-size="12" fill="#646A73" text-anchor="middle">头端压入 SID 栈，中间节点零会话</text>
+<rect x="676" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="283" font-size="14" fill="#1F2329" text-anchor="middle">uSID 压缩与 TI-LFA</text>
+<text x="910" y="303" font-size="12" fill="#646A73" text-anchor="middle">56 B 编入 6 跳，预装无环备份下一跳</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">边界加密层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">终结广播域</text>
+<rect x="196" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="399" font-size="14" fill="#1F2329" text-anchor="middle">L3 / EVPN 边界路由</text>
+<text x="430" y="419" font-size="12" fill="#646A73" text-anchor="middle">拦截跨机房 ARP 洪泛与 MAC 漂移</text>
+<rect x="676" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="399" font-size="14" fill="#1F2329" text-anchor="middle">深缓冲 + MACsec</text>
+<text x="910" y="419" font-size="12" fill="#646A73" text-anchor="middle">8 GiB HBM 吞 596.05 MiB BDP，32 B 加密</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">光层管道层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">往返 9.79 ms</text>
+<rect x="196" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="515" font-size="14" fill="#1F2329" text-anchor="middle">DWDM 与 400ZR+ 彩光</text>
+<text x="430" y="535" font-size="12" fill="#646A73" text-anchor="middle">C 波段 96 波 × 400 Gbps，80 km EDFA</text>
+<rect x="676" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="515" font-size="14" fill="#1F2329" text-anchor="middle">SRLG 异路由审计</text>
+<text x="910" y="535" font-size="12" fill="#646A73" text-anchor="middle">核查 KMZ 管道坐标防同沟双断</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：RFC 8402 / RFC 8986、SIGCOMM B4/SWAN 与本文整理</text>
+</svg>

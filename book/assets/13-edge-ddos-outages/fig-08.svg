@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四道递进门禁把高危路由变更锁在单台设备爆炸半径内</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">任何 BGP 策略、Flowspec 规则与边缘网关配置严禁全网秒级直推，必须逐关验算放行</text>
+<line x1="40" y1="303" x2="1160" y2="303" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="180" y1="295" x2="180" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52.4" y="154" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="180" cy="303" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="68.4" y="182.6" font-size="13" fill="#2EA121" font-weight="bold">第 1 关 · 推送前</text>
+<text x="68.4" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">Batfish 离线数学验算</text>
+<text x="68.4" y="231.6" font-size="13" fill="#646A73">静态编译全网 RIB/FIB 模型</text>
+<text x="68.4" y="251.6" font-size="13" fill="#646A73">拦截路由泄露、黑洞与环路</text>
+<line x1="460" y1="295" x2="460" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="332.4" y="154" width="255.2" height="121" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="milestone"/>
+<circle cx="460" cy="303" r="13" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1"/>
+<circle cx="460" cy="303" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="348.4" y="182.6" font-size="13" fill="#245BDB" font-weight="bold">第 2 关 · 单设备</text>
+<text x="348.4" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">死人开关自动回滚</text>
+<text x="348.4" y="231.6" font-size="13" fill="#646A73">启用 commit confirmed 5</text>
+<text x="348.4" y="251.6" font-size="13" fill="#646A73">管理会话断连 5 min 自动还原</text>
+<line x1="740" y1="295" x2="740" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="612.4" y="154" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="740" cy="303" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="628.4" y="182.6" font-size="13" fill="#D46B08" font-weight="bold">第 3 关 · 金丝雀</text>
+<text x="628.4" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">单 PoP 灰度烤机</text>
+<text x="628.4" y="231.6" font-size="13" fill="#646A73">1 台设备 → 1 个边缘 PoP</text>
+<text x="628.4" y="251.6" font-size="13" fill="#646A73">盯防 15 min 丢包与 CPU 水位</text>
+<line x1="1020" y1="295" x2="1020" y2="275" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="892.4" y="154" width="255.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="1020" cy="303" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="908.4" y="182.6" font-size="13" fill="#D83931" font-weight="bold">第 4 关 · 全局级</text>
+<text x="908.4" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">最小宣告底线与独立带外</text>
+<text x="908.4" y="231.6" font-size="13" fill="#646A73">硬锁 75% 活跃 PoP 防撤空</text>
+<text x="908.4" y="251.6" font-size="13" fill="#646A73">异构 AS + 卫星/LTE 逃生控制台</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SIGCOMM 2015 Batfish 论文、JUNOS/FRR 运维规范与大厂 NRE 实践</text>
+</svg>

@@ -1,0 +1,28 @@
+{
+  "type": "sequence",
+  "title": "2019 年路由泄露借 /21 明细前缀吸干 Cloudflare 15% 流量",
+  "subtitle": "违背 RFC 7908 无谷原则叠加拆解细化前缀，在缺乏 IRR/RPKI 过滤的 Tier-1 骨干网引发全球黑洞",
+  "actors": [
+    { "name": "Cloudflare AS13335", "sub": "合法源站 (/20)", "tone": "main" },
+    { "name": "DQE/客户 AS33154", "sub": "BGP 优化器泄露源", "tone": "risk" },
+    { "name": "Verizon AS701", "sub": "Tier-1 漏配入站过滤", "tone": "contrast" },
+    { "name": "全球访客 ISP", "sub": "DFZ 最长前缀选路", "tone": "base" }
+  ],
+  "sections": [
+    { "at": 0, "label": "正常态：合法汇总前缀通告全球" },
+    { "at": 2, "label": "故障态：优化器拆解 /21 违背无谷原则倒灌 Tier-1" }
+  ],
+  "messages": [
+    { "from": "Cloudflare AS13335", "to": "全球访客 ISP", "text": "宣告合法汇总前缀（如 104.20.0.0/20）" },
+    { "from": "Cloudflare AS13335", "to": "DQE/客户 AS33154", "text": "经区域路径传递 /20 正常路由" },
+    { "from": "DQE/客户 AS33154", "to": "Verizon AS701", "text": "私自拆成 /21 明细向转售商 AS701 宣告" },
+    { "from": "Verizon AS701", "to": "全球访客 ISP", "text": "未校验 IRR 白名单与 RPKI，向全球广播 /21" },
+    { "from": "全球访客 ISP", "to": "Verizon AS701", "text": "LPM 最长前缀匹配：/21 绝对压制合法 /20" },
+    { "from": "Verizon AS701", "to": "DQE/客户 AS33154", "text": "海量入流涌入小带宽企业链路，全球掉流 15%" }
+  ],
+  "callout": {
+    "text": "根因：AS33154 把从一个上游学到的路由拆成 /21（2,048 个 IP）转卖给另一上游 AS701，彻底击穿无谷路由法则",
+    "tone": "risk"
+  },
+  "source": "来源：Cloudflare 2019-06-24 BGP Route Leak 故障复盘报告与 RFC 7908"
+}

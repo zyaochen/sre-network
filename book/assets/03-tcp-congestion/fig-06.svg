@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">50 ms 链路随机丢包 0.1%，传统单流上限跌至 7.39 Mbps</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">MSS=1460 B 下 Mathis 宏观吞吐上界随随机丢包率衰减（物理带宽 ≥1 Gbps 亦受此限）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">单流吞吐上界（Mbps）</text>
+<line x1="79.6" y1="452" x2="1029.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="1029.8" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<line x1="79.6" y1="302" x2="1029.8" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="227" x2="1029.8" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">150</text>
+<line x1="79.6" y1="152" x2="1029.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.001%</text>
+<text x="396.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.01%</text>
+<text x="713.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.1%</text>
+<text x="1029.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">1%</text>
+<text x="554.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">随机丢包率 p</text>
+<polygon points="79.6,341.2 396.3,417 713.1,440.9 1029.8,448.5 1029.8,452 79.6,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,175 396.3,364.4 713.1,424.3 1029.8,443.2" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="175" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="165" font-size="12" fill="#245BDB" font-weight="bold">184.68Mbps</text>
+<circle cx="396.3" cy="364.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="396.3" y="386.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">58.4Mbps</text>
+<circle cx="713.1" cy="424.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="721.1" y="414.3" font-size="12" fill="#245BDB" font-weight="bold">18.47Mbps</text>
+<circle cx="1029.8" cy="443.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,341.2 396.3,417 713.1,440.9 1029.8,448.5" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="341.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="331.2" font-size="12" fill="#D83931" font-weight="bold">73.87Mbps</text>
+<circle cx="396.3" cy="417" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="396.3" y="439" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">23.36Mbps</text>
+<circle cx="713.1" cy="440.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="1029.8" cy="448.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1041.8" y="444.2" font-size="13" fill="#245BDB" font-weight="bold">RTT = 20 ms</text>
+<text x="1041.8" y="460.2" font-size="12" fill="#245BDB">5.84Mbps</text>
+<text x="1041.8" y="478.2" font-size="13" fill="#D83931" font-weight="bold">RTT = 50 ms</text>
+<text x="1041.8" y="494.2" font-size="12" fill="#D83931">2.34Mbps</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Mathis et al. (CCR 1997) 与 tools/arith.py mathis 复算</text>
+</svg>

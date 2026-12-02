@@ -1,0 +1,67 @@
+{
+  "type": "layers",
+  "title": "HTTP/2 共用单条 TCP 字节流，丢 1 个包就卡住全部并发流",
+  "subtitle": "内核必须按连续序列号向上交付，乱序到达的后续帧滞留在 ofo_queue",
+  "source": "来源：RFC 9113（HTTP/2）、RFC 9000（QUIC）与 Linux tcp_ofo_queue",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "HTTP/2 多路逻辑流",
+      "note": "应用层并发独立",
+      "items": [
+        {
+          "label": "Stream 1 响应",
+          "sub": "缺包等待重传",
+          "tone": "risk"
+        },
+        {
+          "label": "Stream 3 响应",
+          "sub": "包已到却被阻塞"
+        },
+        {
+          "label": "Stream 5 响应",
+          "sub": "包已到却被阻塞"
+        }
+      ]
+    },
+    {
+      "name": "TCP 单一字节流",
+      "note": "rcv_nxt 卡在缺口",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "Seg #10 丢失",
+          "sub": "Seq 14601..16060",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "Seg #11 滞留",
+          "sub": "ofo_queue 等缺口"
+        },
+        {
+          "label": "Seg #12 滞留",
+          "sub": "ofo_queue 等缺口"
+        }
+      ]
+    },
+    {
+      "name": "ss -ti 观测面板",
+      "note": "内核套接字现场",
+      "items": [
+        {
+          "label": "unacked / retrans",
+          "sub": "在途包与重传计数"
+        },
+        {
+          "label": "rtt / ato:40",
+          "sub": "平滑时延与延迟确认"
+        },
+        {
+          "label": "cwnd / rcv_space",
+          "sub": "发送窗与接收缓冲水位"
+        }
+      ]
+    }
+  ]
+}

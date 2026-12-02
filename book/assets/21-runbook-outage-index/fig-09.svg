@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按爆炸半径与发生频率四象限排定季度网络演练优先级</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">高频大域故障靠自动化闭环月度演练，低频全网瘫痪靠硬门禁与独立带外保障</text>
+<rect x="115.1" y="152" width="516.4" height="150" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="quadrant"/>
+<text x="135.1" y="192.3" font-size="18" fill="#D83931" font-weight="bold">象限 II：全网灭顶灾（CI 硬门禁 + 半年带外演练）</text>
+<circle cx="139.1" cy="221" r="3" fill="#F54A45"/>
+<text x="151.1" y="225.9" font-size="14" fill="#1F2329">BGP 裸 accept 与删过滤器（Batfish + max-prefix）</text>
+<circle cx="139.1" cy="243" r="3" fill="#F54A45"/>
+<text x="151.1" y="247.9" font-size="14" fill="#1F2329">骨干断连触发 DNS 全局撤回（锁 75% 最小活跃底线）</text>
+<circle cx="139.1" cy="265" r="3" fill="#F54A45"/>
+<text x="151.1" y="269.9" font-size="14" fill="#1F2329">内部网与门禁自锁（每半年实测断内部 DNS 连 OOB）</text>
+<rect x="643.6" y="152" width="516.4" height="150" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="quadrant"/>
+<text x="663.6" y="192.3" font-size="18" fill="#245BDB" font-weight="bold">象限 I：头号实网演练靶区（月度自动化自愈验证）</text>
+<circle cx="667.6" cy="221" r="3" fill="#3370FF"/>
+<text x="679.6" y="225.9" font-size="14" fill="#1F2329">万卡日均 3-5 次光模块闪断与慢卡（180 s 隔离自愈）</text>
+<circle cx="667.6" cy="243" r="3" fill="#3370FF"/>
+<text x="679.6" y="247.9" font-size="14" fill="#1F2329">死卡 PFC 暂停风暴（实测 100-200 ms 看门狗切 drop）</text>
+<circle cx="667.6" cy="265" r="3" fill="#3370FF"/>
+<text x="679.6" y="269.9" font-size="14" fill="#1F2329">配置快通道推送（强制单 PoP 金丝雀烤机 15 min）</text>
+<rect x="115.1" y="314" width="516.4" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="135.1" y="354.3" font-size="18" fill="#646A73" font-weight="bold">象限 III：交付入网一次性拦截（准入验收清单）</text>
+<circle cx="139.1" cy="383" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="387.9" font-size="14" fill="#1F2329">双专线 KMZ 同沟审计（出局井异向且间距 ＞ 500 m）</text>
+<circle cx="139.1" cy="405" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="409.9" font-size="14" fill="#1F2329">VXLAN/GENEVE 巨型帧与 MSS 钳制端到端核验</text>
+<circle cx="139.1" cy="427" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="431.9" font-size="14" fill="#1F2329">AI 节点 PCIe Gen5 x16 与 PIX 亲和矩阵门禁</text>
+<rect x="643.6" y="314" width="516.4" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="663.6" y="354.3" font-size="18" fill="#646A73" font-weight="bold">象限 IV：值班首条命令秒级定界（日常排障基本功）</text>
+<circle cx="667.6" cy="383" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="387.9" font-size="14" fill="#1F2329">K8s UDP conntrack 竞态 5000 ms 毛刺（本地缓存）</text>
+<circle cx="667.6" cy="405" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="409.9" font-size="14" fill="#1F2329">浅缓冲 ToR 微突发尾丢包（5 s 粒度查 tx_discards）</text>
+<circle cx="667.6" cy="427" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="431.9" font-size="14" fill="#1F2329">单机软中断打满与连接泄漏（ethtool / ss 盘点）</text>
+<polyline points="93.1,464 93.1,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="87.1,162 93.1,152 99.1,162" fill="#8F959E"/>
+<text x="93.1" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">爆炸半径</text>
+<text x="83.1" y="176" font-size="13" fill="#646A73" text-anchor="end">全网/万卡</text>
+<text x="83.1" y="456" font-size="13" fill="#646A73" text-anchor="end">单机/单链</text>
+<polyline points="115.1,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="115.1" y="506" font-size="13" fill="#646A73">低频（年际）</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">高频（日/周际）</text>
+<text x="637.6" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">故障发生频率</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：本文按 NET-01 至 NET-20 清单场景与 18 起公开事故整理</text>
+</svg>

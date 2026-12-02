@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 470" width="1200" height="470">
+<rect x="0" y="0" width="1200" height="470" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">BFD 150 ms 切走机房内链路，公网 DNS 切流合规下限仍需 150 s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">控制面故障收敛与跨区流量调度的四个时间量级及目标端水位约束</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">切得快只是前半场：若存活可用区平时水位超过 (Z−1)/Z，150 ms 切流只会演变成 150 ms 级联雪崩</text>
+<rect x="40" y="198" width="200.1" height="208" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="216.1" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="216.1" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">硬件 BFD</text>
+<text x="60" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">快检</text>
+<text x="60" y="303.1" font-size="26" fill="#2EA121" font-weight="bold">150 ms</text>
+<text x="60" y="335.9" font-size="14" fill="#646A73">50 ms × 3 次丢包判定</text>
+<text x="60" y="357.9" font-size="14" fill="#646A73">联动 BGP 撤回坏下一跳</text>
+<rect x="346.6" y="198" width="200.1" height="208" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="522.7" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="522.7" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="366.6" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">默认 BGP</text>
+<text x="366.6" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">保活</text>
+<text x="366.6" y="303.1" font-size="26" fill="#646A73" font-weight="bold">180 s</text>
+<text x="366.6" y="335.9" font-size="14" fill="#646A73">60 s Keepalive 周期</text>
+<text x="366.6" y="357.9" font-size="14" fill="#646A73">黑洞持续整整三分钟</text>
+<rect x="653.3" y="198" width="200.1" height="208" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="829.4" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="829.4" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="673.3" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">GSLB 探测</text>
+<text x="673.3" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">与 TTL</text>
+<text x="673.3" y="303.1" font-size="26" fill="#D83931" font-weight="bold">150 s</text>
+<text x="673.3" y="335.9" font-size="14" fill="#646A73">30 s × 3 失败 + 60</text>
+<text x="673.3" y="357.9" font-size="14" fill="#646A73">s TTL</text>
+<text x="673.3" y="379.9" font-size="14" fill="#646A73">顽固递归缓存拖尾更长</text>
+<rect x="959.9" y="198" width="200.1" height="208" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">4</text>
+<text x="979.9" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">多区静态容</text>
+<text x="979.9" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">量水位</text>
+<text x="979.9" y="303.1" font-size="26" fill="#245BDB" font-weight="bold">(Z−1)/Z</text>
+<text x="979.9" y="335.9" font-size="14" fill="#646A73">3 AZ 常态上限 66.7%</text>
+<text x="979.9" y="357.9" font-size="14" fill="#646A73">4 Spine 平面上限</text>
+<text x="979.9" y="379.9" font-size="14" fill="#646A73">75.0%</text>
+<polyline points="246.1,302 330.6,302" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330.6,296 340.6,302 330.6,308" fill="#8F959E"/>
+<text x="293.4" y="293" font-size="12" fill="#646A73" text-anchor="middle">未配 BFD 退化</text>
+<polyline points="552.7,302 637.3,302" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="637.3,296 647.3,302 637.3,308" fill="#8F959E"/>
+<text x="600" y="293" font-size="12" fill="#646A73" text-anchor="middle">跨地域切流</text>
+<polyline points="859.4,302 943.9,302" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="943.9,296 953.9,302 943.9,308" fill="#8F959E"/>
+<text x="906.6" y="293" font-size="12" fill="#646A73" text-anchor="middle">存活域承接</text>
+<text x="40" y="446" font-size="12" fill="#646A73" data-role="source">来源：RFC 5880、RFC 4271、AWS Static Stability 与 NET-07 / NET-12 算例</text>
+</svg>

@@ -1,0 +1,61 @@
+{
+  "type": "sequence",
+  "title": "交换机维护先通告 GSHUT 排空流量再执行重启",
+  "subtitle": "遵循 RFC 8326 标准团体属性 65535:0，让上下游提前绕行，消除直接断电引发的秒级黑洞",
+  "actors": [
+    {
+      "name": "带外管控（OOB）",
+      "sub": "独立 SSH / Console",
+      "tone": "contrast"
+    },
+    {
+      "name": "待维护 Spine #1",
+      "sub": "准备固件升级",
+      "tone": "risk"
+    },
+    {
+      "name": "正常 Spine #2..4",
+      "sub": "剩余 75.0% 容量承接",
+      "tone": "good"
+    },
+    {
+      "name": "全体 ToR Leaf",
+      "sub": "ECMP 转发面",
+      "tone": "main"
+    }
+  ],
+  "messages": [
+    {
+      "from": "带外管控（OOB）",
+      "to": "待维护 Spine #1",
+      "text": "1. 预检其余 3 台 Spine 负载低于 75.0% 水位"
+    },
+    {
+      "from": "带外管控（OOB）",
+      "to": "待维护 Spine #1",
+      "text": "2. 下发 graceful-shutdown，注入团体 65535:0"
+    },
+    {
+      "from": "待维护 Spine #1",
+      "to": "全体 ToR Leaf",
+      "text": "3. 通告 BGP UPDATE（携带 GSHUT 65535:0）"
+    },
+    {
+      "from": "全体 ToR Leaf",
+      "to": "正常 Spine #2..4",
+      "text": "4. 将 Spine #1 路由 LP 降为 0，ECMP 无损切流"
+    },
+    {
+      "from": "待维护 Spine #1",
+      "to": "带外管控（OOB）",
+      "text": "5. 核实端口速率归零后安全升级重启",
+      "reply": true
+    },
+    {
+      "from": "待维护 Spine #1",
+      "to": "全体 ToR Leaf",
+      "text": "6. 光功率与邻居稳定 5 分钟后撤销 GSHUT"
+    }
+  ],
+  "source": "来源：IETF RFC 8326 (Graceful BGP Session Shutdown) 标准维护规程"
+}

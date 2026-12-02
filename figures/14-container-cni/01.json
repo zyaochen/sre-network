@@ -1,0 +1,65 @@
+{
+  "type": "layers",
+  "title": "Pod 网络把无 NAT 三不变量拆进四层内核与底座协同",
+  "subtitle": "自上而下依次为容器命名空间、宿主机转发面、CNI 控制面与跨节点底座",
+  "source": "来源：Kubernetes Network Model 与 CNI Spec v1.1.0",
+  "layers": [
+    {
+      "name": "Pod Netns 隔离层",
+      "note": "单 Pod 单 IP",
+      "tone": "base",
+      "items": [
+        "eth0 虚拟口 (/32 路由)",
+        "独立路由表 · Socket · conntrack",
+        {
+          "label": "Multus net1 辅网卡",
+          "sub": "SR-IOV / RDMA 专网"
+        }
+      ]
+    },
+    {
+      "name": "宿主机内核转发层",
+      "note": "同机出栈",
+      "tone": "base",
+      "items": [
+        "传统 veth + Bridge",
+        {
+          "label": "netkit / eBPF 直通",
+          "sub": "bpf_redirect_peer",
+          "tone": "main",
+          "emph": true
+        },
+        "IPVLAN L3S / MACVLAN"
+      ]
+    },
+    {
+      "name": "CNI 控制面与 IPAM",
+      "note": "Spec v1.1.0",
+      "tone": "base",
+      "items": [
+        "ADD · DEL · CHECK · GC",
+        "host-local / K8s CRD 地址池",
+        "VPC ENI / /28 前缀热池"
+      ]
+    },
+    {
+      "name": "跨节点数据面底座",
+      "note": "三选一权衡",
+      "tone": "base",
+      "items": [
+        "VXLAN 4789 / GENEVE 6081 (50 B 头)",
+        "BGP 直连路由 (0 B 封装)",
+        "云厂商 VPC ENI 线速直通"
+      ]
+    }
+  ],
+  "side": {
+    "title": "K8s 三不变量",
+    "items": [
+      "Pod 间免 NAT 互通",
+      "Node 到 Pod 免 NAT",
+      "自见与他见 IP 一致"
+    ],
+    "tone": "good"
+  }
+}

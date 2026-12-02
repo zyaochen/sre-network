@@ -1,0 +1,90 @@
+{
+  "type": "graph",
+  "title": "Netfilter 五钩子串联转发，NOTRACK 可旁路连接跟踪",
+  "subtitle": "默认所有包在 PREROUTING 与 OUTPUT 进入 nf_conntrack；无状态服务可在 raw 表提前打标跳过",
+  "stages": [
+    {
+      "name": "入口与 raw 旁路",
+      "nodes": [
+        {
+          "id": "pre",
+          "title": "PREROUTING",
+          "sub": "raw(-300) → conntrack(-200)",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "路由分流与本机发包",
+      "nodes": [
+        {
+          "id": "in",
+          "title": "INPUT",
+          "sub": "目的为本机，经 filter 入栈",
+          "tone": "base"
+        },
+        {
+          "id": "fwd",
+          "title": "FORWARD",
+          "sub": "跨网卡转发，经 filter 放行",
+          "tone": "base"
+        },
+        {
+          "id": "out",
+          "title": "OUTPUT",
+          "sub": "本机发出：raw → conntrack",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "出口地址转换",
+      "nodes": [
+        {
+          "id": "post",
+          "title": "POSTROUTING",
+          "sub": "mangle → nat(SNAT)",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "全局状态表提交",
+      "nodes": [
+        {
+          "id": "confirm",
+          "title": "conntrack 提交",
+          "sub": "入全局哈希表（满表丢包）",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pre",
+      "to": "in"
+    },
+    {
+      "from": "pre",
+      "to": "fwd"
+    },
+    {
+      "from": "fwd",
+      "to": "post"
+    },
+    {
+      "from": "out",
+      "to": "post"
+    },
+    {
+      "from": "in",
+      "to": "confirm"
+    },
+    {
+      "from": "post",
+      "to": "confirm"
+    }
+  ],
+  "source": "来源：Netfilter Hacking HOWTO 与 Linux nf_conntrack 钩子优先级定义"
+}

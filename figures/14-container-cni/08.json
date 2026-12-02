@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "借 nsenter 与 @if 索引无需改镜像即可双点定位丢包",
+  "subtitle": "面向 Distroless 精简生产容器的五步无侵入抓包与虚拟口映射流程",
+  "source": "来源：Linux iproute2 / util-linux 手册与生产排障规程",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "查容器宿主 PID",
+      "lines": [
+        "crictl inspect <cid>",
+        "读取 info.pid"
+      ],
+      "metric": "宿主机态",
+      "tone": "base"
+    },
+    {
+      "title": "切入容器 Netns",
+      "lines": [
+        "nsenter -t <pid> -n",
+        "复用宿主机 ss/tcpdump"
+      ],
+      "metric": "零镜像污染",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "提取对端 ifindex",
+      "lines": [
+        "ip link show eth0",
+        "记录 eth0@if42"
+      ],
+      "metric": "索引 42",
+      "tone": "base"
+    },
+    {
+      "title": "锁定宿主虚拟口",
+      "lines": [
+        "宿主 ip link 查 42:",
+        "匹配 cali* 或 lxc*"
+      ],
+      "metric": "精准映射",
+      "tone": "base"
+    },
+    {
+      "title": "双点对照抓包",
+      "lines": [
+        "虚拟口与物理口同抓",
+        "比对分片与丢包位置"
+      ],
+      "metric": "秒级定界",
+      "tone": "good"
+    }
+  ]
+}

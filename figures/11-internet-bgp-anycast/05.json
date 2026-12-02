@@ -1,0 +1,41 @@
+{
+  "type": "table",
+  "title": "RPKI ROA 能拦伪造源站，防路由泄露须叠加前缀过滤与 ASPA",
+  "subtitle": "公网四类典型 BGP 路由安全威胁的触发机制、最长前缀匹配（LPM）利用方式与密码学防御边界",
+  "columns": ["BGP 异常类型", "代表事故与攻击手法", "LPM 前缀特征", "RPKI ROA (RFC 6811)", "完整工程根治组合"],
+  "rows": [
+    [
+      "同长源站劫持",
+      "攻击者冒充源 AS 宣告他人 /24",
+      "同为 /24，拼 AS_PATH 跳数",
+      { "text": "Invalid 直接丢弃", "tone": "good", "bold": true },
+      "签发精准 ROA + 上游开启 ROV"
+    ],
+    [
+      "子前缀劫持",
+      "2008 巴基斯坦电信发 /24 压制 /22",
+      "更长 /24 命中 LPM 100% 吸流",
+      { "text": "maxLength 过宽即漏防", "tone": "risk", "bold": true },
+      "ROA 严设 maxLength 等于宣告长度"
+    ],
+    [
+      "无谷路由泄露",
+      "2019 AS33154 经 AS701 泄露 /21",
+      "拆 /21 明细则命中 LPM 全吸",
+      "保留原源 AS 时难单靠 ROV 拦",
+      "ASPA 路径验签 + IRR 过滤 + max-prefix"
+    ],
+    [
+      "伪造路径劫持",
+      "末尾填合法源 AS、篡改中间跳",
+      "伪造 1 跳直连诱骗周边 AS",
+      "Valid 无法识破中间跳篡改",
+      "ASPA 客户锥校验 + 对等口入站白名单"
+    ]
+  ],
+  "callout": {
+    "text": "铁律：若实际只对外宣告 198.51.100.0/22，ROA 的 maxLength 必须锁死为 22，切勿偷懒填成 24 给子前缀劫持留后门",
+    "tone": "main"
+  },
+  "source": "来源：RFC 6480、RFC 6811、RFC 7908、RFC 9319 与 IETF SIDROPS ASPA 规范"
+}

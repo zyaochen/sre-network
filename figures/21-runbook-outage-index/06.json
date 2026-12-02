@@ -1,0 +1,61 @@
+{
+  "type": "table",
+  "aspect": "wide",
+  "density": "compact",
+  "title": "从 1.35 Tbps 反射到万卡 600 秒超时：六起协议与算力网故障对比",
+  "subtitle": "协议放大系数、内核无锁竞态、镜像更新旁路与全局同步屏障决定了爆炸半径",
+  "columns": [
+    "事故或生产悬案",
+    "触发点",
+    "核心放大指标",
+    "影响与恢复口径",
+    "对应清单"
+  ],
+  "rows": [
+    [
+      "GitHub Memcached 2018",
+      "伪造源 IP 打 UDP 11211",
+      "51,000 倍放大，1.35 Tbps",
+      "BGP 牵引清洗，核心中断 9 min",
+      "NET-13"
+    ],
+    [
+      "HTTP/2 Rapid Reset 2023",
+      "单连接流式发头与重置帧",
+      "201M 至 398M rps",
+      "绕并发流上限打满七层代理 CPU",
+      "NET-13 / 16"
+    ],
+    [
+      "K8s DNS 5 秒毛刺 2018",
+      "同源口微秒并发 A/AAAA",
+      "ndots:5 放大至 10 包",
+      "insert_failed 致精准 5000 ms 超时",
+      "NET-17 / 05"
+    ],
+    [
+      "Datadog 多区断网 2023",
+      "基础镜像遗留自动安全更新",
+      "5 个区域同时清空路由",
+      "绕过逐级灰度，恢复耗时 26 h 55 min",
+      "NET-14"
+    ],
+    [
+      "Azure RoCE PFC 风暴 2016",
+      "死卡狂发 PAUSE 或 1 ms 微环",
+      "quanta=65535 逐跳反压",
+      "100-200 ms 看门狗切 drop 止损",
+      "NET-19"
+    ],
+    [
+      { "text": "Llama 3 / MegaScale 2024", "bold": true },
+      "光衰越 2.4e-4 或 PCIe 降速",
+      { "text": "16,383 张健康卡空转干等", "tone": "risk" },
+      "默认 600 s 超时；自动化 180 s 自愈",
+      "NET-20 / 18"
+    ]
+  ],
+  "highlight_row": 5,
+  "tone": "main",
+  "source": "来源：GitHub、Cloudflare、Google、Weaveworks、Datadog、SIGCOMM 2016 与 NSDI 2024"
+}

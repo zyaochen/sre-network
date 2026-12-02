@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 782" width="1200" height="782">
+<rect x="0" y="0" width="1200" height="782" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">EVPN Type-2 路由提前同步 MAC/IP，本地 VTEP 代答拦截跨柜 ARP</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">将二层未知地址泛洪转化为 MP-BGP 增量路由同步，消除全网广播风暴</text>
+<line x1="152" y1="186" x2="152" y2="718" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="152" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">VM-A (柜 1)</text>
+<text x="152" y="172" font-size="12" fill="#646A73" text-anchor="middle">10.1.10.11</text>
+<line x1="376" y1="186" x2="376" y2="718" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="276" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="376" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Leaf-1 VTEP</text>
+<text x="376" y="172" font-size="12" fill="#646A73" text-anchor="middle">开启 ARP 抑制</text>
+<line x1="600" y1="186" x2="600" y2="718" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Spine EVPN RR</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">MP-BGP 控制面</text>
+<line x1="824" y1="186" x2="824" y2="718" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="724" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="824" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Leaf-2 VTEP</text>
+<text x="824" y="172" font-size="12" fill="#646A73" text-anchor="middle">远端接入交换机</text>
+<line x1="1048" y1="186" x2="1048" y2="718" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="948" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1048" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">VM-B (柜 2)</text>
+<text x="1048" y="172" font-size="12" fill="#646A73" text-anchor="middle">10.1.10.22</text>
+<rect x="40" y="204" width="327.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="203.8" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：VM-B 上线或热迁移触发控制面 Type-2 通告</text>
+<line x1="375.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1038" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">发送免费 GARP (10.1.10.22 -＞</text>
+<text x="1038" y="274.6" font-size="13" fill="#1F2329" text-anchor="end">MAC-B)</text>
+<polyline points="1048,283 836,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="836,277 826,283 836,289" fill="#8F959E"/>
+<text x="814" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">BGP UPDATE Type-2 (VNI</text>
+<text x="814" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">10010, MAC-B, 10.1.10.22)</text>
+<polyline points="824,344 612,344" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,338 602,344 612,350" fill="#8F959E"/>
+<text x="590" y="376.6" font-size="13" fill="#1F2329" text-anchor="end">反射 Type-2 路由，预置本地</text>
+<text x="590" y="396.6" font-size="13" fill="#1F2329" text-anchor="end">FDB 与 neigh 表</text>
+<polyline points="600,405 388,405" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="388,399 378,405 388,411" fill="#8F959E"/>
+<rect x="40" y="421" width="333.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="206.9" y="437.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：VM-A 首包广播 ARP 被本柜 Leaf-1 就地代答</text>
+<line x1="381.9" y1="433" x2="1160" y2="433" stroke="#EFF0F1" stroke-width="1"/>
+<text x="162" y="471.6" font-size="13" fill="#1F2329">广播 ARP Request：谁拥有</text>
+<text x="162" y="491.6" font-size="13" fill="#1F2329">10.1.10.22？</text>
+<polyline points="152,500 364,500" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="364,494 374,500 364,506" fill="#8F959E"/>
+<text x="366" y="532.5" font-size="13" fill="#1F2329" text-anchor="end">ARP Suppression 本地单播代答</text>
+<text x="366" y="552.5" font-size="13" fill="#1F2329" text-anchor="end">MAC-B</text>
+<polyline points="376,561 164,561" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="164,555 154,561 164,567" fill="#8F959E"/>
+<text x="162" y="593.5" font-size="13" fill="#1F2329">发送单播数据帧 (目的 MAC-B)</text>
+<polyline points="152,602 364,602" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="364,596 374,602 364,608" fill="#8F959E"/>
+<text x="386" y="634.5" font-size="13" fill="#1F2329">VXLAN 单播封装直达 Leaf-2</text>
+<text x="386" y="654.5" font-size="13" fill="#1F2329">Loopback</text>
+<polyline points="376,663 812,663" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="812,657 822,663 812,669" fill="#8F959E"/>
+<text x="834" y="695.5" font-size="13" fill="#1F2329">剥离外层头并交付原始二层帧</text>
+<polyline points="824,704 1036,704" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,698 1046,704 1036,710" fill="#8F959E"/>
+<text x="40" y="758" font-size="12" fill="#646A73" data-role="source">来源：RFC 7432 §7.2、RFC 8365 与 FRR EVPN 实现机制</text>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">中间跳 45% 丢包而末跳 0%，根因是控制面限速</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">mtr 发送 100 个探测包时各跳显示的丢包率（%）；末跳 0% 证明业务转发无损</text>
+<text x="204.6" y="159.7" font-size="14" fill="#1F2329" text-anchor="end">第 1 跳 ToR 接入网关</text>
+<rect x="218.6" y="140.8" width="941.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.6" y="140.8" width="4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="230.6" y="159.3" font-size="13" fill="#646A73">0%</text>
+<text x="204.6" y="201.7" font-size="14" fill="#1F2329" text-anchor="end">第 2 跳 Spine 交换机</text>
+<rect x="218.6" y="182.8" width="941.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.6" y="182.8" width="4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="230.6" y="201.3" font-size="13" fill="#646A73">0%</text>
+<text x="204.6" y="243.7" font-size="14" fill="#1F2329" text-anchor="end">第 3 跳 骨干核心路由器</text>
+<rect x="218.6" y="224.8" width="941.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.6" y="224.8" width="717.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="944" y="243.3" font-size="13" fill="#D46B08" font-weight="bold">45%</text>
+<text x="986.2" y="243.3" font-size="13" fill="#646A73">· CoPP 限速丢弃超时回包</text>
+<text x="204.6" y="285.7" font-size="14" fill="#1F2329" text-anchor="end">第 4 跳 对端汇聚交换机</text>
+<rect x="218.6" y="266.8" width="941.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.6" y="266.8" width="4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="230.6" y="285.3" font-size="13" fill="#646A73">0%</text>
+<text x="204.6" y="327.7" font-size="14" fill="#1F2329" text-anchor="end">第 5 跳 目标业务主机</text>
+<rect x="218.6" y="308.8" width="941.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="218.6" y="308.8" width="4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="230.6" y="327.3" font-size="13" fill="#2EA121" font-weight="bold">0%</text>
+<text x="262.8" y="327.3" font-size="13" fill="#646A73">· 端到端 0% 真实丢包</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 1.4 节 mtr -rwzbc 100 排障算例</text>
+</svg>

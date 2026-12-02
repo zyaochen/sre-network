@@ -1,0 +1,84 @@
+{
+  "type": "sequence",
+  "title": "单边 RDMA Write 经硬件 DMA 直写远端显存，对端 CPU 零参与",
+  "subtitle": "控制面一次性注册 Memory Region 换取 rkey，数据面经门铃与硬件传输层直写远端内存",
+  "actors": [
+    {
+      "name": "发端应用/GPU",
+      "sub": "本地源缓冲 MR",
+      "tone": "main"
+    },
+    {
+      "name": "发送端 RNIC",
+      "sub": "硬件 QP (SQ/CQ)",
+      "tone": "base"
+    },
+    {
+      "name": "接收端 RNIC",
+      "sub": "验 rkey + DMA 引擎",
+      "tone": "good"
+    },
+    {
+      "name": "收端内存/HBM",
+      "sub": "远端目标 MR",
+      "tone": "base"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段一：控制面注册 MR 与带外交换凭证（慢路径一次性）"
+    },
+    {
+      "at": 2,
+      "label": "阶段二：数据面 MMIO 门铃与单边零拷贝直写（对端 CPU 零唤醒）"
+    }
+  ],
+  "messages": [
+    {
+      "from": "发端应用/GPU",
+      "to": "发送端 RNIC",
+      "text": "ibv_reg_mr 锁页建立 MTT 表"
+    },
+    {
+      "from": "收端内存/HBM",
+      "to": "发端应用/GPU",
+      "text": "带外同步远端虚拟地址 va 与 32 位 rkey",
+      "reply": true
+    },
+    {
+      "from": "发端应用/GPU",
+      "to": "发送端 RNIC",
+      "text": "压入 WQE 并敲击 MMIO Doorbell"
+    },
+    {
+      "from": "发送端 RNIC",
+      "to": "发端应用/GPU",
+      "text": "PCIe DMA 读取本地源内存块",
+      "reply": true
+    },
+    {
+      "from": "发送端 RNIC",
+      "to": "接收端 RNIC",
+      "text": "发 UDP 4791 报文 (BTH + RETH)"
+    },
+    {
+      "from": "接收端 RNIC",
+      "to": "收端内存/HBM",
+      "text": "硬件校验 rkey 直写目标地址"
+    },
+    {
+      "from": "接收端 RNIC",
+      "to": "发送端 RNIC",
+      "text": "硬件回传 RC ACK (AETH)",
+      "reply": true
+    },
+    {
+      "from": "发送端 RNIC",
+      "to": "发端应用/GPU",
+      "text": "写入 CQE 标记发送完成",
+      "reply": true
+    }
+  ],
+  "source": "来源：IBTA Specification Vol. 1 与 RoCEv2 Annex A17"
+}

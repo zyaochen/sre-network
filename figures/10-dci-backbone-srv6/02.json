@@ -1,0 +1,110 @@
+{
+  "type": "graph",
+  "title": "不同运营商专线汇入同沟管道，一次施工即可双线全断",
+  "subtitle": "两份商业合同不等于两条物理光缆；跨桥隧咽喉段合沟即落入同一共享风险链路组（SRLG）",
+  "stages": [
+    {
+      "name": "机房 A 边界",
+      "nodes": [
+        {
+          "id": "r1",
+          "title": "边界路由 R1",
+          "sub": "主光口 400 Gbps"
+        },
+        {
+          "id": "r2",
+          "title": "边界路由 R2",
+          "sub": "备光口 400 Gbps"
+        }
+      ]
+    },
+    {
+      "name": "运营商采购层",
+      "nodes": [
+        {
+          "id": "isp_a",
+          "title": "运营商甲专线",
+          "sub": "独立合同与电路号"
+        },
+        {
+          "id": "isp_b",
+          "title": "运营商乙专线",
+          "sub": "底层转租同段管道"
+        }
+      ]
+    },
+    {
+      "name": "市政咽喉段",
+      "nodes": [
+        {
+          "id": "srlg",
+          "title": "跨江大桥同沟管井",
+          "sub": "共享风险组（间距 0 m）",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "id": "alt",
+          "title": "南绕城独立管廊",
+          "sub": "KMZ 核验间距 > 500 m",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "机房 B 边界",
+      "nodes": [
+        {
+          "id": "r3",
+          "title": "边界路由 R3",
+          "sub": "挖掘机施工时双线 LOS"
+        },
+        {
+          "id": "r4",
+          "title": "边界路由 R4",
+          "sub": "真正异路由存活承接"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "r1",
+      "to": "isp_a",
+      "label": "北出局"
+    },
+    {
+      "from": "r2",
+      "to": "isp_b",
+      "label": "南出局"
+    },
+    {
+      "from": "isp_a",
+      "to": "srlg"
+    },
+    {
+      "from": "isp_b",
+      "to": "srlg"
+    },
+    {
+      "from": "isp_b",
+      "to": "alt",
+      "label": "整改异沟",
+      "dashed": true
+    },
+    {
+      "from": "srlg",
+      "to": "r3",
+      "label": "一铲双断"
+    },
+    {
+      "from": "alt",
+      "to": "r4",
+      "label": "独立存活"
+    }
+  ],
+  "callout": {
+    "text": "验收铁律：必须索取双线全程 KMZ 光缆路由图，人工核验跨桥、跨铁与入园咽喉段物理间距 > 500 m"
+  },
+  "source": "来源：IETF RFC 4202 SRLG 定义与跨城专线工程验收规范"
+}

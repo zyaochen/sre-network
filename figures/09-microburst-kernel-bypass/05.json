@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "DCTCP 在浅队列阈值 K 提前打标，维持百微秒级近空队列",
+  "subtitle": "交换机 ECN 标记、接收端 ECE 回显、发送端按拥塞比例 α 缩窗与 EDT 步调闭环",
+  "center": "队列稳在阈值 K 附近",
+  "steps": [
+    {
+      "title": "发端 EDT 步调发包",
+      "sub": "IP 头置 ECT(0)=10，平滑 TSO 突发",
+      "tone": "base"
+    },
+    {
+      "title": "交换机浅阈值检测",
+      "sub": "瞬时队列 > K（如 65 包）即改写 CE=11",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "收端回显 TCP ECE",
+      "sub": "收到 CE 包在 ACK 置位 ECE 精确反馈",
+      "tone": "base"
+    },
+    {
+      "title": "发端更新拥塞比例 α",
+      "sub": "按标记字节占比 F 指数平滑更新 α",
+      "tone": "main"
+    },
+    {
+      "title": "按比例温和缩窗",
+      "sub": "cwnd = cwnd × (1 − α/2)，避免腰斩",
+      "tone": "good"
+    }
+  ],
+  "source": "来源：Alizadeh et al. SIGCOMM 2010 与 RFC 8257"
+}

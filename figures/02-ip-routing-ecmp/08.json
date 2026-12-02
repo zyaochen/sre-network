@@ -1,0 +1,72 @@
+{
+  "type": "sequence",
+  "title": "Happy Eyeballs 用 250 ms 兜底掩盖了 IPv6 路由黑洞",
+  "subtitle": "RFC 8305 双栈竞速时序：应用层请求全部成功，但每次新建连接凭空多出 250 ms 延迟",
+  "source": "来源：RFC 8305（Happy Eyeballs v2）定时器规范",
+  "actors": [
+    "双栈客户端",
+    {
+      "name": "DNS 解析器",
+      "sub": "AAAA + A 并行"
+    },
+    {
+      "name": "IPv6 路径",
+      "sub": "路由黑洞",
+      "tone": "risk"
+    },
+    {
+      "name": "IPv4 路径",
+      "sub": "正常可达",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "双栈客户端",
+      "to": "DNS 解析器",
+      "text": "并行查询 AAAA 与 A"
+    },
+    {
+      "from": "DNS 解析器",
+      "to": "双栈客户端",
+      "text": "先回 A，等 50 ms 收到 AAAA",
+      "reply": true
+    },
+    {
+      "from": "双栈客户端",
+      "to": "IPv6 路径",
+      "text": "t=0 ms 优先发 IPv6 SYN"
+    },
+    {
+      "from": "IPv6 路径",
+      "to": "IPv6 路径",
+      "text": "途中黑洞丢弃，无回包"
+    },
+    {
+      "from": "双栈客户端",
+      "to": "双栈客户端",
+      "text": "等待 250 ms 尝试定时器"
+    },
+    {
+      "from": "双栈客户端",
+      "to": "IPv4 路径",
+      "text": "t=250 ms 发起 IPv4 SYN"
+    },
+    {
+      "from": "IPv4 路径",
+      "to": "双栈客户端",
+      "text": "t=265 ms 回 SYN-ACK（15 ms）",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "名字解析（50 ms 等待窗）"
+    },
+    {
+      "at": 2,
+      "label": "连接竞速（250 ms 退避窗）"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "QUIC 在 UDP 之上内置流与加密，拆掉传输层队头阻塞",
+  "subtitle": "HTTP/3 与 QUIC 协议栈分层职责；右侧标注贯穿全栈的 SRE 运维关注点",
+  "source": "来源：RFC 9000（QUIC）、RFC 9114（HTTP/3）与 RFC 9204（QPACK）",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "应用语义层",
+      "note": "RFC 9114",
+      "tone": "base",
+      "items": [
+        "HTTP/3 帧封装",
+        {
+          "label": "QPACK 头部压缩",
+          "sub": "RFC 9204 解耦流序"
+        },
+        "Alt-Svc 升级通告"
+      ]
+    },
+    {
+      "name": "QUIC 流与传输层",
+      "note": "RFC 9000 用户态",
+      "tone": "main",
+      "items": [
+        {
+          "label": "独立字节流复用",
+          "sub": "单包丢失只卡单流",
+          "emph": true,
+          "tone": "good"
+        },
+        {
+          "label": "Connection ID",
+          "sub": "跨 NAT 迁移不断连"
+        },
+        {
+          "label": "单调递增包号",
+          "sub": "消除重传 RTT 歧义"
+        }
+      ]
+    },
+    {
+      "name": "QUIC 加密握手层",
+      "note": "RFC 9001",
+      "tone": "base",
+      "items": [
+        {
+          "label": "内嵌 TLS 1.3",
+          "sub": "首次 1 RTT / 恢复 0 RTT"
+        },
+        "包头与载荷全加密",
+        "阻断中间件篡改"
+      ]
+    },
+    {
+      "name": "内核与数据报层",
+      "note": "Linux 内核",
+      "tone": "base",
+      "items": [
+        "UDP 443 端口",
+        {
+          "label": "UDP GSO / GRO",
+          "sub": "批量收发降 CPU",
+          "tone": "contrast"
+        },
+        "IP 路由与 ECMP"
+      ]
+    }
+  ],
+  "side": {
+    "title": "生产护栏",
+    "items": [
+      "3 倍防放大上限",
+      "CID 感知四层转发",
+      "UDP 443 拦截回退"
+    ],
+    "tone": "risk"
+  }
+}

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 852" width="1200" height="852">
+<rect x="0" y="0" width="1200" height="852" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">20 份排障清单落入四个核心维度，先定连通再查排队与收敛</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每份清单按首要排障目标归入四维，右侧贯通五个实战调用时机</text>
+<rect x="40" y="128" width="926.4" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="202.8" font-size="18" fill="#646A73" font-weight="bold">连通与寻址（5 份）</text>
+<text x="60" y="224.2" font-size="12" fill="#646A73">包按什么规则送到对端</text>
+<rect x="280" y="144" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="387.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">NET-01 二层与 MTU</text>
+<text x="387.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">载波/ARP/分片黑洞</text>
+<rect x="507.5" y="144" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="615.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">NET-02 IP 与 ECMP</text>
+<text x="615.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">LPM/策略路由/RPF</text>
+<rect x="734.9" y="144" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="842.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">NET-08 隧道与 DPU</text>
+<text x="842.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">VXLAN/EVPN/卸载</text>
+<rect x="280" y="212" width="329.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="444.6" y="235" font-size="14" fill="#1F2329" text-anchor="middle">NET-14 容器 CNI</text>
+<text x="444.6" y="255" font-size="12" fill="#646A73" text-anchor="middle">Netns/IPAM/路由</text>
+<rect x="621.2" y="212" width="329.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="785.8" y="235" font-size="14" fill="#1F2329" text-anchor="middle">NET-18 AI 拓扑门禁</text>
+<text x="785.8" y="255" font-size="12" fill="#646A73" text-anchor="middle">NVLink/PCIe PIX</text>
+<rect x="40" y="296" width="926.4" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="370.8" font-size="18" fill="#646A73" font-weight="bold">容量与排队（5 份）</text>
+<text x="60" y="392.2" font-size="12" fill="#646A73">缓冲何时溢出放大尾延迟</text>
+<rect x="280" y="312" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="387.7" y="335" font-size="14" fill="#1F2329" text-anchor="middle">NET-03 TCP 与 BDP</text>
+<text x="387.7" y="355" font-size="12" fill="#646A73" text-anchor="middle">重传/窗口/BBR</text>
+<rect x="507.5" y="312" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="615.2" y="335" font-size="14" fill="#1F2329" text-anchor="middle">NET-04 DNS/TLS/QUIC</text>
+<text x="615.2" y="355" font-size="12" fill="#646A73" text-anchor="middle">四阶段耗时拆解</text>
+<rect x="734.9" y="312" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="842.7" y="335" font-size="14" fill="#1F2329" text-anchor="middle">NET-09 微突发与 XDP</text>
+<text x="842.7" y="355" font-size="12" fill="#646A73" text-anchor="middle">浅缓冲/Incast/ECN</text>
+<rect x="280" y="380" width="329.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="444.6" y="403" font-size="14" fill="#1F2329" text-anchor="middle">NET-16 网关与网格</text>
+<text x="444.6" y="423" font-size="12" fill="#646A73" text-anchor="middle">502-504 标志位</text>
+<rect x="621.2" y="380" width="329.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="785.8" y="403" font-size="14" fill="#1F2329" text-anchor="middle">NET-19 RoCEv2/PFC</text>
+<text x="785.8" y="423" font-size="12" fill="#646A73" text-anchor="middle">XOFF 水线/DCQCN</text>
+<rect x="40" y="464" width="926.4" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="538.8" font-size="18" fill="#646A73" font-weight="bold">故障域与收敛（6 份）</text>
+<text x="60" y="560.2" font-size="12" fill="#646A73">坏多大范围、几毫秒切走</text>
+<rect x="280" y="480" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="387.7" y="503" font-size="14" fill="#1F2329" text-anchor="middle">NET-06 Clos 故障域</text>
+<text x="387.7" y="523" font-size="12" fill="#646A73" text-anchor="middle">收敛比/无损摘流</text>
+<rect x="507.5" y="480" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="615.2" y="503" font-size="14" fill="#1F2329" text-anchor="middle">NET-07 机房 BGP/BFD</text>
+<text x="615.2" y="523" font-size="12" fill="#646A73" text-anchor="middle">会话震荡/快检</text>
+<rect x="734.9" y="480" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="842.7" y="503" font-size="14" fill="#1F2329" text-anchor="middle">NET-10 DCI 骨干网</text>
+<text x="842.7" y="523" font-size="12" fill="#646A73" text-anchor="middle">KMZ 同沟审计</text>
+<rect x="280" y="548" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="387.7" y="571" font-size="14" fill="#1F2329" text-anchor="middle">NET-11 公网 BGP</text>
+<text x="387.7" y="591" font-size="12" fill="#646A73" text-anchor="middle">劫持泄露/Anycast</text>
+<rect x="507.5" y="548" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="615.2" y="571" font-size="14" fill="#1F2329" text-anchor="middle">NET-12 多活切流</text>
+<text x="615.2" y="591" font-size="12" fill="#646A73" text-anchor="middle">光速基线/逃逸</text>
+<rect x="734.9" y="548" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="842.7" y="571" font-size="14" fill="#1F2329" text-anchor="middle">NET-15 K8s Service</text>
+<text x="842.7" y="591" font-size="12" fill="#646A73" text-anchor="middle">切片/eBPF LB</text>
+<rect x="40" y="632" width="926.4" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="706.8" font-size="18" fill="#245BDB" font-weight="bold">可观测与护栏（4 份）</text>
+<text x="60" y="728.2" font-size="12" fill="#646A73">抓丢包现场并锁死变更半径</text>
+<rect x="280" y="648" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="387.7" y="671" font-size="14" fill="#1F2329" text-anchor="middle">NET-05 内核网络栈</text>
+<text x="387.7" y="691" font-size="12" fill="#646A73" text-anchor="middle">Ring/软中断丢包</text>
+<rect x="507.5" y="648" width="215.5" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="615.2" y="671" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NET-13 DDoS 与门禁</text>
+<text x="615.2" y="691" font-size="12" fill="#646A73" text-anchor="middle">清洗/四道路由护栏</text>
+<rect x="734.9" y="648" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="842.7" y="671" font-size="14" fill="#1F2329" text-anchor="middle">NET-17 安全与观测</text>
+<text x="842.7" y="691" font-size="12" fill="#646A73" text-anchor="middle">DNS 竞态/pwru</text>
+<rect x="280" y="716" width="670.4" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="615.2" y="739" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NET-20 万卡运维</text>
+<text x="615.2" y="759" font-size="12" fill="#646A73" text-anchor="middle">光衰悬崖/慢卡定位</text>
+<rect x="978.4" y="128" width="181.6" height="660" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">五个调用时机</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">前 15 min 定界</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">长尾毛刺深挖</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">高危变更门禁</text>
+<rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">集群交付验收</text>
+<rect x="994.4" y="400" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="1069.2" y="427" font-size="14" fill="#1F2329" text-anchor="middle">跨区切流演练</text>
+<text x="40" y="828" font-size="12" fill="#646A73" data-role="source">来源：本文按 SRE-Network 四个核心维度与五个运维时机归纳</text>
+</svg>

@@ -1,0 +1,65 @@
+{
+  "type": "sequence",
+  "title": "同源端口并发 A 与 AAAA 报文撞上连接跟踪确认竞态",
+  "subtitle": "glibc 默认复用同一临时源端口并发发出双栈 UDP 请求，经随机 DNAT 分流至不同后端时触发丢包",
+  "actors": [
+    {
+      "name": "业务 Pod (glibc)",
+      "sub": "同源口 48210"
+    },
+    {
+      "name": "PREROUTING DNAT",
+      "sub": "随机选 CoreDNS",
+      "tone": "contrast"
+    },
+    {
+      "name": "nf_conntrack 表",
+      "sub": "POSTROUTING 确认",
+      "tone": "risk"
+    },
+    {
+      "name": "CoreDNS 副本群",
+      "sub": ".11 与 .12"
+    }
+  ],
+  "messages": [
+    {
+      "from": "业务 Pod (glibc)",
+      "to": "PREROUTING DNAT",
+      "text": "并发发 A 与 AAAA 至 10.96.0.10:53"
+    },
+    {
+      "from": "PREROUTING DNAT",
+      "to": "PREROUTING DNAT",
+      "text": "查表均未命中，各自建未确认 ct"
+    },
+    {
+      "from": "PREROUTING DNAT",
+      "to": "nf_conntrack 表",
+      "text": "A 包改写至 10.244.1.11:53 请求确认"
+    },
+    {
+      "from": "nf_conntrack 表",
+      "to": "CoreDNS 副本群",
+      "text": "A 包写入哈希表并送达副本 .11"
+    },
+    {
+      "from": "PREROUTING DNAT",
+      "to": "nf_conntrack 表",
+      "text": "AAAA 包改写至 10.244.2.12:53 确认"
+    },
+    {
+      "from": "nf_conntrack 表",
+      "to": "PREROUTING DNAT",
+      "text": "源元组冲突：insert_failed 丢弃",
+      "reply": true
+    },
+    {
+      "from": "CoreDNS 副本群",
+      "to": "业务 Pod (glibc)",
+      "text": "仅回 A 记录，苦等满 5000 ms 超时",
+      "reply": true
+    }
+  ],
+  "source": "来源：Linux net/netfilter/nf_conntrack_core.c (__nf_conntrack_confirm) 与 Weaveworks 复盘"
+}

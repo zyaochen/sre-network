@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 634" width="1200" height="634">
+<rect x="0" y="0" width="1200" height="634" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单机收发包经过五道队列关卡，任一满溢都会静默丢包</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从物理网卡 DMA 到应用 Socket 再到发包调度，每一站都有独立容量上限与丢包计数器</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">排障铁律：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">先看哪一层的计数器在涨，再动手改 sysctl；盲抄旧博客参数往往把瓶颈推向下一站</text>
+<rect x="40" y="198" width="336" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="352" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">NIC Ring Buffer</text>
+<text x="60" y="275.1" font-size="26" fill="#646A73" font-weight="bold">4096 帧</text>
+<text x="60" y="307.9" font-size="14" fill="#646A73">DMA 写入 rx_ring (256–4096)</text>
+<text x="60" y="329.9" font-size="14" fill="#646A73">满溢计 rx_missed_errors</text>
+<rect x="432" y="198" width="336" height="158" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="744" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="452" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">NAPI 与软中断</text>
+<text x="452" y="275.1" font-size="26" fill="#245BDB" font-weight="bold">300 包</text>
+<text x="452" y="307.9" font-size="14" fill="#646A73">NET_RX_SOFTIRQ 预算 2000 μs</text>
+<text x="452" y="329.9" font-size="14" fill="#646A73">耗尽计 time_squeeze</text>
+<rect x="824" y="198" width="336" height="158" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="844" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">Netfilter 状态表</text>
+<text x="844" y="275.1" font-size="26" fill="#D83931" font-weight="bold">320 B</text>
+<text x="844" y="307.9" font-size="14" fill="#646A73">五元组哈希跟踪连接</text>
+<text x="844" y="329.9" font-size="14" fill="#646A73">表满触发 dropping packet</text>
+<rect x="40" y="412" width="336" height="158" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="438" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="352" y="442.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="452.3" font-size="18" fill="#1F2329" font-weight="bold">Socket 双队列</text>
+<text x="60" y="489.1" font-size="26" fill="#D46B08" font-weight="bold">4096</text>
+<text x="60" y="521.9" font-size="14" fill="#646A73">SYN 队列与 Accept 队列</text>
+<text x="60" y="543.9" font-size="14" fill="#646A73">溢出计 ListenOverflows</text>
+<rect x="432" y="412" width="336" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="438" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="744" y="442.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="452" y="452.3" font-size="18" fill="#1F2329" font-weight="bold">Qdisc 与 BQL 发包</text>
+<text x="452" y="489.1" font-size="26" fill="#2EA121" font-weight="bold">BQL</text>
+<text x="452" y="521.9" font-size="14" fill="#646A73">fq_codel 调度入 tx_ring</text>
+<text x="452" y="543.9" font-size="14" fill="#646A73">SKB_DROP_REASON 定位丢包</text>
+<polyline points="382,277 416,277" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,271 426,277 416,283" fill="#8F959E"/>
+<polyline points="774,277 808,277" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,271 818,277 808,283" fill="#8F959E"/>
+<polyline points="992,360 992,384 208,384 208,398" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="202,398 208,408 214,398" fill="#8F959E"/>
+<polyline points="382,491 416,491" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,485 426,491 416,497" fill="#8F959E"/>
+<text x="40" y="610" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Networking Documentation (6.x) 与本文梳理</text>
+</svg>

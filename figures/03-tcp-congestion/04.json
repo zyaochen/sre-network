@@ -1,0 +1,33 @@
+{
+  "type": "bars",
+  "title": "50 ms 专线上未开窗口缩放，10 Gbps 最多跑 10.49 Mbps",
+  "subtitle": "RTT=50 ms 时不同有效接收窗口对应的单流吞吐上限（对数坐标）",
+  "source": "来源：RFC 7323 与 tools/arith.py bdp 10 50 复算",
+  "unit": " Mbps",
+  "log": true,
+  "rows": [
+    {
+      "label": "无窗口缩放 (65,535 B)",
+      "value": 10.49,
+      "tone": "risk",
+      "note": "16 位上限"
+    },
+    {
+      "label": "6 MiB 缓冲 (有效窗 3 MiB)",
+      "value": 503.32,
+      "tone": "base",
+      "note": "内核默认"
+    },
+    {
+      "label": "32 MiB 缓冲 (有效窗 16 MiB)",
+      "value": 2684.35,
+      "tone": "base"
+    },
+    {
+      "label": "128 MiB 缓冲 (有效窗 ≥59.60 MiB)",
+      "value": 10000,
+      "tone": "good",
+      "note": "跑满 10 Gbps"
+    }
+  ]
+}

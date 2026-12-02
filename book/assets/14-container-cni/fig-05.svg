@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
+<rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨节点 CNI 数据面用底座耦合换取零封装线速</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1500 B 标准物理链路下四种跨节点容器转发模型的核心工程指标对比</text>
+<rect x="40" y="128" width="1120" height="292" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="296" x2="1159" y2="296" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">跨节点数据面方案</text>
+<text x="306.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">封装开销与内层 MTU</text>
+<text x="516.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">物理网 / 云底座要求</text>
+<text x="730.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">报文可见性与安全审计</text>
+<text x="954.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">规模化首要瓶颈</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">Overlay (VXLAN /</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">GENEVE)</text>
+<text x="306.6" y="196.9" font-size="14" fill="#D83931" font-weight="bold">50 B 头 / 1450 B</text>
+<text x="306.6" y="218.9" font-size="14" fill="#D83931" font-weight="bold">MTU</text>
+<text x="516.9" y="207.9" font-size="14" fill="#1F2329">任意三层 IP 互通即可</text>
+<text x="730.6" y="196.9" font-size="14" fill="#1F2329">线上仅见 UDP</text>
+<text x="730.6" y="218.9" font-size="14" fill="#1F2329">4789/6081</text>
+<text x="954.8" y="196.9" font-size="14" fill="#1F2329">缺少隧道 TSO 时吞吐</text>
+<text x="954.8" y="218.9" font-size="14" fill="#1F2329">骤降</text>
+<text x="58" y="269.9" font-size="14" fill="#1F2329">IPIP 轻量隧道 (Calico)</text>
+<text x="306.6" y="258.9" font-size="14" fill="#1F2329">20 B 头 / 1480 B</text>
+<text x="306.6" y="280.9" font-size="14" fill="#1F2329">MTU</text>
+<text x="516.9" y="269.9" font-size="14" fill="#1F2329">需放行 IP 协议号 4</text>
+<text x="730.6" y="258.9" font-size="14" fill="#1F2329">云安全组常默认拦截协</text>
+<text x="730.6" y="280.9" font-size="14" fill="#1F2329">议 4</text>
+<text x="954.8" y="258.9" font-size="14" fill="#1F2329">无外层端口熵难散列</text>
+<text x="954.8" y="280.9" font-size="14" fill="#1F2329">ECMP</text>
+<text x="58" y="331.9" font-size="14" fill="#1F2329">Underlay BGP 路由直通</text>
+<text x="306.6" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">0 B 封装 / 1500 B</text>
+<text x="306.6" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">MTU</text>
+<text x="516.9" y="320.9" font-size="14" fill="#1F2329">同二层或 ToR BGP</text>
+<text x="516.9" y="342.9" font-size="14" fill="#1F2329">对等</text>
+<text x="730.6" y="320.9" font-size="14" fill="#1F2329">物理防火墙直见真实</text>
+<text x="730.6" y="342.9" font-size="14" fill="#1F2329">Pod IP</text>
+<text x="954.8" y="331.9" font-size="14" fill="#1F2329">ToR 硬件 FIB 表项容量</text>
+<text x="58" y="393.9" font-size="14" fill="#1F2329">云厂商 VPC Native (ENI)</text>
+<text x="306.6" y="393.9" font-size="14" fill="#245BDB" font-weight="bold">0 B 封装 / 硬件线速</text>
+<text x="516.9" y="382.9" font-size="14" fill="#1F2329">强绑定云 VPC 控制面</text>
+<text x="516.9" y="404.9" font-size="14" fill="#1F2329">API</text>
+<text x="730.6" y="382.9" font-size="14" fill="#1F2329">原生安全组与流日志</text>
+<text x="730.6" y="404.9" font-size="14" fill="#1F2329">直管</text>
+<text x="954.8" y="382.9" font-size="14" fill="#D83931" font-weight="bold">子网 IP 耗尽与 API</text>
+<text x="954.8" y="404.9" font-size="14" fill="#D83931" font-weight="bold">限流</text>
+<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：RFC 7348、Calico / Cilium 路由文档与本文算例</text>
+</svg>

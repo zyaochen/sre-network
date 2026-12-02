@@ -1,0 +1,50 @@
+{
+  "type": "bars",
+  "title": "DNS 切流需 150 秒，网关代转与 BFD 将收敛压至亚秒级",
+  "subtitle": "横轴采用对数坐标（单位：秒）；展示各层故障检测与残余流量排空窗口",
+  "source": "来源：tools/arith.py bfd / dnswait 复算与线上实测",
+  "unit": " s",
+  "log": true,
+  "rows": [
+    {
+      "label": "SRv6 TI-LFA 硬件快重路由",
+      "value": 0.035,
+      "tone": "base",
+      "note": "35 ms 链路本地自愈"
+    },
+    {
+      "label": "双专线 eBGP + 硬件 BFD",
+      "value": 0.15,
+      "tone": "base",
+      "note": "50 ms × 3 边界切换"
+    },
+    {
+      "label": "七层单元网关代理切流",
+      "value": 0.5,
+      "tone": "main",
+      "note": "零等待逃逸主力"
+    },
+    {
+      "label": "Anycast / NLB 探测撤回",
+      "value": 15,
+      "tone": "base",
+      "note": "3 次探测撤回路由"
+    },
+    {
+      "label": "权威 DNS 合规解析器排空",
+      "value": 150,
+      "tone": "contrast",
+      "note": "30 s × 3 + 60 s TTL"
+    },
+    {
+      "label": "违例长缓存客户端残留",
+      "value": 600,
+      "tone": "risk",
+      "note": "旧版 JVM 忽略 TTL"
+    }
+  ],
+  "ref": {
+    "value": 1,
+    "label": "1 s 亚秒防线"
+  }
+}

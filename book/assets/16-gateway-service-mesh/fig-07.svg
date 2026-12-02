@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 467" width="1300" height="467">
+<rect x="0" y="0" width="1300" height="467" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Ambient 靠节点级隧道与按需七层代理卸下双跳损耗</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横向对比三种云原生东西向网格数据面在内核跳数、时延内存损耗、多租户隔离与生命周期耦合上的取舍</text>
+<rect x="40" y="128" width="390.7" height="275" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ Pod 级 Sidecar 网格</text>
+<rect x="90" y="181" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="158.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">双跳高损耗与强耦合</text>
+<line x1="60" y1="225" x2="410.7" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="259" font-size="14" fill="#646A73">代理路径</text>
+<text x="410.7" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2 次代理 + 4 次内核栈</text>
+<line x1="60" y1="273" x2="410.7" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="297" font-size="14" fill="#646A73">时延内存</text>
+<text x="410.7" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">增 1–3 ms，50–150 MiB/Pod</text>
+<line x1="60" y1="311" x2="410.7" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="335" font-size="14" fill="#646A73">七层隔离</text>
+<text x="410.7" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Pod 独立进程，隔离最严</text>
+<line x1="60" y1="349" x2="410.7" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="373" font-size="14" fill="#646A73">升级耦合</text>
+<text x="410.7" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">需重注升级，易卡住 Job</text>
+<rect x="454.7" y="128" width="390.7" height="275" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="485.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="485.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="504.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ 节点共享七层 Envoy</text>
+<rect x="504.7" y="181" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="572.9" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">七层共享爆炸半径大</text>
+<line x1="474.7" y1="225" x2="825.3" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="259" font-size="14" fill="#646A73">代理路径</text>
+<text x="825.3" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">四层 eBPF，七层进单 Envoy</text>
+<line x1="474.7" y1="273" x2="825.3" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="297" font-size="14" fill="#646A73">时延内存</text>
+<text x="825.3" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">四层亚毫秒，每节点 1 Envoy</text>
+<line x1="474.7" y1="311" x2="825.3" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="335" font-size="14" fill="#646A73">七层隔离</text>
+<text x="825.3" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">整机多租户共用单解析器</text>
+<line x1="474.7" y1="349" x2="825.3" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="373" font-size="14" fill="#646A73">升级耦合</text>
+<text x="825.3" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">与业务解耦，随节点升级</text>
+<rect x="869.3" y="128" width="390.7" height="275" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="881.3" y="127" width="366.7" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="900.3" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="900.3" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="919.3" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ Istio Ambient 分层网格</text>
+<rect x="919.3" y="181" width="136.5" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="987.6" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">零信任与隔离性兼得</text>
+<line x1="889.3" y1="225" x2="1240" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="259" font-size="14" fill="#646A73">代理路径</text>
+<text x="1240" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">节点 ztunnel 跑 HBONE 15008</text>
+<line x1="889.3" y1="273" x2="1240" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="297" font-size="14" fill="#646A73">时延内存</text>
+<text x="1240" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">四层亚毫秒，40–50 MiB/节点</text>
+<line x1="889.3" y1="311" x2="1240" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="335" font-size="14" fill="#646A73">七层隔离</text>
+<text x="1240" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">按命名空间独享 Waypoint</text>
+<line x1="889.3" y1="349" x2="1240" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="373" font-size="14" fill="#646A73">升级耦合</text>
+<text x="1240" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">零注入纳管，免重启业务</text>
+<text x="40" y="443" font-size="12" fill="#646A73" data-role="source">来源：Istio Ambient Mesh GA 架构设计文档与 Cilium Service Mesh 规范</text>
+</svg>

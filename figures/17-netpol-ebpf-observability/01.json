@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "云原生安全与可观测横跨策略、解析、内核与存储四层",
+  "subtitle": "自顶向下覆盖存储治理、域名解析、身份隔离与内核追踪；右侧对应四维排障入口",
+  "arrows": false,
+  "layers": [
+    {
+      "name": "低基数指标与流日志层",
+      "note": "Prometheus + Hubble",
+      "tone": "good",
+      "items": [
+        {
+          "label": "指标聚合至 Workload 维",
+          "sub": "剔除 Pod IP 防序列爆炸"
+        },
+        {
+          "label": "Ring Buffer 环形流日志",
+          "sub": "默认 4096 槽位按需检索"
+        }
+      ]
+    },
+    {
+      "name": "应用解析与节点缓存层",
+      "note": "NodeLocal DNSCache",
+      "tone": "main",
+      "items": [
+        {
+          "label": "169.254.20.10 本地接管",
+          "sub": "NOTRACK 绕过连接跟踪"
+        },
+        {
+          "label": "ndots:2 搭配 TCP 回源",
+          "sub": "根治 5 s UDP 竞态超时"
+        }
+      ]
+    },
+    {
+      "name": "身份隔离与集群护栏层",
+      "note": "ANP / NetworkPolicy",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "首条命中翻转默认拒绝",
+          "sub": "出站必放行 UDP/TCP 53"
+        },
+        {
+          "label": "eBPF 24-bit 安全身份",
+          "sub": "解耦 Pod IP 轮转风暴"
+        }
+      ]
+    },
+    {
+      "name": "内核零侵入追踪层",
+      "note": "pwru / kfree_skb",
+      "tone": "extra",
+      "items": [
+        {
+          "label": "kprobe + SKB_DROP_REASON",
+          "sub": "直报丢包函数与原因码"
+        },
+        {
+          "label": "uprobe 捕获加密前明文",
+          "sub": "突破 mTLS 全量抓包盲区"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四维排障核验入口",
+    "items": [
+      "cilium policy / ANP 审计",
+      "conntrack -S 查竞态丢包",
+      "pwru / hubble 实时定界",
+      "TSDB 序列基数上限门禁"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：Kubernetes NetworkPolicy/NodeLocalDNS 规范与 Cilium eBPF 架构文档"
+}

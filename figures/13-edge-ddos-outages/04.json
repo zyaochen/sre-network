@@ -1,0 +1,54 @@
+{
+  "type": "flow",
+  "title": "HTTP/2 Rapid Reset 靠秒发 RST_STREAM 绕开并发上限",
+  "subtitle": "CVE-2023-44487 攻击链路：利用流取消与后端执行的时间差，在单连接上打穿并发流门禁",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "建立单条 TLS 连接",
+      "lines": [
+        "仅做 1 次握手",
+        "并发上限设为 100"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "连发 HEADERS 帧",
+      "lines": [
+        "开启奇数号新流",
+        "网关立刻派发后端"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "紧跟 RST_STREAM",
+      "lines": [
+        "同个 TCP 包内取消流",
+        "网关秒释放 100 配额"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "并发计数永不触顶",
+      "lines": [
+        "无需等待响应 RTT",
+        "单连接无限压入新流"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "后端算力彻底耗尽",
+      "lines": [
+        "上游任务未及时中止",
+        "峰值飙至 398M rps"
+      ],
+      "tone": "risk",
+      "emph": true
+    }
+  ],
+  "callout": {
+    "text": "防御关键：统计单连接新建流总数与 RST_STREAM 取消比例（如取消率 > 50%），超阈值立即发 GOAWAY 掐断整条 TCP 连接",
+    "tone": "main"
+  },
+  "source": "来源：Cloudflare、Google 与 AWS 联合披露 CVE-2023-44487 技术报告（2023 年 10 月）"
+}

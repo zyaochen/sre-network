@@ -1,0 +1,103 @@
+{
+  "type": "graph",
+  "title": "三层路由对齐分片，错路请求由七层网关单次代转归位",
+  "subtitle": "正常请求在归属单元内 0.5 ms 闭环；漫游跑偏请求经七层网关 14.69 ms 一次跨区代转后全程本地执行",
+  "source": "来源：单元化路由一致性与 W3C Baggage 传播规范整理",
+  "stages": [
+    {
+      "name": "边缘调度",
+      "nodes": [
+        {
+          "id": "edge",
+          "title": "GSLB / Anycast",
+          "sub": "粗粒度地域接入",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "七层单元网关",
+      "nodes": [
+        {
+          "id": "gw1",
+          "title": "Region A 网关",
+          "sub": "查 uid_hash 路由表"
+        },
+        {
+          "id": "gw2",
+          "title": "Region B 网关",
+          "sub": "错路 L7 反向代理",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "单元服务泳道",
+      "nodes": [
+        {
+          "id": "app1",
+          "title": "Cell-01 微服务",
+          "sub": "baggage: cell=01",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "app2",
+          "title": "Cell-02 微服务",
+          "sub": "baggage: cell=02"
+        }
+      ]
+    },
+    {
+      "name": "单元本地存储",
+      "nodes": [
+        {
+          "id": "db1",
+          "title": "Cell-01 主库/MQ",
+          "sub": "本机房 0.5 ms 写",
+          "tone": "good"
+        },
+        {
+          "id": "db2",
+          "title": "Cell-02 主库/MQ",
+          "sub": "本机房 0.5 ms 写"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "edge",
+      "to": "gw1",
+      "label": "命中"
+    },
+    {
+      "from": "edge",
+      "to": "gw2",
+      "label": "跑偏",
+      "dashed": true
+    },
+    {
+      "from": "gw1",
+      "to": "app1"
+    },
+    {
+      "from": "gw2",
+      "to": "app1",
+      "label": "代转",
+      "dashed": true
+    },
+    {
+      "from": "gw2",
+      "to": "app2"
+    },
+    {
+      "from": "app1",
+      "to": "db1"
+    },
+    {
+      "from": "app2",
+      "to": "db2"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "集中式 SDN 流量工程将骨干网利用率从 35% 提至 98%",
+  "subtitle": "四代广域网选路与流量工程（TE）方案在无拥塞切换前提下的可持续稳态链路利用率上限",
+  "unit": "%",
+  "rows": [
+    {
+      "label": "IGP 最短路径 (OSPF / IS-IS)",
+      "value": 35,
+      "tone": "risk",
+      "note": "非最短并行链路闲置，最短路遇突发即满"
+    },
+    {
+      "label": "分布式 MPLS RSVP-TE (自动带宽)",
+      "value": 60,
+      "tone": "contrast",
+      "note": "O(N²) 隧道状态与贪心抢占造成装箱碎片"
+    },
+    {
+      "label": "Microsoft SWAN (预留 10% 腾挪余量)",
+      "value": 90,
+      "tone": "main",
+      "note": "留 s=10% 余量执行多步无拥塞转发表更新"
+    },
+    {
+      "label": "Google B4 (集中式分级水填充 TE)",
+      "value": 98,
+      "tone": "good",
+      "note": "在线 RPC 高优保底，弹性复制压满近 100%"
+    }
+  ],
+  "ref": {
+    "value": 50,
+    "label": "传统双线 1:1 灾备红线 50%"
+  },
+  "source": "来源：Google B4 (SIGCOMM 2013) 与 Microsoft SWAN (SIGCOMM 2013)"
+}

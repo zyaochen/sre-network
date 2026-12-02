@@ -1,0 +1,59 @@
+{
+  "type": "flow",
+  "title": "最小 64B 帧在线上实占 84B，把 10G 包率锁在 14.88 Mpps",
+  "subtitle": "IEEE 802.3 最小帧线缆字节构成：38B 物理与二层固定开销不可省略",
+  "source": "来源：IEEE 802.3 标准与本文算例",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "前导码",
+      "metric": "7 B",
+      "lines": [
+        "10101010 时钟同步"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "帧起始符 SFD",
+      "metric": "1 B",
+      "lines": [
+        "10101011 帧定界"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "二层帧头",
+      "metric": "14 B",
+      "lines": [
+        "双 MAC 与 EtherType"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "最小三层载荷",
+      "metric": "46 B",
+      "lines": [
+        "上限 1500B，不足补零"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "帧校验 FCS",
+      "metric": "4 B",
+      "lines": [
+        "CRC-32 硬件校验"
+      ],
+      "tone": "risk"
+    },
+    {
+      "title": "帧间距 IFG",
+      "metric": "12 B",
+      "lines": [
+        "96 bit 静默恢复期"
+      ],
+      "tone": "base"
+    }
+  ],
+  "footline": "最小帧线缆开销 = 7 + 1 + 14 + 46 + 4 + 12 = 84 B（672 bit）；10 Gbps ÷ 672 bit = 14.88 Mpps"
+}

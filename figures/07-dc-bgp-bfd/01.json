@@ -1,0 +1,96 @@
+{
+  "type": "layers",
+  "title": "从主机到核心全面三层化，eBGP 与 BFD 把收敛压进 150 ms",
+  "subtitle": "自下而上为 Clos 四级三层路由域；右侧为跨层护栏与毫秒级收敛机制",
+  "source": "来源：RFC 7938、RFC 8950 与 RFC 5880",
+  "layers": [
+    {
+      "name": "Super-Spine 层",
+      "note": "按平面切分 ASN",
+      "tone": "base",
+      "items": [
+        {
+          "label": "ASN 4200100001–4200100004",
+          "sub": "每转发平面一组"
+        },
+        {
+          "label": "64 路 ECMP 互联",
+          "sub": "跨 Pod 无阻塞转发"
+        },
+        {
+          "label": "异构 Hash Seed",
+          "sub": "消除跨级联极化"
+        }
+      ]
+    },
+    {
+      "name": "Spine 汇聚层",
+      "note": "同 Pod 共享 ASN",
+      "tone": "base",
+      "items": [
+        {
+          "label": "共享 ASN 4200001000",
+          "sub": "阻断折返与路径打猎"
+        },
+        {
+          "label": "RFC 8950 无编号",
+          "sub": "fe80:: 自动下一跳"
+        },
+        {
+          "label": "GSHUT 65535:0",
+          "sub": "变更前无损排空"
+        }
+      ]
+    },
+    {
+      "name": "Leaf / ToR 层",
+      "note": "每柜独立 ASN",
+      "tone": "main",
+      "items": [
+        {
+          "label": "独立 ASN 4200001001+",
+          "sub": "终结 L2 VLAN 与 MLAG",
+          "emph": true,
+          "tone": "main"
+        },
+        {
+          "label": "16 路 ECMP 上联",
+          "sub": "multipath-relax"
+        },
+        {
+          "label": "网段聚合 /24",
+          "sub": "保护硬件 TCAM 容量"
+        }
+      ]
+    },
+    {
+      "name": "裸金属主机层",
+      "note": "BGP to the Host",
+      "tone": "base",
+      "items": [
+        {
+          "label": "FRR / BIRD / Cilium",
+          "sub": "主机直跑 eBGP"
+        },
+        {
+          "label": "通告 /32 VIP 与 /24",
+          "sub": "双 ToR 等价负载"
+        },
+        {
+          "label": "GTSM TTL=255",
+          "sub": "RFC 5082 防远程伪造"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "快速检测与保活",
+    "items": [
+      "硬件 BFD 50 ms × 3",
+      "150 ms 摘除灰故障",
+      "GR 120 s 控制面保活",
+      "告别 180 s Hold 超时"
+    ],
+    "tone": "good"
+  }
+}

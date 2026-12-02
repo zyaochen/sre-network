@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 492" width="1200" height="492">
+<rect x="0" y="0" width="1200" height="492" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三可用区稳态水位超 66.7% 时同区优先必须溢出保护</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单条上游请求在 Envoy Worker 内依次穿过拓扑选路、断路器快失败与被动异常点驱逐防线</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">溢出红线：</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">三可用区单区故障或缩容时，若全网日常水位高于 66.7% 仍强制锁死本区不跨区溢出，局部副本将瞬间打穿 1024 阈值雪崩</text>
+<rect x="40" y="198" width="179.2" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="195.2" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">路由与重</text>
+<text x="60" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">试预算</text>
+<text x="60" y="295.9" font-size="14" fill="#646A73">RDS 匹配虚拟主机</text>
+<text x="60" y="317.9" font-size="14" fill="#646A73">重试并发占比 ≤</text>
+<text x="60" y="339.9" font-size="14" fill="#646A73">20%</text>
+<rect x="275.2" y="198" width="179.2" height="230" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="430.4" cy="224" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="430.4" y="228.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">同可用区</text>
+<text x="295.2" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">优先选路</text>
+<text x="295.2" y="303.1" font-size="26" fill="#245BDB" font-weight="bold">66.7%</text>
+<text x="295.2" y="335.9" font-size="14" fill="#646A73">PreferClose 优先</text>
+<text x="295.2" y="357.9" font-size="14" fill="#646A73">本区</text>
+<text x="295.2" y="379.9" font-size="14" fill="#646A73">超 66.7% 水位跨区</text>
+<text x="295.2" y="401.9" font-size="14" fill="#646A73">溢出</text>
+<rect x="510.4" y="198" width="179.2" height="230" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="224" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="665.6" y="228.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">断路器快</text>
+<text x="530.4" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">失败</text>
+<text x="530.4" y="303.1" font-size="26" fill="#D83931" font-weight="bold">1024</text>
+<text x="530.4" y="335.9" font-size="14" fill="#646A73">核验连接与挂起上限</text>
+<text x="530.4" y="357.9" font-size="14" fill="#646A73">触顶默认 1024 秒</text>
+<text x="530.4" y="379.9" font-size="14" fill="#646A73">拒UO</text>
+<rect x="745.6" y="198" width="179.2" height="230" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="224" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="900.8" y="228.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">被动异常</text>
+<text x="765.6" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">点驱逐</text>
+<text x="765.6" y="303.1" font-size="26" fill="#D46B08" font-weight="bold">30 s</text>
+<text x="765.6" y="335.9" font-size="14" fill="#646A73">连续 5 次 5xx 摘除</text>
+<text x="765.6" y="357.9" font-size="14" fill="#646A73">实例</text>
+<text x="765.6" y="379.9" font-size="14" fill="#646A73">基础隔离窗 30 s</text>
+<text x="765.6" y="401.9" font-size="14" fill="#646A73">退避</text>
+<rect x="980.8" y="198" width="179.2" height="230" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="224" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="228.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="238.3" font-size="18" fill="#1F2329" font-weight="bold">上游连接</text>
+<text x="1000.8" y="266.3" font-size="18" fill="#1F2329" font-weight="bold">池转发</text>
+<text x="1000.8" y="295.9" font-size="14" fill="#646A73">P2C 最少请求选路</text>
+<text x="1000.8" y="317.9" font-size="14" fill="#646A73">直连健康 Pod IP</text>
+<polyline points="225.2,313 259.2,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,307 269.2,313 259.2,319" fill="#8F959E"/>
+<polyline points="460.4,313 494.4,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,307 504.4,313 494.4,319" fill="#8F959E"/>
+<polyline points="695.6,313 729.6,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,307 739.6,313 729.6,319" fill="#8F959E"/>
+<polyline points="930.8,313 964.8,313" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,307 974.8,313 964.8,319" fill="#8F959E"/>
+<text x="40" y="468" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes KEP-4444、Envoy Circuit Breakers / Outlier Detection 规范与本文算例</text>
+</svg>

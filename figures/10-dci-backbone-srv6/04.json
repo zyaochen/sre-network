@@ -1,0 +1,64 @@
+{
+  "type": "compare",
+  "title": "跨机房拉通大二层会把单点广播风暴放大成双机房瘫痪",
+  "subtitle": "跨机房互联（DCI）边界架构对比：二层 VLAN 直接拉通 vs 三层路由 / EVPN 边界隔离",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "Stretched L2 跨区大二层",
+      "subtitle": "裸纤 / VPLS 直接透传业务 VLAN",
+      "tone": "base",
+      "verdict": "严禁跨机房使用",
+      "rows": [
+        {
+          "k": "BUM 广播爆炸半径",
+          "v": "ARP 洪泛与未知单播横扫双机房",
+          "tone": "risk"
+        },
+        {
+          "k": "MAC 表与环路收敛",
+          "v": "单点成环触发全网 MAC 漂移震荡",
+          "tone": "risk"
+        },
+        {
+          "k": "跨区流量路径",
+          "v": "网关单活导致跨城迂回绕行"
+        },
+        {
+          "k": "边界缓冲硬件",
+          "v": "浅缓冲 ToR (32–132 MiB) 遇长 RTT 丢包"
+        }
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "L3 路由 / EVPN 边界隔离",
+      "subtitle": "三层 eBGP 互联或 EVPN 边界终结广播",
+      "tone": "main",
+      "primary": true,
+      "verdict": "生产标准架构",
+      "rows": [
+        {
+          "k": "BUM 广播爆炸半径",
+          "v": "广播风暴 100% 锁死在单机房 Pod 内",
+          "tone": "good"
+        },
+        {
+          "k": "MAC 表与环路收敛",
+          "v": "无跨区 STP，BGP ARP 代答抑制洪泛"
+        },
+        {
+          "k": "跨区流量路径",
+          "v": "分布式网关就近转发，BFD 150 ms 收敛"
+        },
+        {
+          "k": "边界缓冲硬件",
+          "v": "Jericho2 深缓冲 (8 GiB HBM) 吞 596.05 MiB BDP"
+        }
+      ]
+    }
+  ],
+  "source": "来源：RFC 7432 BGP EVPN、Broadcom Jericho2 规格与本文算例"
+}

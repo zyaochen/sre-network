@@ -1,0 +1,84 @@
+{
+  "type": "sequence",
+  "title": "尾包丢失凑不齐 3 个重复 ACK，RACK-TLP 免去 200 ms 死等",
+  "subtitle": "同机房 RTT=1 ms 下 4 段响应尾包丢失：传统 RTO 超时与 TLP 探测恢复对比",
+  "source": "来源：RFC 8985（RACK-TLP）与 Linux TCP_RTO_MIN=200 ms",
+  "actors": [
+    {
+      "name": "RPC 服务端",
+      "sub": "发 4 段响应"
+    },
+    {
+      "name": "交换机队列",
+      "sub": "微突发丢尾包",
+      "tone": "risk"
+    },
+    {
+      "name": "RPC 客户端",
+      "sub": "等待完整报文"
+    }
+  ],
+  "messages": [
+    {
+      "from": "RPC 服务端",
+      "to": "RPC 客户端",
+      "text": "Seg 1..3 正常送达"
+    },
+    {
+      "from": "RPC 客户端",
+      "to": "RPC 服务端",
+      "text": "ACK 4（后续无包回传）",
+      "reply": true
+    },
+    {
+      "from": "RPC 服务端",
+      "to": "交换机队列",
+      "text": "Seg 4（尾包）"
+    },
+    {
+      "from": "交换机队列",
+      "to": "交换机队列",
+      "text": "队列溢出丢弃 Seg 4"
+    },
+    {
+      "from": "RPC 服务端",
+      "to": "RPC 服务端",
+      "text": "死等 TCP_RTO_MIN (200 ms)"
+    },
+    {
+      "from": "RPC 服务端",
+      "to": "RPC 客户端",
+      "text": "200 ms 后超时重传 Seg 4"
+    },
+    {
+      "from": "RPC 服务端",
+      "to": "RPC 服务端",
+      "text": "PTO 约 2 ms (2 RTT) 到期"
+    },
+    {
+      "from": "RPC 服务端",
+      "to": "RPC 客户端",
+      "text": "发 TLP 探测包重传 Seg 4"
+    },
+    {
+      "from": "RPC 客户端",
+      "to": "RPC 服务端",
+      "text": "ACK 5（约 3 ms 恢复）",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "前 3 段送达，第 4 段尾包丢失"
+    },
+    {
+      "at": 4,
+      "label": "无 TLP：缺后续包触发 dupACK，硬等 200 ms"
+    },
+    {
+      "at": 6,
+      "label": "开 RACK-TLP：约 2 RTT 主动探测重传"
+    }
+  ]
+}

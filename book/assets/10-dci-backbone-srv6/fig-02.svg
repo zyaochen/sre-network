@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 463.2" width="1200" height="463.2">
+<rect x="0" y="0" width="1200" height="463.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">不同运营商专线汇入同沟管道，一次施工即可双线全断</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两份商业合同不等于两条物理光缆；跨桥隧咽喉段合沟即落入同一共享风险链路组（SRLG）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">验收铁律：必须索取双线全程 KMZ 光缆路由图，人工核验跨桥、跨铁与入园咽喉段物理间距 ＞ 500 m</text>
+<text x="144" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">机房 A 边界</text>
+<text x="448" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">运营商采购层</text>
+<text x="752" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">市政咽喉段</text>
+<text x="1056" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">机房 B 边界</text>
+<polyline points="252,260.5 330,260.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,254.5 340,260.5 330,266.5" fill="#8F959E"/>
+<polyline points="252,345.5 330,345.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,339.5 340,345.5 330,351.5" fill="#8F959E"/>
+<polyline points="556,260.5 601.5,260.5 601.5,281.8 634,281.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,275.8 644,281.8 634,287.8" fill="#8F959E"/>
+<polyline points="556,345.5 592.5,345.5 592.5,281.8 634,281.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,275.8 644,281.8 634,287.8" fill="#8F959E"/>
+<polyline points="556,345.5 592.5,345.5 592.5,366.8 634,366.8" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="634,360.8 644,366.8 634,372.8" fill="#8F959E"/>
+<polyline points="860,281.8 938,281.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,275.8 948,281.8 938,287.8" fill="#8F959E"/>
+<polyline points="860,366.8 938,366.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,360.8 948,366.8 938,372.8" fill="#8F959E"/>
+<rect x="40" y="228" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边界路由 R1</text>
+<text x="144" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">主光口 400 Gbps</text>
+<rect x="40" y="313" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="340.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边界路由 R2</text>
+<text x="144" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">备光口 400 Gbps</text>
+<rect x="344" y="228" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">运营商甲专线</text>
+<text x="448" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">独立合同与电路号</text>
+<rect x="344" y="313" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="340.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">运营商乙专线</text>
+<text x="448" y="360.7" font-size="12" fill="#646A73" text-anchor="middle">底层转租同段管道</text>
+<rect x="648" y="249.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="752" y="277.1" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">跨江大桥同沟管井</text>
+<text x="752" y="296.9" font-size="12" fill="#646A73" text-anchor="middle">共享风险组（间距 0 m）</text>
+<rect x="648" y="334.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="362.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">南绕城独立管廊</text>
+<text x="752" y="381.9" font-size="12" fill="#646A73" text-anchor="middle">KMZ 核验间距 ＞ 500 m</text>
+<rect x="952" y="249.2" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="277.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边界路由 R3</text>
+<text x="1056" y="296.9" font-size="12" fill="#646A73" text-anchor="middle">挖掘机施工时双线 LOS</text>
+<rect x="952" y="334.2" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="362.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边界路由 R4</text>
+<text x="1056" y="381.9" font-size="12" fill="#646A73" text-anchor="middle">真正异路由存活承接</text>
+<text x="291" y="251.5" font-size="12" fill="#646A73" text-anchor="middle">北出局</text>
+<text x="291" y="336.5" font-size="12" fill="#646A73" text-anchor="middle">南出局</text>
+<text x="613.2" y="384.8" font-size="12" fill="#646A73" text-anchor="middle">整改异沟</text>
+<text x="899" y="272.8" font-size="12" fill="#646A73" text-anchor="middle">一铲双断</text>
+<text x="899" y="357.8" font-size="12" fill="#646A73" text-anchor="middle">独立存活</text>
+<text x="40" y="439.2" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 4202 SRLG 定义与跨城专线工程验收规范</text>
+</svg>

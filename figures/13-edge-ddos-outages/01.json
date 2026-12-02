@@ -1,0 +1,95 @@
+{
+  "type": "layers",
+  "title": "边界存活靠四层防线协同，任何一层打穿都会级联停服",
+  "subtitle": "从上到下按攻击报文抵达顺序逐层卸载；右侧对应全书四个核心网络维度",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "公网路由稀释与清洗层",
+      "note": "吸收 Tbps 洪峰",
+      "tone": "main",
+      "items": [
+        {
+          "label": "BGP Anycast 全球摊平",
+          "sub": "数百 PoP 稀释 1.35 Tbps 洪峰"
+        },
+        {
+          "label": "/24 清洗牵引 + GRE 回源",
+          "sub": "最长前缀吸流，保留正常业务"
+        },
+        {
+          "label": "RTBH 65535:666 与 Flowspec",
+          "sub": "/32 弃车保帅与五元组线速限流"
+        }
+      ]
+    },
+    {
+      "name": "高速数据面抗状态耗尽层",
+      "note": "拦截 Mpps 伪造包",
+      "tone": "good",
+      "items": [
+        {
+          "label": "网卡驱动层 XDP SYN Proxy",
+          "sub": "sk_buff 分配前线速回 XDP_TX"
+        },
+        {
+          "label": "无状态 SYN Cookies",
+          "sub": "ISN 编码 MSS，伪造包 0 B 内存"
+        },
+        {
+          "label": "绕开 conntrack 状态表",
+          "sub": "raw 表 NOTRACK 防状态表打满"
+        }
+      ]
+    },
+    {
+      "name": "七层网关流状态防护层",
+      "note": "阻断亿级 rps",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "HTTP/2 RST_STREAM 速率预算",
+          "sub": "拦截 398M rps Rapid Reset"
+        },
+        {
+          "label": "TLS 指纹与 JA3/JA4 识别",
+          "sub": "区分真实浏览器与无头压测栈"
+        },
+        {
+          "label": "连接级 CPU 与新建流配额",
+          "sub": "超限直接 GOAWAY 断开恶意连接"
+        }
+      ]
+    },
+    {
+      "name": "变更护栏与独立带外底座",
+      "note": "防自摆乌龙断网",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "Batfish 离线数学验算",
+          "sub": "推送前静态拦截路由泄露与黑洞"
+        },
+        {
+          "label": "单机死人开关与 PoP 金丝雀",
+          "sub": "commit confirmed 5 自动回滚"
+        },
+        {
+          "label": "75% 最小宣告底线 + 独立带外",
+          "sub": "异构 AS 带外网防全局撤空自锁"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度映射",
+    "tone": "base",
+    "items": [
+      "连通与寻址：Anycast /24 与 GRE",
+      "容量与排队：Tbps 带宽与状态表",
+      "故障域与收敛：单 PoP 隔离防雪崩",
+      "可观测与护栏：仿真门禁与独立带外"
+    ]
+  },
+  "source": "来源：RFC 4987、RFC 7999、RFC 8955 与公开故障复盘综合整理"
+}

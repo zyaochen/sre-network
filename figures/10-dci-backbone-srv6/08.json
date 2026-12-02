@@ -1,0 +1,94 @@
+{
+  "type": "timeline",
+  "title": "TI-LFA 预装备份转发表，断纤后 50 ms 内无状态切流",
+  "subtitle": "跨区光纤物理切断（t = 0 ms）至业务流量完全切入无环备份路径的端到端中断窗口对比",
+  "axis": {
+    "min": 0,
+    "max": 600,
+    "ticks": [
+      0,
+      50,
+      150,
+      300,
+      450,
+      600
+    ],
+    "unit": " ms"
+  },
+  "lanes": [
+    {
+      "label": "SR TI-LFA 本地快重路由",
+      "spans": [
+        {
+          "start": 0,
+          "end": 5,
+          "text": "LOS 5 ms",
+          "tone": "base"
+        },
+        {
+          "start": 5,
+          "end": 35,
+          "text": "切换预装备份 SID (35 ms)",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "label": "eBGP + 硬件 BFD (50ms×3)",
+      "spans": [
+        {
+          "start": 0,
+          "end": 150,
+          "text": "BFD 3 倍超时检出 (150 ms)",
+          "tone": "contrast"
+        },
+        {
+          "start": 150,
+          "end": 220,
+          "text": "FIB 下一跳更新 (220 ms)",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "分布式 MPLS RSVP-TE 重算",
+      "spans": [
+        {
+          "start": 0,
+          "end": 150,
+          "text": "IGP 泛洪通知头端",
+          "tone": "base"
+        },
+        {
+          "start": 150,
+          "end": 550,
+          "text": "CSPF 重算 + Path/Resv 信令 (550 ms)",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 50,
+      "label": "电信级 50 ms 保护红线",
+      "tone": "good"
+    }
+  ],
+  "legend": [
+    {
+      "label": "50 ms 内无感收敛",
+      "tone": "good"
+    },
+    {
+      "label": "百毫秒级探测收敛",
+      "tone": "main"
+    },
+    {
+      "label": "信令排队断流窗口",
+      "tone": "risk"
+    }
+  ],
+  "source": "来源：RFC 5880 (BFD)、RFC 3209 (RSVP-TE) 与 RFC 9855 (TI-LFA)"
+}

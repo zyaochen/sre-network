@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "按控制面状态与受损范围四象限快速定界公网边界故障",
+  "subtitle": "接到海外或跨运营商报障后 3 分钟内先查外部 BGP/RPKI 与受损半径，避免在机房内盲目抓包",
+  "x": {
+    "label": "全球 BGP 控制面与 RPKI 验签状态",
+    "low": "宣告或 ROA 异常",
+    "high": "路由与 ROA 正常"
+  },
+  "y": {
+    "label": "受损终端范围",
+    "low": "单区域 / 单 ISP",
+    "high": "全球多地域受损"
+  },
+  "quadrants": [
+    {
+      "title": "子前缀劫持 / ROA 失效 / 全局误撤销",
+      "items": [
+        "查 RIPE Stat 是否冒出未知 /24 明细劫持",
+        "核验 RPKI ROA 未过期或触发 Invalid 丢弃",
+        "排查边界未全量撤销或冲破 max-prefix"
+      ],
+      "tone": "risk",
+      "highlight": true
+    },
+    {
+      "title": "源站 7 层故障 / 权威 GSLB 全局误配",
+      "items": [
+        "跑 dig +subnet 核验权威 DNS 返回记录",
+        "检查边缘 TLS 证书、网关进程与回源专线",
+        "核查未全局误挂 65535:666 远程黑洞标签"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "区域路由泄露 / 上游 IRR 过滤拦截",
+      "items": [
+        "在受损上游 Looking Glass 查本网前缀",
+        "核对 RADb/RIR 的 route 对象白名单同步",
+        "定位违背无谷原则的区域 AS 路径泄露"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "晚高峰对等口拥塞 / Anycast 跨洋绕远",
+      "items": [
+        "跑 mtr -rwzbc 100 定位跨 AS 边界丢包跳",
+        "比对客户端区域与命中 PoP 识别长号绕远",
+        "调低 LOCAL_PREF 或切 GSLB 权重双向逃生"
+      ],
+      "tone": "good"
+    }
+  ],
+  "source": "来源：本文第 6 章 12 步公网边界排障 Runbook 归纳"
+}

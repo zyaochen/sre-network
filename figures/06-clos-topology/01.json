@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "三级折叠 Clos 用横向多平面取代框式单点核心",
+  "subtitle": "自顶向下为 3 层 Pod 架构：Super-Spine 跨 Pod 互联，Pod 内 Leaf-Spine 全网格三层转发",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "Super-Spine 层",
+      "note": "跨 Pod 路由",
+      "tone": "main",
+      "items": [
+        {
+          "label": "多平面商用交换芯片",
+          "sub": "多台独立盒式设备并行扩展"
+        },
+        {
+          "label": "ECMP 等价多路径",
+          "sub": "单台故障仅损失 1/M 截面带宽"
+        }
+      ]
+    },
+    {
+      "name": "Pod Spine 汇聚层",
+      "note": "Pod 边界层",
+      "tone": "base",
+      "items": [
+        {
+          "label": "上联连接 Super-Spine",
+          "sub": "按 1:1 或 3:1 控制跨 Pod 收敛比"
+        },
+        {
+          "label": "下联全连 Pod 内 Leaf",
+          "sub": "与每台 ToR 建立点对点三层邻接"
+        }
+      ]
+    },
+    {
+      "name": "ToR Leaf 接入层",
+      "note": "机架顶置交换机",
+      "tone": "good",
+      "items": [
+        {
+          "label": "上联全活无阻塞转发",
+          "sub": "彻底告别 STP 阻塞 50% 上联口"
+        },
+        {
+          "label": "二层广播域机架收敛",
+          "sub": "VLAN 与 ARP 风暴不出单个机架"
+        }
+      ]
+    },
+    {
+      "name": "计算与存储节点层",
+      "note": "k³/4 无阻塞端口",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "25G / 100G / 400G 接入",
+          "sub": "单 ToR、MLAG 或纯三层双归属"
+        },
+        {
+          "label": "跨机架与跨 Pod 反亲和",
+          "sub": "etcd / Raft 3 副本隔离物理故障域"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "带外管理网（OOB）",
+    "items": [
+      "独立管理交换机与双路电源",
+      "BMC / Console 串口物理隔离",
+      "严禁借道业务 Spine-Leaf",
+      "支撑 RFC 8326 无损摘流维护"
+    ],
+    "tone": "risk"
+  },
+  "source": "来源：Al-Fares et al. (SIGCOMM 2008) 与 RFC 7938 Clos 架构综合"
+}

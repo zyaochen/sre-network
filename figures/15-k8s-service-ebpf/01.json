@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "服务转发四代演进把地址翻译从逐包链推到套接字层",
+  "subtitle": "自顶向下演进世代越早、每包穿越内核路径越重；右侧列出四维排障的首选观测入口",
+  "arrows": false,
+  "layers": [
+    {
+      "name": "eBPF Socket LB",
+      "note": "cilium service list",
+      "tone": "good",
+      "items": [
+        {
+          "label": "connect4 / sendmsg4",
+          "sub": "系统调用期直改目的地址"
+        },
+        {
+          "label": "零 ClusterIP NAT",
+          "sub": "绕过逐包改写与连接跟踪"
+        }
+      ]
+    },
+    {
+      "name": "nftables vmap",
+      "note": "nft list ruleset",
+      "tone": "main",
+      "items": [
+        {
+          "label": "判决映射表 O(1) 分发",
+          "sub": "numgen random mod N 查表"
+        },
+        {
+          "label": "增量原子事务更新",
+          "sub": "K8s v1.33 GA 告别全表重刷"
+        }
+      ]
+    },
+    {
+      "name": "IPVS 内核四层哈希",
+      "note": "ipvsadm -Ln",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "kube-ipvs0 绑虚地址",
+          "sub": "O(1) 哈希支持 rr/lc/sh"
+        },
+        {
+          "label": "残留 iptables 规则",
+          "sub": "仍依赖 KUBE-FIREWALL 与 SNAT"
+        }
+      ]
+    },
+    {
+      "name": "iptables 线性规则链",
+      "note": "iptables-save",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "O(N) 概率链遍历",
+          "sub": "1/k 逐跳匹配 KUBE-SVC"
+        },
+        {
+          "label": "全量锁表重写",
+          "sub": "10,000 服务重刷耗数秒"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四维排障观测工具",
+    "items": [
+      "kubectl get endpointslices",
+      "cilium / nft / ipvsadm 查表",
+      "conntrack -S 查状态表水位",
+      "preStop 消除发布摘流竞态"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：Kubernetes KEP-752、KEP-3866 与 Cilium eBPF 文档"
+}

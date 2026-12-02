@@ -1,0 +1,38 @@
+{
+  "type": "bars",
+  "title": "默认 ndots:5 将单次外部双栈解析放大至 10 个 UDP 包",
+  "subtitle": "容器内解析 api.example.com（含 2 个点）或集群内域名时，glibc 发出的总 UDP 查询包数（A + AAAA）",
+  "unit": " 个包",
+  "rows": [
+    {
+      "label": "默认 ndots:5 解析外部域名 (2 点)",
+      "value": 10,
+      "tone": "risk",
+      "note": "4 轮 search 后缀无效双栈查询 + 1 轮裸域名"
+    },
+    {
+      "label": "集群长域名 svc.ns.svc.cluster.local (4 点)",
+      "value": 4,
+      "tone": "contrast",
+      "note": "首轮拼后缀 NXDOMAIN，第 2 轮裸查命中"
+    },
+    {
+      "label": "调优 ndots:2 解析外部域名 (2 点)",
+      "value": 2,
+      "tone": "good",
+      "note": "点数 ≥ 2 直接查根，削减 80% 查询流量"
+    },
+    {
+      "label": "末尾加点 FQDN (api.example.com.)",
+      "value": 2,
+      "tone": "main",
+      "note": "完全跳过 search 搜索列表直发双栈请求"
+    }
+  ],
+  "callout": {
+    "label": "流量放大效应",
+    "text": "ndots:5 下前 8 个查询包 100% 返回 NXDOMAIN，既把 CoreDNS QPS 放大 5 倍，又成倍推高内核连接跟踪碰撞概率",
+    "tone": "main"
+  },
+  "source": "来源：Linux resolv.conf(5) 手册与 Kubernetes DNS Pod 策略规范"
+}

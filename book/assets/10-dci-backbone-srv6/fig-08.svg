@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TI-LFA 预装备份转发表，断纤后 50 ms 内无状态切流</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">跨区光纤物理切断（t = 0 ms）至业务流量完全切入无环备份路径的端到端中断窗口对比</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">50 ms 内无感收敛</text>
+<rect x="206.5" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="228.5" y="141" font-size="13" fill="#646A73">百毫秒级探测收敛</text>
+<rect x="370.7" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="392.7" y="141" font-size="13" fill="#646A73">信令排队断流窗口</text>
+<line x1="328.8" y1="186" x2="328.8" y2="322" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="328.8" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">电信级 50 ms 保护红线</text>
+<text x="246" y="214" font-size="14" fill="#1F2329" text-anchor="end">SR TI-LFA 本地快重路由</text>
+<rect x="261" y="192" width="4.9" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="267.9" y="192" width="39.3" height="34" rx="6" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="span"/>
+<text x="246" y="258" font-size="14" fill="#1F2329" text-anchor="end">eBGP + 硬件 BFD (50ms×3)</text>
+<rect x="261" y="236" width="204.4" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="363.2" y="257.5" font-size="13" fill="#D46B08" text-anchor="middle">BFD 3 倍超时检出 (150 ms)</text>
+<rect x="467.4" y="236" width="94.3" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="568.8" y="257.5" font-size="12" fill="#646A73">FIB 下一跳更新 (220 ms)</text>
+<text x="246" y="302" font-size="14" fill="#1F2329" text-anchor="end">分布式 MPLS RSVP-TE 重算</text>
+<rect x="261" y="280" width="204.4" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="363.2" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">IGP 泛洪通知头端</text>
+<rect x="467.4" y="280" width="548.5" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="741.7" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">CSPF 重算 + Path/Resv 信令 (550 ms)</text>
+<polyline points="260,332 1103.8,332" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1103.8,326 1113.8,332 1103.8,338" fill="#8F959E"/>
+<line x1="260" y1="328" x2="260" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="260" y="352" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="328.8" y1="328" x2="328.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="328.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<line x1="466.4" y1="328" x2="466.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="466.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">150</text>
+<line x1="672.9" y1="328" x2="672.9" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="672.9" y="352" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<line x1="879.4" y1="328" x2="879.4" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="879.4" y="352" font-size="12" fill="#646A73" text-anchor="middle">450</text>
+<line x1="1085.8" y1="328" x2="1085.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1085.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">600</text>
+<text x="1121.8" y="336.5" font-size="12" fill="#646A73"> ms</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：RFC 5880 (BFD)、RFC 3209 (RSVP-TE) 与 RFC 9855 (TI-LFA)</text>
+</svg>

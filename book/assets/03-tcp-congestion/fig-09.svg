@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 606" width="1200" height="606">
+<rect x="0" y="0" width="1200" height="606" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">用 ss -ti 三步分流：先判应用饥饿、接收窗受限还是丢包降窗</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">TCP 单流吞吐偏低与 P99 尾延迟毛刺的线上排障定界路径</text>
+<rect x="140" y="305.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="240" y="330.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">吞吐低 / P99 高</text>
+<text x="240" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">跑 ss -ti 与 nstat</text>
+<polyline points="340,335 420,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 420,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="420,193 500,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="163.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">应用喂包受限</text>
+<text x="600" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">unacked 远小于 cwnd</text>
+<polyline points="700,193 780,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">Nagle 撞延迟确认</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">ato:40 致 40 ms 毛刺</text>
+<polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">发送端写出慢</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">Send-Q 长期接近 0</text>
+<polyline points="420,335 500,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="305.5" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">接收窗口受限</text>
+<text x="600" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">rwnd 小于 cwnd×MSS</text>
+<polyline points="700,335 780,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 780,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,299.5 860,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="270" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">缺窗口缩放选项</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">锁死 65,535 B 上限</text>
+<polyline points="780,370.5 860,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="341" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">tcp_rmem 偏小</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">默认 6 MiB 跑不满专线</text>
+<polyline points="420,477 500,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="500" y="447.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="472.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">丢包与拥塞降窗</text>
+<text x="600" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">retrans 涨且 cwnd 缩</text>
+<polyline points="700,477 780,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 780,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,441.5 860,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="412" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">尾丢包等 RTO</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">核查 TLP 与 200 ms</text>
+<polyline points="780,512.5 860,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="483" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">广域有损压垮 CUBIC</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">切 BBR 配 fq 调度</text>
+<text x="40" y="582" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 Runbook 与 Linux iproute2 ss 指标定义</text>
+</svg>

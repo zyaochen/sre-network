@@ -1,0 +1,79 @@
+{
+  "type": "sequence",
+  "title": "双专线中断 150ms 内由 BFD 触发 BGP 回退公网 IPsec",
+  "subtitle": "双向同步调整 Local_Preference 与 AS_PATH Prepend，消除混合云防火墙非对称丢包",
+  "source": "来源：AWS Direct Connect / Cloud Interconnect 混合云高可用规范",
+  "actors": [
+    {
+      "name": "自建机房路由",
+      "sub": "AS 65001"
+    },
+    {
+      "name": "冗余双云专线",
+      "sub": "DX / Interconnect",
+      "tone": "risk"
+    },
+    {
+      "name": "公网 IPsec 网关",
+      "sub": "IKEv2 VTI 备路",
+      "tone": "main"
+    },
+    {
+      "name": "云端 VPC 路由",
+      "sub": "AS 64512"
+    }
+  ],
+  "messages": [
+    {
+      "from": "自建机房路由",
+      "to": "冗余双云专线",
+      "text": "稳态优选专线（LP=200，MTU 9000）"
+    },
+    {
+      "from": "冗余双云专线",
+      "to": "云端 VPC 路由",
+      "text": "低时延直达云上工作负载"
+    },
+    {
+      "from": "冗余双云专线",
+      "to": "冗余双云专线",
+      "text": "t=0 ms 极端灾害致双专线全断"
+    },
+    {
+      "from": "自建机房路由",
+      "to": "冗余双云专线",
+      "text": "BFD 50 ms × 3 超时（t=150 ms）"
+    },
+    {
+      "from": "自建机房路由",
+      "to": "自建机房路由",
+      "text": "撤销专线路由，切入 VTI（LP=100）"
+    },
+    {
+      "from": "云端 VPC 路由",
+      "to": "公网 IPsec 网关",
+      "text": "回程同步走 AS_PATH 备路（对称）",
+      "reply": true
+    },
+    {
+      "from": "自建机房路由",
+      "to": "公网 IPsec 网关",
+      "text": "ESP 封装并钳制 TCP MSS 1360 B"
+    },
+    {
+      "from": "公网 IPsec 网关",
+      "to": "云端 VPC 路由",
+      "text": "解封装入云，长连接免断流降级"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "稳态双专线承载"
+    },
+    {
+      "at": 2,
+      "label": "150 ms 故障检测与去回程对称回退"
+    }
+  ]
+}

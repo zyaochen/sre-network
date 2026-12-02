@@ -1,0 +1,50 @@
+{
+  "type": "graph",
+  "title": "逐包喷洒打平负载，接收网卡硬件重排消除乱序",
+  "subtitle": "交换机逐包自适应选路与目的 RNIC 片上乱序重排协同，将有效利用率从 60% 推至 95%",
+  "stages": [
+    {
+      "name": "源端网卡",
+      "nodes": [
+        {"id": "tx", "title": "源 RNIC", "sub": "单 QP 连续发 PSN 101..103", "tone": "main"}
+      ]
+    },
+    {
+      "name": "入向交换机",
+      "nodes": [
+        {"id": "leaf1", "title": "源 Leaf", "sub": "按各上联队列深度逐包喷洒", "tone": "main"}
+      ]
+    },
+    {
+      "name": "全 Spine 均摊",
+      "nodes": [
+        {"id": "sp1", "title": "Spine-1", "sub": "转发 PSN 101"},
+        {"id": "sp2", "title": "Spine-2", "sub": "转发 PSN 102"},
+        {"id": "sp3", "title": "Spine-3", "sub": "转发 PSN 103"}
+      ]
+    },
+    {
+      "name": "出向汇聚",
+      "nodes": [
+        {"id": "leaf2", "title": "目的 Leaf", "sub": "乱序到达 102→101→103", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "接收端卸载",
+      "nodes": [
+        {"id": "rx", "title": "目的 RNIC / DPU", "sub": "片上乱序位图重排后写 HBM", "tone": "good", "emph": true}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "tx", "to": "leaf1", "label": "400G"},
+    {"from": "leaf1", "to": "sp1"},
+    {"from": "leaf1", "to": "sp2"},
+    {"from": "leaf1", "to": "sp3"},
+    {"from": "sp1", "to": "leaf2"},
+    {"from": "sp2", "to": "leaf2"},
+    {"from": "sp3", "to": "leaf2"},
+    {"from": "leaf2", "to": "rx", "label": "保序交付"}
+  ],
+  "source": "来源：NVIDIA Spectrum-X 架构文档 (2024) 与 UEC 1.0 传输规范 (2025)"
+}

@@ -1,0 +1,45 @@
+{
+  "type": "milestones",
+  "title": "四道递进门禁把高危路由变更锁在单台设备爆炸半径内",
+  "subtitle": "任何 BGP 策略、Flowspec 规则与边缘网关配置严禁全网秒级直推，必须逐关验算放行",
+  "items": [
+    {
+      "when": "第 1 关 · 推送前",
+      "title": "Batfish 离线数学验算",
+      "lines": [
+        "静态编译全网 RIB/FIB 模型",
+        "拦截路由泄露、黑洞与环路"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "第 2 关 · 单设备",
+      "title": "死人开关自动回滚",
+      "lines": [
+        "启用 commit confirmed 5",
+        "管理会话断连 5 min 自动还原"
+      ],
+      "tone": "main",
+      "now": true
+    },
+    {
+      "when": "第 3 关 · 金丝雀",
+      "title": "单 PoP 灰度烤机",
+      "lines": [
+        "1 台设备 → 1 个边缘 PoP",
+        "盯防 15 min 丢包与 CPU 水位"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "第 4 关 · 全局级",
+      "title": "最小宣告底线与独立带外",
+      "lines": [
+        "硬锁 75% 活跃 PoP 防撤空",
+        "异构 AS + 卫星/LTE 逃生控制台"
+      ],
+      "tone": "risk"
+    }
+  ],
+  "source": "来源：SIGCOMM 2015 Batfish 论文、JUNOS/FRR 运维规范与大厂 NRE 实践"
+}

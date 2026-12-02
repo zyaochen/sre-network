@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 572" width="1200" height="572">
+<rect x="0" y="0" width="1200" height="572" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">握手分驻半连接与全连接队列，应用卡顿直接触发溢出</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Accept 队列实际容量取 min(listen backlog, net.core.somaxconn)；Linux 5.4 起默认 somaxconn 为 4096</text>
+<line x1="180" y1="186" x2="180" y2="508" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">发起 TCP 握手</text>
+<line x1="460" y1="186" x2="460" y2="508" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">SYN 半连接队列</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">上限 tcp_max_syn_backlog</text>
+<line x1="740" y1="186" x2="740" y2="508" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Accept 全连接队列</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">上限 min(backlog, 4096)</text>
+<line x1="1020" y1="186" x2="1020" y2="508" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">应用进程</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">循环调用 accept()</text>
+<text x="190" y="220.6" font-size="13" fill="#1F2329">1. 发送 SYN，创建轻量 request_sock</text>
+<polyline points="180,229 448,229" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,223 458,229 448,235" fill="#8F959E"/>
+<text x="450" y="261.6" font-size="13" fill="#1F2329" text-anchor="end">2. 回复 SYN+ACK（队列满则计</text>
+<text x="450" y="281.6" font-size="13" fill="#1F2329" text-anchor="end">ListenDrops 或发 Cookie）</text>
+<polyline points="460,290 192,290" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,284 182,290 192,296" fill="#8F959E"/>
+<text x="190" y="322.6" font-size="13" fill="#1F2329">3. 回复第三步 ACK 完成确认</text>
+<polyline points="180,331 448,331" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,325 458,331 448,337" fill="#8F959E"/>
+<text x="470" y="363.6" font-size="13" fill="#1F2329">4. 校验通过，分配完整 sock 入全连接</text>
+<text x="470" y="383.6" font-size="13" fill="#1F2329">队列</text>
+<polyline points="460,392 728,392" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,386 738,392 728,398" fill="#8F959E"/>
+<text x="730" y="424.6" font-size="13" fill="#1F2329" text-anchor="end">5. 若队列已满则丢弃 ACK（计</text>
+<text x="730" y="444.6" font-size="13" fill="#1F2329" text-anchor="end">ListenOverflows）</text>
+<polyline points="740,453 192,453" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,447 182,453 192,459" fill="#8F959E"/>
+<text x="1010" y="485.6" font-size="13" fill="#1F2329" text-anchor="end">6. accept() 取走就绪连接，释放队列槽位</text>
+<polyline points="1020,494 752,494" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,488 742,494 752,500" fill="#8F959E"/>
+<text x="40" y="548" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare SYN Packet Handling 与 Linux 5.4 Commit 19f92a030ca6</text>
+</svg>

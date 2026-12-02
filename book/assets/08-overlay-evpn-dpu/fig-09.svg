@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 819" width="1200" height="819">
+<rect x="0" y="0" width="1200" height="819" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Overlay 异常九成落在 MTU 黑洞、控制面震荡与卸载错配四类根因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">排障先按表象分流：大包挂起、双向死寂、间歇闪断还是单流吞吐暴跌</text>
+<rect x="115.2" y="412" width="209.7" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="220" y="436.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">Overlay 隧道通信故障</text>
+<text x="220" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">VXLAN 4789 / GENEVE 6081</text>
+<polyline points="324.8,441.5 404.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="404.8,193 404.8,690" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="404.8,193 484.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="163.5" width="200" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="584.8" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">小包通、大包卡死</text>
+<text x="584.8" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">TLS 握手与大响应挂起</text>
+<polyline points="684.8,193 764.8,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,157.5 764.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,157.5 844.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="964.8" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">内层超 1450 B 且 DF=1</text>
+<text x="964.8" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">ping -M do -s 1422 必丢</text>
+<polyline points="764.8,228.5 844.8,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="964.8" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">Underlay 漏配 9000 B</text>
+<text x="964.8" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">某跳 Spine 仍为 1500 B</text>
+<polyline points="404.8,370.5 484.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="341" width="200" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="584.8" y="365.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单向或双向全不通</text>
+<text x="584.8" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">ARP 或首包有去无回</text>
+<polyline points="684.8,370.5 764.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,299.5 764.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,299.5 844.8,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.8" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">安全组拦 UDP 4789/6081</text>
+<text x="964.8" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">外层包被宿主机防火墙丢弃</text>
+<polyline points="764.8,370.5 844.8,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">两端 VNI 或 L3 VNI 失配</text>
+<text x="964.8" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">目的端内核静默丢弃解封包</text>
+<polyline points="764.8,441.5 844.8,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="964.8" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">ARP 抑制漏学静默主机</text>
+<text x="964.8" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">远端缺 Type-2 路由致代答失败</text>
+<polyline points="404.8,548 484.8,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="518.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="584.8" y="543.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">部分主机间歇失联</text>
+<text x="584.8" y="563.2" font-size="12" fill="#646A73" text-anchor="middle">伴随 BGP UPDATE 激增</text>
+<polyline points="684.8,548 764.8,548" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,512.5 764.8,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,512.5 844.8,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="483" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="964.8" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">跨柜虚机克隆重复 MAC</text>
+<text x="964.8" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">180 s 跳变 5 次触发路由冻结</text>
+<polyline points="764.8,583.5 844.8,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="554" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="964.8" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">ECMP 单路光模块灰故障</text>
+<text x="964.8" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">特定源端口熵落入劣化链路</text>
+<polyline points="404.8,690 484.8,690" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="484.8" y="660.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="584.8" y="685.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">连通正常吞吐暴跌</text>
+<text x="584.8" y="705.2" font-size="12" fill="#646A73" text-anchor="middle">25G 网卡跑不出 5 Gbps</text>
+<polyline points="684.8,690 764.8,690" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,654.5 764.8,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="764.8,654.5 844.8,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="625" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="964.8" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">隧道硬件 TSO 未开启</text>
+<text x="964.8" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">tx-udp_tnl-segmentation 为 off</text>
+<polyline points="764.8,725.5 844.8,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="844.8" y="696" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="964.8" y="720.9" font-size="14" fill="#1F2329" text-anchor="middle">网卡固件内层校验和错乱</text>
+<text x="964.8" y="740.7" font-size="12" fill="#646A73" text-anchor="middle">对端 TcpInCsumErrors 持续增长</text>
+<text x="40" y="795" font-size="12" fill="#646A73" data-role="source">来源：RFC 7432 §15（MAC Mobility）与本文第 6 章 Runbook</text>
+</svg>

@@ -1,0 +1,52 @@
+{
+  "type": "bars",
+  "title": "未裁剪 Sidecar 在高密节点吃掉数千 MiB 代理内存税",
+  "subtitle": "在含 1,000 个 Service 的集群中，单台工作节点随 Pod 密度上升的数据面代理总内存占用对比（示意算例）",
+  "unit": " MiB",
+  "series": [
+    {
+      "name": "未裁剪 Sidecar（120 MiB/Pod）",
+      "tone": "risk"
+    },
+    {
+      "name": "Sidecar CRD 按需裁剪（50 MiB/Pod）",
+      "tone": "contrast"
+    },
+    {
+      "name": "Ambient ztunnel 节点级共享",
+      "tone": "good"
+    }
+  ],
+  "rows": [
+    {
+      "label": "20 Pods / 节点",
+      "values": [
+        2400,
+        1000,
+        40
+      ]
+    },
+    {
+      "label": "50 Pods / 节点",
+      "values": [
+        6000,
+        2500,
+        45
+      ]
+    },
+    {
+      "label": "100 Pods / 节点",
+      "values": [
+        12000,
+        5000,
+        50
+      ]
+    }
+  ],
+  "callout": {
+    "label": "百节点集群乘数",
+    "text": "按 100 节点 × 50 Pods（共 5,000 Pods）核算：未裁剪 Sidecar 合计消耗 600,000 MiB，而节点级 ztunnel 仅需 4,500 MiB",
+    "tone": "main"
+  },
+  "source": "来源：Istio Performance and Scalability 官方文档与本文规模算例"
+}

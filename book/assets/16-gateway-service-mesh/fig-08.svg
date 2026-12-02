@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 652" width="1200" height="652">
+<rect x="0" y="0" width="1200" height="652" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">八类 Envoy 响应标志在 30 秒内区分断连与限流熔断</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">将笼统的 HTTP 502/503/504 拆解为精确传输层与治理层标记；高亮行为默认阈值最易静默触发的熔断溢出</text>
+<rect x="40" y="128" width="1120" height="460" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="276" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="318" x2="1159" y2="318" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="360" x2="1159" y2="360" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="422" x2="1159" y2="422" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="484" x2="1159" y2="484" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="546" x2="1159" y2="546" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="318" x2="1159" y2="318" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="460" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">标志</text>
+<text x="154" y="155" font-size="14" fill="#1F2329" font-weight="bold">常见状态码</text>
+<text x="279.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">英文全称与触发阶段</text>
+<text x="735" y="155" font-size="14" fill="#1F2329" font-weight="bold">高频线上根因与首要核查动作</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">UH</text>
+<text x="154" y="197.9" font-size="14" fill="#1F2329">503</text>
+<text x="279.6" y="197.9" font-size="14" fill="#1F2329">No healthy upstream（选路期）</text>
+<text x="735" y="197.9" font-size="14" fill="#1F2329">EndpointSlice 全未就绪或异常点驱逐把后端摘空</text>
+<text x="58" y="249.9" font-size="14" fill="#1F2329">UF</text>
+<text x="154" y="249.9" font-size="14" fill="#1F2329">503</text>
+<text x="279.6" y="249.9" font-size="14" fill="#1F2329">Upstream connection failure（建连期）</text>
+<text x="735" y="238.9" font-size="14" fill="#1F2329">上游进程拒连（RST）、端口错配或 mTLS 握手</text>
+<text x="735" y="260.9" font-size="14" fill="#1F2329">失败</text>
+<text x="58" y="301.9" font-size="14" fill="#D83931" font-weight="bold">UO</text>
+<text x="154" y="301.9" font-size="14" fill="#D83931" font-weight="bold">503</text>
+<text x="279.6" y="301.9" font-size="14" fill="#D83931" font-weight="bold">Upstream overflow（断路器拦截）</text>
+<text x="735" y="301.9" font-size="14" fill="#D83931" font-weight="bold">打满默认 1024 连接或挂起上限，查 overflow 计数</text>
+<text x="58" y="343.9" font-size="14" fill="#1F2329">UT</text>
+<text x="154" y="343.9" font-size="14" fill="#1F2329">504</text>
+<text x="279.6" y="343.9" font-size="14" fill="#1F2329">Upstream request timeout（等待响应）</text>
+<text x="735" y="343.9" font-size="14" fill="#1F2329">后端慢查询超路由默认 15 s 超时，警惕重试风暴</text>
+<text x="58" y="395.9" font-size="14" fill="#1F2329">UC</text>
+<text x="154" y="384.9" font-size="14" fill="#1F2329">502 /</text>
+<text x="154" y="406.9" font-size="14" fill="#1F2329">503</text>
+<text x="279.6" y="395.9" font-size="14" fill="#1F2329">Upstream connection termination（传输中）</text>
+<text x="735" y="395.9" font-size="14" fill="#1F2329">上游空闲超时（如 60 s）早于 Envoy 关连接致竞态</text>
+<text x="58" y="457.9" font-size="14" fill="#1F2329">NR</text>
+<text x="154" y="446.9" font-size="14" fill="#1F2329">404 /</text>
+<text x="154" y="468.9" font-size="14" fill="#1F2329">503</text>
+<text x="279.6" y="457.9" font-size="14" fill="#1F2329">No route configured（路由匹配期）</text>
+<text x="735" y="457.9" font-size="14" fill="#1F2329">Host 头失配，或 RDS 早于 CDS 热身送达竞态</text>
+<text x="58" y="519.9" font-size="14" fill="#1F2329">DC</text>
+<text x="154" y="519.9" font-size="14" fill="#1F2329">- / 499</text>
+<text x="279.6" y="508.9" font-size="14" fill="#1F2329">Downstream connection termination（下游</text>
+<text x="279.6" y="530.9" font-size="14" fill="#1F2329">断）</text>
+<text x="735" y="519.9" font-size="14" fill="#1F2329">客户端超时主动断连，网格在途调用随之取消</text>
+<text x="58" y="571.9" font-size="14" fill="#1F2329">RL</text>
+<text x="154" y="571.9" font-size="14" fill="#1F2329">429</text>
+<text x="279.6" y="571.9" font-size="14" fill="#1F2329">Rate limited（本地或全局限流）</text>
+<text x="735" y="571.9" font-size="14" fill="#1F2329">命中令牌桶或外部限流配额，非后端网络故障</text>
+<text x="40" y="628" font-size="12" fill="#646A73" data-role="source">来源：Envoy Proxy Access Logging RESPONSE_FLAGS 官方参考规范</text>
+</svg>

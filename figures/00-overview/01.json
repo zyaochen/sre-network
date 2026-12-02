@@ -1,0 +1,73 @@
+{
+  "type": "layers",
+  "title": "网络形态换了五轮，SRE 始终守住四个核心维度",
+  "subtitle": "从下往上是从单机网线到万卡集群的五层演进；右侧是贯穿全书的四个排障与架构维度",
+  "source": "来源：SRE-Network 全书 22 篇结构整理",
+  "layers": [
+    {
+      "name": "AI 基础设施",
+      "note": "18–20 · 3 篇",
+      "tone": "main",
+      "items": [
+        { "label": "集合通信双平面", "sub": "Scale-Up / Scale-Out" },
+        { "label": "RDMA 无损以太", "sub": "IB / RoCEv2 / PFC" },
+        { "label": "万卡演进与运维", "sub": "包喷洒 / KV / 慢卡" }
+      ]
+    },
+    {
+      "name": "云原生层",
+      "note": "14–17 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "容器网络底座", "sub": "Netns / veth / CNI" },
+        { "label": "服务转发演进", "sub": "iptables → eBPF" },
+        { "label": "网关与服务网格", "sub": "Gateway / Ambient" },
+        { "label": "策略与可观测", "sub": "DNS 竞态 / pwru" }
+      ]
+    },
+    {
+      "name": "多数据中心",
+      "note": "10–13 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "DCI 与骨干工程", "sub": "DWDM / SRv6" },
+        { "label": "边界与全局入口", "sub": "BGP / Anycast / GSLB" },
+        { "label": "多活与流量逃逸", "sub": "光速下限 / 单元化" },
+        { "label": "防护与变更护栏", "sub": "DDoS / 故障复盘" }
+      ]
+    },
+    {
+      "name": "数据中心层",
+      "note": "06–09 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "Clos 拓扑演进", "sub": "Spine-Leaf / 收敛比" },
+        { "label": "机房 eBGP 与 BFD", "sub": "RFC 7938 / 150 ms" },
+        { "label": "虚拟化与卸载", "sub": "VXLAN / EVPN / DPU" },
+        { "label": "微突发与快路径", "sub": "Incast / ECN / XDP" }
+      ]
+    },
+    {
+      "name": "基础层",
+      "note": "01–05 · 5 篇",
+      "tone": "base",
+      "items": [
+        { "label": "二三层与 MTU", "sub": "VLAN / ARP / 黑洞" },
+        { "label": "IP 路由与 ECMP", "sub": "LPM / 策略路由" },
+        { "label": "TCP 与拥塞控制", "sub": "BDP / CUBIC / BBR" },
+        { "label": "UDP 与握手协议", "sub": "DNS / TLS 1.3 / H3" },
+        { "label": "Linux 内核栈", "sub": "NAPI / conntrack" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "tone": "contrast",
+    "items": [
+      "连通与寻址",
+      "容量与排队",
+      "故障域与收敛",
+      "可观测与护栏"
+    ]
+  }
+}

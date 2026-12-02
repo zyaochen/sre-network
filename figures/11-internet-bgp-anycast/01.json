@@ -1,0 +1,59 @@
+{
+  "type": "layers",
+  "title": "公网边界横跨商业互联、密码学验签与全局调度四层",
+  "subtitle": "自顶向下依次为用户接入调度、连接保持、路由防劫持与自治系统商业结算底座",
+  "layers": [
+    {
+      "name": "全局接入调度层",
+      "note": "覆盖盲目选路",
+      "tone": "main",
+      "items": [
+        { "label": "BGP Anycast", "sub": "多 PoP 同宣告 /24 VIP", "emph": true },
+        { "label": "权威 GeoDNS + ECS", "sub": "按客户端 /24 子网精准调度" },
+        { "label": "RUM 拨测与 EPE", "sub": "实测时延丢包反哺出入口选路" }
+      ]
+    },
+    {
+      "name": "状态保持与传输层",
+      "note": "收敛不断连接",
+      "tone": "good",
+      "items": [
+        { "label": "Unimog / Maglev", "sub": "机房内一致性哈希代转存量包" },
+        { "label": "QUIC Connection ID", "sub": "换路漂移免除四元组断连" },
+        { "label": "DNS 故障切换窗口", "sub": "探测加缓存最低约 90 s 延迟" }
+      ]
+    },
+    {
+      "name": "路由安全与验签层",
+      "note": "拦截伪造与泄露",
+      "tone": "risk",
+      "items": [
+        { "label": "RPKI ROA 源站校验", "sub": "密码学拦截伪造 Origin AS" },
+        { "label": "ASPA 无谷路径校验", "sub": "验证客户到提供商合法关系" },
+        { "label": "IRR 过滤与 max-prefix", "sub": "入站严格白名单与会话熔断" }
+      ]
+    },
+    {
+      "name": "自治系统商业互联层",
+      "note": "75,000+ 公网 AS",
+      "tone": "base",
+      "items": [
+        { "label": "Tier-1 免结算骨干", "sub": "全互联覆盖全球 100 万+ 前缀" },
+        { "label": "IXP 公共交换中心", "sub": "二层交换矩阵免流量费对等" },
+        { "label": "PNI 私有物理直连", "sub": "100 Gbps / 400 Gbps 独占跳纤" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "外部可观测与护栏",
+    "items": [
+      "RIPE RIS 与 RouteViews",
+      "bgp.tools 与 mtr -z",
+      "ROA 提前 14 天续签告警",
+      "最少 75% PoP 防自锁底线"
+    ],
+    "tone": "main"
+  },
+  "arrows": true,
+  "source": "来源：RFC 4271、RFC 4786、RFC 6811、RFC 7871 与 Google Espresso (SIGCOMM 2017)"
+}

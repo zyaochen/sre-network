@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三级折叠 Clos 用横向多平面取代框式单点核心</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下为 3 层 Pod 架构：Super-Spine 跨 Pod 互联，Pod 内 Leaf-Spine 全网格三层转发</text>
+<rect x="40" y="128" width="858.2" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">Super-Spine 层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">跨 Pod 路由</text>
+<rect x="268.9" y="144" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="419.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">多平面商用交换芯片</text>
+<text x="419.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">多台独立盒式设备并行扩展</text>
+<rect x="581.5" y="144" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="731.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ECMP 等价多路径</text>
+<text x="731.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">单台故障仅损失 1/M 截面带宽</text>
+<polyline points="469.1,219 469.1,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="463.1,231 469.1,241 475.1,231" fill="#8F959E"/>
+<rect x="40" y="244" width="858.2" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">Pod Spine 汇聚层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">Pod 边界层</text>
+<rect x="268.9" y="260" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="419.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">上联连接 Super-Spine</text>
+<text x="419.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">按 1:1 或 3:1 控制跨 Pod 收敛比</text>
+<rect x="581.5" y="260" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="731.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">下联全连 Pod 内 Leaf</text>
+<text x="731.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">与每台 ToR 建立点对点三层邻接</text>
+<polyline points="469.1,335 469.1,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="463.1,347 469.1,357 475.1,347" fill="#8F959E"/>
+<rect x="40" y="360" width="858.2" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#2EA121" font-weight="bold">ToR Leaf 接入层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">机架顶置交换机</text>
+<rect x="268.9" y="376" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="419.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">上联全活无阻塞转发</text>
+<text x="419.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">彻底告别 STP 阻塞 50% 上联口</text>
+<rect x="581.5" y="376" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="731.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">二层广播域机架收敛</text>
+<text x="731.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">VLAN 与 ARP 风暴不出单个机架</text>
+<polyline points="469.1,451 469.1,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="463.1,463 469.1,473 475.1,463" fill="#8F959E"/>
+<rect x="40" y="476" width="858.2" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D46B08" font-weight="bold">计算与存储节点层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">k³/4 无阻塞端口</text>
+<rect x="268.9" y="492" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="419.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">25G / 100G / 400G 接入</text>
+<text x="419.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">单 ToR、MLAG 或纯三层双归属</text>
+<rect x="581.5" y="492" width="300.6" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="731.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">跨机架与跨 Pod 反亲和</text>
+<text x="731.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">etcd / Raft 3 副本隔离物理故障域</text>
+<rect x="910.2" y="128" width="249.8" height="436" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="side"/>
+<text x="1035.1" y="162" font-size="18" fill="#D83931" font-weight="bold" text-anchor="middle">带外管理网（OOB）</text>
+<rect x="926.2" y="184" width="217.8" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1035.1" y="211" font-size="14" fill="#1F2329" text-anchor="middle">独立管理交换机与双路电源</text>
+<rect x="926.2" y="238" width="217.8" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1035.1" y="265" font-size="14" fill="#1F2329" text-anchor="middle">BMC / Console 串口物理隔离</text>
+<rect x="926.2" y="292" width="217.8" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1035.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">严禁借道业务 Spine-Leaf</text>
+<rect x="926.2" y="346" width="217.8" height="44" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1"/>
+<text x="1035.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">支撑 RFC 8326 无损摘流维护</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Al-Fares et al. (SIGCOMM 2008) 与 RFC 7938 Clos 架构综合</text>
+</svg>

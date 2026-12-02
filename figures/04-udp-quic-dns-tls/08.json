@@ -1,0 +1,70 @@
+{
+  "type": "sequence",
+  "title": "QUIC 未验地址限发 3 倍字节，连接迁移靠 CID 保活",
+  "subtitle": "RFC 9000 地址验证防反射放大机制，以及客户端切换网络时的 Connection ID 路由保持",
+  "source": "来源：RFC 9000 §8（地址验证）与 §9（连接迁移）",
+  "actors": [
+    {
+      "name": "客户端",
+      "sub": "Wi-Fi 切 5G"
+    },
+    {
+      "name": "CID 感知 L4 LB",
+      "sub": "提取 Server CID",
+      "tone": "main"
+    },
+    {
+      "name": "QUIC 后端",
+      "sub": "防放大计数",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端",
+      "to": "CID 感知 L4 LB",
+      "text": "Initial 包（填充至 1200 B）"
+    },
+    {
+      "from": "CID 感知 L4 LB",
+      "to": "QUIC 后端",
+      "text": "按初始哈希选定后端"
+    },
+    {
+      "from": "QUIC 后端",
+      "to": "客户端",
+      "text": "未验地址最多回 3600 B（3 倍上限）或发 Retry",
+      "reply": true
+    },
+    {
+      "from": "客户端",
+      "to": "CID 感知 L4 LB",
+      "text": "回传 Handshake / Retry Token 完成验址"
+    },
+    {
+      "from": "CID 感知 L4 LB",
+      "to": "QUIC 后端",
+      "text": "解除 3 倍限额，进入正常拥塞控制"
+    },
+    {
+      "from": "客户端",
+      "to": "CID 感知 L4 LB",
+      "text": "切 5G 源 IP 变，但带同一 8 B CID"
+    },
+    {
+      "from": "CID 感知 L4 LB",
+      "to": "QUIC 后端",
+      "text": "按 CID 查路由送回原后端（PATH_CHALLENGE 验新址）"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "阶段一：新连接 1200 B 垫片与 3 倍防放大限制"
+    },
+    {
+      "at": 5,
+      "label": "阶段二：NAT 重绑定或切网时的 CID 无缝路由"
+    }
+  ]
+}

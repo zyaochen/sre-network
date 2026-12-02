@@ -1,0 +1,48 @@
+{
+  "type": "table",
+  "title": "RoCEv2 载荷与 CNP 控制帧必须分队列隔离，严禁全优先级开 PFC",
+  "subtitle": "生产三层 Clos 网络基于 Trust DSCP 模式的流量分类、队列映射与流控护栏基线",
+  "columns": [
+    "流量平面类别",
+    "IP DSCP 标记",
+    "队列优先级",
+    "流控与丢包策略",
+    "调度权重与工程职责"
+  ],
+  "rows": [
+    [
+      "常规 TCP / 监控日志",
+      "DSCP 0 (CS0)",
+      "Priority 0",
+      "有损尾丢包 (Lossy)",
+      "DWRR 共享池，与 RDMA 缓冲彻底物理隔离"
+    ],
+    [
+      "RoCEv2 业务数据 (UDP 4791)",
+      "DSCP 26 (AF31)",
+      "Priority 3",
+      "开启 PFC + ECN",
+      "DWRR 大权重保障 + 单口预留 114.7 KiB XOFF"
+    ],
+    [
+      "DCQCN 拥塞通知包 (CNP)",
+      "DSCP 48 (CS6)",
+      "Priority 6",
+      "有损免暂停 (No-PFC)",
+      "Strict Priority 严格高优，防止刹车信号被反压"
+    ],
+    [
+      "BGP / BFD 路由控制面",
+      "DSCP 48 / 56 (CS6/CS7)",
+      "Priority 6 / 7",
+      "有损免暂停 (No-PFC)",
+      "Strict Priority 保底，防 PFC 风暴断路由邻居"
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "main",
+  "callout": {
+    "text": "全网最多给 1–2 个业务优先级开 PFC；把 CNP 与 BGP 关进免暂停高优队列是防死锁的生命线"
+  },
+  "source": "来源：Guo et al. SIGCOMM 2016 Microsoft 生产实践与 NVIDIA mlnx_qos 规范"
+}

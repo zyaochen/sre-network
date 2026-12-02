@@ -1,0 +1,72 @@
+{
+  "type": "sequence",
+  "title": "TLS 1.3 首包带密钥共享，握手压到 1 个 RTT",
+  "subtitle": "TLS 1.2（2 RTT）与 TLS 1.3（1 RTT 及 0-RTT 重放边界）报文交互对比",
+  "source": "来源：RFC 5246（TLS 1.2）与 RFC 8446（TLS 1.3）",
+  "actors": [
+    {
+      "name": "客户端",
+      "sub": "ECDHE 临时密钥"
+    },
+    {
+      "name": "服务端",
+      "sub": "证书与会话票据",
+      "tone": "main"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端",
+      "to": "服务端",
+      "text": "ClientHello（仅协商版本与套件）"
+    },
+    {
+      "from": "服务端",
+      "to": "客户端",
+      "text": "ServerHello + 证书 + ServerKeyExchange",
+      "reply": true
+    },
+    {
+      "from": "客户端",
+      "to": "服务端",
+      "text": "ClientKeyExchange + Finished"
+    },
+    {
+      "from": "服务端",
+      "to": "客户端",
+      "text": "Finished（累计 2 RTT 后才发请求）",
+      "reply": true
+    },
+    {
+      "from": "客户端",
+      "to": "服务端",
+      "text": "ClientHello + key_share（首包带公钥）"
+    },
+    {
+      "from": "服务端",
+      "to": "客户端",
+      "text": "ServerHello + key_share + 加密证书 + Finished",
+      "reply": true
+    },
+    {
+      "from": "客户端",
+      "to": "服务端",
+      "text": "Finished + HTTP 请求（仅隔 1 RTT）"
+    },
+    {
+      "from": "客户端",
+      "to": "服务端",
+      "text": "ClientHello + PSK + 0-RTT Early Data（仅限幂等请求）"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "TLS 1.2 完整握手（耗费 2 RTT）"
+    },
+    {
+      "at": 4,
+      "label": "TLS 1.3 完整握手（耗费 1 RTT）与 0-RTT 恢复"
+    }
+  ]
+}

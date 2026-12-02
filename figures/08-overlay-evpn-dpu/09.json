@@ -1,0 +1,76 @@
+{
+  "type": "tree",
+  "title": "Overlay 异常九成落在 MTU 黑洞、控制面震荡与卸载错配四类根因",
+  "subtitle": "排障先按表象分流：大包挂起、双向死寂、间歇闪断还是单流吞吐暴跌",
+  "root": {
+    "label": "Overlay 隧道通信故障",
+    "sub": "VXLAN 4789 / GENEVE 6081",
+    "children": [
+      {
+        "label": "小包通、大包卡死",
+        "sub": "TLS 握手与大响应挂起",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "内层超 1450 B 且 DF=1",
+            "sub": "ping -M do -s 1422 必丢"
+          },
+          {
+            "label": "Underlay 漏配 9000 B",
+            "sub": "某跳 Spine 仍为 1500 B"
+          }
+        ]
+      },
+      {
+        "label": "单向或双向全不通",
+        "sub": "ARP 或首包有去无回",
+        "tone": "main",
+        "children": [
+          {
+            "label": "安全组拦 UDP 4789/6081",
+            "sub": "外层包被宿主机防火墙丢弃"
+          },
+          {
+            "label": "两端 VNI 或 L3 VNI 失配",
+            "sub": "目的端内核静默丢弃解封包"
+          },
+          {
+            "label": "ARP 抑制漏学静默主机",
+            "sub": "远端缺 Type-2 路由致代答失败"
+          }
+        ]
+      },
+      {
+        "label": "部分主机间歇失联",
+        "sub": "伴随 BGP UPDATE 激增",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "跨柜虚机克隆重复 MAC",
+            "sub": "180 s 跳变 5 次触发路由冻结"
+          },
+          {
+            "label": "ECMP 单路光模块灰故障",
+            "sub": "特定源端口熵落入劣化链路"
+          }
+        ]
+      },
+      {
+        "label": "连通正常吞吐暴跌",
+        "sub": "25G 网卡跑不出 5 Gbps",
+        "tone": "base",
+        "children": [
+          {
+            "label": "隧道硬件 TSO 未开启",
+            "sub": "tx-udp_tnl-segmentation 为 off"
+          },
+          {
+            "label": "网卡固件内层校验和错乱",
+            "sub": "对端 TcpInCsumErrors 持续增长"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：RFC 7432 §15（MAC Mobility）与本文第 6 章 Runbook"
+}

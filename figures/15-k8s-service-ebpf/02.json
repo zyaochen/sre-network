@@ -1,0 +1,45 @@
+{
+  "type": "bars",
+  "title": "EndpointSlice 分片把五千节点单次推送压低 98%",
+  "subtitle": "按每端点约 300 B 序列化体积核算：单副本状态翻转触发全集群 Watch 广播的 API Server 出口流量（示意算例）",
+  "unit": " MiB",
+  "series": [
+    {
+      "name": "单体 Endpoints 全量推送",
+      "tone": "risk"
+    },
+    {
+      "name": "EndpointSlice（上限 100 端点/片）",
+      "tone": "good"
+    }
+  ],
+  "rows": [
+    {
+      "label": "1,000 节点 / 1,000 副本",
+      "values": [
+        300,
+        30
+      ]
+    },
+    {
+      "label": "2,500 节点 / 2,500 副本",
+      "values": [
+        1875,
+        75
+      ]
+    },
+    {
+      "label": "5,000 节点 / 5,000 副本",
+      "values": [
+        7500,
+        150
+      ]
+    }
+  ],
+  "callout": {
+    "label": "O(N²) 广播放大",
+    "text": "5,000 副本完整滚动发布一轮（至少 5,000 次变更）在单体 Endpoints 下累计推送约 35.76 TiB，极易打挂控制面",
+    "tone": "main"
+  },
+  "source": "来源：Kubernetes KEP-752 (EndpointSlice) 与本文控制面流量复算"
+}

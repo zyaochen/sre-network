@@ -1,0 +1,71 @@
+{
+  "type": "tree",
+  "title": "按沙箱卡死、连通中断与吞吐劣化三路定界容器网络故障",
+  "subtitle": "拿到 Pod 网络告警后的首轮分流树；对应第 6 章 12 条核验清单",
+  "source": "来源：本文第 6 章排障 Runbook 汇总",
+  "root": {
+    "label": "Pod 网络故障分流",
+    "sub": "先查 Pod 阶段，再分层定界",
+    "tone": "main",
+    "children": [
+      {
+        "label": "卡在 ContainerCreating",
+        "sub": "CNI ADD 报错",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "本地或集群池耗尽",
+            "sub": "/24 满额或孤儿 IP 泄漏"
+          },
+          {
+            "label": "云子网或 ENI 触顶",
+            "sub": "/24 仅 252 个可用 IP"
+          },
+          {
+            "label": "云 API 并发限流",
+            "sub": "扩容风暴缺 WARM_IP"
+          }
+        ]
+      },
+      {
+        "label": "Running 但跨机不通",
+        "sub": "连通与寻址断裂",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "隧道端口被防火墙拦",
+            "sub": "漏放 UDP 4789 / 6081"
+          },
+          {
+            "label": "BGP 断连或源校验",
+            "sub": "云主机未关 Src/Dst Check"
+          },
+          {
+            "label": "rp_filter=1 误杀回包",
+            "sub": "非对称路径需置 0 或 2"
+          }
+        ]
+      },
+      {
+        "label": "小包通但大包挂或慢",
+        "sub": "容量与卸载劣化",
+        "tone": "base",
+        "children": [
+          {
+            "label": "1450 B 内层分片黑洞",
+            "sub": "DF=1 大包遭静默丢弃"
+          },
+          {
+            "label": "缺隧道 TSO 软切分",
+            "sub": "25G 网卡跌破 5 Gbps"
+          },
+          {
+            "label": "MACVLAN 撞表或被拦",
+            "sub": "切换 IPVLAN L3/L3S"
+          }
+        ]
+      }
+    ]
+  }
+}

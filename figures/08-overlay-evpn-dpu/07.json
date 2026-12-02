@@ -1,0 +1,45 @@
+{
+  "type": "milestones",
+  "title": "虚拟交换历经四代演进，DPU 把宿主机网络 CPU 损耗压到 0 核",
+  "subtitle": "从内核逐包查表、用户态轮询到独立片上系统（SoC + 可编程流水线）硬隔离",
+  "items": [
+    {
+      "when": "第 1 代 · 2009",
+      "title": "Linux Bridge 与早期精确流表 OVS",
+      "lines": [
+        "首包频发 Netlink Upcall 陷入用户态 ovs-vswitchd",
+        "端口扫描或短流风暴可吃掉宿主机 6–12 个物理核"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "第 2 代 · 2015",
+      "title": "OVS Megaflow 缓存与 OVS-DPDK",
+      "lines": [
+        "元组空间搜索（TSS）通配符缓存大幅压降穿透率",
+        "DPDK 绕过内核达线速，但 PMD 轮询独占 2–8 个物理核"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "第 3 代 · 2017",
+      "title": "SR-IOV + Switchdev 硬件流表卸载",
+      "lines": [
+        "VF Representor 经 tc flower 将流表下刷网卡 eSwitch",
+        "首包慢路径建流，后续包走网卡 ASIC 实现 0 核轮询"
+      ],
+      "tone": "main"
+    },
+    {
+      "when": "第 4 代 · 2017–2026",
+      "title": "云厂商 SmartNIC / DPU / IPU 独立底座",
+      "lines": [
+        "AWS Nitro、Google Titanium、NVIDIA BlueField 规模落地",
+        "封装、加密、有状态安全组全下沉，裸金属与虚机控制面统一"
+      ],
+      "tone": "good",
+      "now": true
+    }
+  ],
+  "source": "来源：Pfaff et al. NSDI 2015、Linux Switchdev 文档与 AWS Nitro 公开资料"
+}
