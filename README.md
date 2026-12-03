@@ -6,6 +6,17 @@
 
 在线阅读：<https://zyaochen.github.io/sre-network/>，带侧边目录、全文搜索、深浅色切换和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
+## SRE 系列六书
+
+本书是六卷 SRE 工程电子书系列的通信与网络卷，各卷分工如下：
+
+- [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)（可靠性目标、度量、事故、变更与 Agent 闭环）
+- **[SRE-Network](https://zyaochen.github.io/sre-network/)**（本仓：协议栈、Clos 机房、骨干多活、云原生 eBPF 与万卡 RDMA 网络）
+- [SRE-System](https://zyaochen.github.io/sre-system/)（Linux 内核、NUMA/KVM 虚拟化、容器运行时、K8s 混部与 AI 节点系统）
+- [SRE-Data](https://zyaochen.github.io/sre-data/)（B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据底座）
+- [SRE-Security](https://zyaochen.github.io/sre-security/)（PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算）
+- [SRE-Observability](https://zyaochen.github.io/sre-observability/)（直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps）
+
 ## 目录结构
 
 | 路径 | 内容 |
