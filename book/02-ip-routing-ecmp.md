@@ -12,9 +12,9 @@
 - **`mtr` 中间跳丢包不等于业务丢包，先看末跳是否为 0%**。路由器转发面由 ASIC 线速直通，而 `TTL` 归 0 的 ICMP `Time Exceeded` 需上送控制面 CPU 生成，常被控制面保护（CoPP）限速丢弃 [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_Traceroute_N45.pdf)；末跳 0% 丢包即可排除中间跳转发故障。
 - **主路由表只是 32766 号规则，策略路由在它之前截胡选路**。Linux 按 `ip rule` 优先级从 `0`（`local` 表 255）向 `32766`（`main` 表 254）和 `32767`（`default` 表 253）顺序查表 [[9]](https://docs.kernel.org/networking/ip-sysctl.html)；多网卡「源进源出」与 Cilium/Istio `fwmark` 透明拦截均靠在 32766 之前插入高优规则。
 - **ECMP 不等于流量均分，单路摘除会引发 93.75% 哈希重排**。16 条等价路径跑 8 条大象流碰撞概率达 87.92%，扩至 64 条仍有 36.6%；传统取模在 16 路坏 1 路时重排 $`15/16 = 93.75\%`$ 存量流，需开启四层五元组哈希并配合 Linux 5.19 弹性下一跳组（128 个哈希桶）将迁移流压至 6.25% [[11]](https://datatracker.ietf.org/doc/html/rfc2992) [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
-- **大规模网络里非对称路由是常态，`rp_filter=1` 与有状态防火墙是两大杀手**。Linux 反向路径过滤实际生效值取 `max(conf.all.rp_filter, conf.<iface>.rp_filter)` [[9]](https://docs.kernel.org/networking/ip-sysctl.html)，多网卡或 BGP 节点须显式设为松散模式 `2`（隧道/DSR 设为 `0`）[[15]](https://datatracker.ietf.org/doc/html/rfc3704)。
+- **大规模网络里非对称路由是常态，`rp_filter=1` 与有状态防火墙是两个关键的问题根源**。Linux 反向路径过滤实际生效值取 `max(conf.all.rp_filter, conf.<iface>.rp_filter)` [[9]](https://docs.kernel.org/networking/ip-sysctl.html)，多网卡或 BGP 节点须显式设为松散模式 `2`（隧道/DSR 设为 `0`）[[15]](https://datatracker.ietf.org/doc/html/rfc3704)。
 
-围绕 SRE 管网络的四个核心维度，本篇补齐跨子网转发底座：**连通与寻址**拆解 FIB 最长前缀匹配、`ip rule` 多表与双栈选路；**容量与排队**量化 ECMP 大象流极化导致局部上联打满的概率；**故障域与收敛**评估明细路由泄露劫持半径与下一跳摘除重排比例；**可观测与护栏**给出 `ip route get`、`nstat`、Paris `traceroute` / `mtr` 与前缀长度门禁判据。
+围绕 SRE 管网络的四个核心维度，本篇补齐跨子网转发底座：连通与寻址拆解 FIB 最长前缀匹配、`ip rule` 多表与双栈选路；容量与排队量化 ECMP 大象流极化导致局部上联打满的概率；故障域与收敛评估明细路由泄露劫持半径与下一跳摘除重排比例；可观测与护栏给出 `ip route get`、`nstat`、Paris `traceroute` / `mtr` 与前缀长度门禁判据。
 
 数据包进入 Linux 三层栈（`ip_rcv` → `ip_route_input_noref`）依次闯过 5 步：第 1 步 `fib_validate_source` 执行反向校验（`rp_filter = 0 / 1 / 2`）；第 2 步沿 `ip rule` 从 `0` 经自定义规则查至 `32766` 主表；第 3 步在 LC-trie 比对掩码（`/32` 优先于 `/25` 与 `/24`）；第 4 步按五元组或流标签做 ECMP 哈希选定唯一 `nexthop`；第 5 步将 `TTL` 减 1（归 0 回 ICMP），再查邻居表（见 [NET-01](./01-l2-l3-mtu.md)）封装发包 [[1]](https://datatracker.ietf.org/doc/html/rfc791) [[9]](https://docs.kernel.org/networking/ip-sysctl.html)。
 
@@ -28,13 +28,13 @@
 | 第 4 章 · 非对称与 `rp_filter` | 抓包看到 SYN 进网卡但应用收不到，包被谁吃掉了？ | RFC 3704 uRPF、`max(all,iface)`、`conntrack` | `nstat -az`、`ip route get ... iif` |
 | 第 5–6 章 · 双栈差异与 Runbook | IPv6 黑洞为何表现为连接慢 250 ms？开启转发为何丢默认路由？ | RFC 8305 Happy Eyeballs、`accept_ra=2` | `ip -6 route get`、`pwru`、`tcpdump` |
 
-## 第 1 章 · CIDR、RIB/FIB 分离与最长前缀匹配：掩码长度永远压倒管理距离
+## 第 1 章 · CIDR、RIB/FIB 分离与最长前缀匹配：转发面按最长前缀匹配，掩码长度优于管理距离
 
-任何三层路由排障的第一铁律，是把**控制面怎样选出路由**和**转发面怎样匹配数据包**彻底拆开：前者看协议可信度与开销，后者只看前缀掩码谁更长。
+任何三层路由排障的第一条原则，是把控制面怎样选出路由和转发面怎样匹配数据包分开处理：前者看协议可信度与开销，后者只看前缀掩码谁更长。
 
 ### 1.1 CIDR 无类编址算术与公有云子网保留地址
 
-RFC 4632 定义的无类域间路由（CIDR）用可变长前缀 `/p` 切分 32 位 IPv4（及 128 位 IPv6）地址空间，兼顾小网段分配与边界超网聚合 [[3]](https://datatracker.ietf.org/doc/html/rfc4632)。IPv4 前缀 `/p` 共含 $`2^{32-p}`$ 个地址：物理网络扣除网络号与广播号 2 个保留位（点对点链路可按 RFC 3021 用 `/31`）；公有云 VPC 子网通常保留 **4 到 5 个地址**（网络号、VPC 网关、云 DNS/元数据与广播号）。用 `tools/arith.py`（见 [NET-22](./22-network-arithmetic.md)）复算：
+RFC 4632 定义的无类域间路由（CIDR）用可变长前缀 `/p` 切分 32 位 IPv4（及 128 位 IPv6）地址空间，兼顾小网段分配与边界超网聚合 [[3]](https://datatracker.ietf.org/doc/html/rfc4632)。IPv4 前缀 `/p` 共含 $`2^{32-p}`$ 个地址：物理网络扣除网络号与广播号 2 个保留位（点对点链路可按 RFC 3021 用 `/31`）；公有云 VPC 子网通常保留 4 到 5 个地址（网络号、VPC 网关、云 DNS/元数据与广播号）。用 `tools/arith.py`（见 [NET-22](./22-network-arithmetic.md)）复算：
 
 ```bash
 $ python3 tools/arith.py cidr 24 2
@@ -49,9 +49,9 @@ total 128 IPs, usable 126 (reserved 2)
 
 ### 1.2 控制面 RIB 与转发面 FIB：为什么 `/25` 永远赢过 AD 更优的 `/24`
 
-路由器与运行 FRRouting / BIRD 的 Linux 主机严格分离**路由信息库（RIB，控制面）**与**转发信息库（FIB，数据面）** [[4]](https://datatracker.ietf.org/doc/html/rfc1812)：
+路由器与运行 FRRouting / BIRD 的 Linux 主机严格分离路由信息库（RIB，控制面）与转发信息库（FIB，数据面） [[4]](https://datatracker.ietf.org/doc/html/rfc1812)：
 
-1. **相同前缀在控制面比管理距离（AD）**：当 eBGP、OSPF、iBGP 同时通告**完全相同的 `10.20.0.0/24`** 时，控制面先比 AD（直连 `0`、静态 `1`、eBGP `20`、OSPF `110`、iBGP `200`，Linux 对应 `metric`），同协议再比内部开销（`Local_Pref`、`AS_PATH`、`Cost`），胜出者写入 RIB 与 FIB。
+1. **相同前缀在控制面比管理距离（AD）**：当 eBGP、OSPF、iBGP 同时通告完全相同的 `10.20.0.0/24` 时，控制面先比 AD（直连 `0`、静态 `1`、eBGP `20`、OSPF `110`、iBGP `200`，Linux 对应 `metric`），同协议再比内部开销（`Local_Pref`、`AS_PATH`、`Cost`），胜出者写入 RIB 与 FIB。
 2. **不同掩码并存进 FIB**：若远端误泄露 `10.20.0.0/25`（AD 200），它与 `10.20.0.0/24` 前缀不同不发生竞争，RIB 同时保留 AD 20 的 `/24`（淘汰 OSPF AD 110）与 AD 200 的 `/25`，一并下发 FIB。
 3. **转发面只认最长前缀匹配（LPM）**：查目的 `10.20.0.66` 时，25 位掩码胜过 24 位，前半段 128 个 IP 被劫持至绕行或黑洞路径，仅后半段 `10.20.0.128/25` 仍命中预期高速专线 [[3]](https://datatracker.ietf.org/doc/html/rfc4632) [[4]](https://datatracker.ietf.org/doc/html/rfc1812)。
 
@@ -73,15 +73,15 @@ $ ip route get 10.20.0.130
 
 ### 1.3 Linux LC-trie 与交换机硬件 TCAM 容量边界
 
-Linux 自 2.6.39 废除路由缓存后采用**路径压缩与层压缩字典树（LC-trie）** [[5]](https://doi.org/10.1109/49.772439) [[6]](https://docs.kernel.org/networking/fib-trie.html)：折叠单分支前缀并压缩多比特数组 `tnode`，即便装入超 98 万条 IPv4 与 21 万条 IPv6 的全球全表（DFZ），平均查找树深仍仅 2–5 层（见 `/proc/net/fib_trie_stat`），配合 RCU 无锁读单核每秒可查数千万次。
+Linux 自 2.6.39 废除路由缓存后采用路径压缩与层压缩字典树（LC-trie） [[5]](https://doi.org/10.1109/49.772439) [[6]](https://docs.kernel.org/networking/fib_trie.html)：折叠单分支前缀并压缩多比特数组 `tnode`，即便装入超 98 万条 IPv4 与 21 万条 IPv6 的全球全表（DFZ），平均查找树深仍仅 2–5 层（见 `/proc/net/fib_trie_stat`），配合 RCU 无锁读单核每秒可查数千万次。
 
-而物理交换机 ASIC 依赖高成本 **TCAM** 或片上 ALPM 单周期查表，浅缓冲 ToR 硬件 LPM 容量常仅 **32K–128K 条**（IPv6 128 位前缀约占 2–4 倍资源）。一旦误灌全球 BGP 全表或十万级 `/32` 明细路由造成硬件 FIB 溢出，新路由退回慢速 CPU 软转发，会瞬间打爆交换机控制面（前缀聚合设计见 [NET-07](./07-dc-bgp-bfd.md)）。
+而物理交换机 ASIC 依赖高成本 TCAM 或片上 ALPM 单周期查表，浅缓冲 ToR 硬件 LPM 容量常仅 32K–128K 条（IPv6 128 位前缀约占 2–4 倍资源）。一旦误灌全球 BGP 全表或十万级 `/32` 明细路由造成硬件 FIB 溢出，新路由退回慢速 CPU 软转发，会瞬间打爆交换机控制面（前缀聚合设计见 [NET-07](./07-dc-bgp-bfd.md)）。
 
 ### 1.4 `TTL` 递减、Paris Traceroute 与 `mtr` 中间跳「假丢包」判读
 
-IPv4 报头设 8 bit `TTL`（Linux 默认 `64`）[[1]](https://datatracker.ietf.org/doc/html/rfc791)，IPv6 称 `Hop Limit`（并取消三层首部校验和加速转发）[[2]](https://datatracker.ietf.org/doc/html/rfc8200)。每跳将 `TTL` 减 1，归 `0` 时丢包并回送 **ICMP Type 11 Code 0（Time Exceeded）** [[4]](https://datatracker.ietf.org/doc/html/rfc1812)。使用 `traceroute` / `mtr` 排障须避开两大陷阱：
+IPv4 报头设 8 bit `TTL`（Linux 默认 `64`）[[1]](https://datatracker.ietf.org/doc/html/rfc791)，IPv6 称 `Hop Limit`（并取消三层首部校验和加速转发）[[2]](https://datatracker.ietf.org/doc/html/rfc8200)。每跳将 `TTL` 减 1，归 `0` 时丢包并回送 ICMP Type 11 Code 0（Time Exceeded） [[4]](https://datatracker.ietf.org/doc/html/rfc1812)。使用 `traceroute` / `mtr` 排障须避开两大陷阱：
 
-1. **端口递增导致 ECMP 路径乱跳**：传统 UDP `traceroute` 逐包递增目的端口，使相邻 `TTL` 探测落入不同 ECMP 分支画出假环路；**Paris Traceroute** 保持五元组恒定以锁定单条流路径 [[8]](https://dl.acm.org/doi/10.1145/1177080.1177100)（或用 `traceroute -T -p 443`）。
+1. **端口递增导致 ECMP 路径乱跳**：传统 UDP `traceroute` 逐包递增目的端口，使相邻 `TTL` 探测落入不同 ECMP 分支画出假环路；Paris Traceroute 保持五元组恒定以锁定单条流路径 [[8]](https://dl.acm.org/doi/10.1145/1177080.1177100)（或用 `traceroute -T -p 443`）。
 2. **控制面 CoPP 限速被误判为转发丢包**：Steenbergen 在 NANOG 45 指出，核心路由器硬件转发与 CPU 生成 ICMP 超时报文完全隔离，控制面保护（CoPP）会限速丢弃超额超时回包 [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_Traceroute_N45.pdf)。
 
 看一组发送 100 个探测包的 `mtr -rwzbc 100` 输出：
@@ -96,7 +96,7 @@ HOST: app-node-07               Loss%   Snt   Last   Avg  Best  Wrst StDev
   5. AS65002 198.51.100.88       0.0%   100   12.4  12.4  12.2  13.1   0.2
 ```
 
-第 1 跳 ToR 接入网关、第 2 跳 Spine 交换机、第 4 跳对端汇聚交换机与第 5 跳目标业务主机均为 `0%`，唯独第 3 跳骨干核心路由器显示 **45%** 丢包。后两跳 100 个包全部穿过第 3 跳无损往返，证明第 3 跳端到端 `0%` 真实丢包，45% 纯属 CoPP 限速；**唯有从某跳起一路延续至末跳的丢包，才是真实链路故障** [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_Traceroute_N45.pdf)。
+第 1 跳 ToR 接入网关、第 2 跳 Spine 交换机、第 4 跳对端汇聚交换机与第 5 跳目标业务主机均为 `0%`，唯独第 3 跳骨干核心路由器显示 45% 丢包。后两跳 100 个包全部穿过第 3 跳无损往返，证明第 3 跳端到端 `0%` 真实丢包，45% 纯属 CoPP 限速；唯有从某跳起一路延续至末跳的丢包，才是真实链路故障 [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_Traceroute_N45.pdf)。
 
 ![中间跳 45% 丢包而末跳 0%，根因是控制面限速](assets/02-ip-routing-ecmp/fig-03.svg)
 
@@ -128,17 +128,17 @@ $ ip route get 203.0.113.55 from 198.51.100.10
 203.0.113.55 from 198.51.100.10 via 198.51.100.1 dev eth1 table 100 uid 0
 ```
 
-注意：**若表 `100` 未命中目的 IP，内核会继续向下滑落查 `32766` 号 `main` 表**，故自定义表必须补齐直连网段与默认路由（若需禁滑落可追加 `unreachable default`）。
+注意：若表 `100` 未命中目的 IP，内核会继续向下滑落查 `32766` 号 `main` 表，故自定义表必须补齐直连网段与默认路由（若需禁滑落可追加 `unreachable default`）。
 
 ![策略路由按优先级顺序查表，先于 32766 号主表命中](assets/02-ip-routing-ecmp/fig-04.svg)
 
 ### 2.2 `fwmark` 透明引流：Cilium 与服务网格如何无感接管数据包
 
-云原生网络高频依赖匹配内核内存字段 `sk_buff->mark` 的 **`fwmark` 规则**（不改动线上 IP 头）。以 Cilium L7 代理或 Istio TPROXY 透明拦截为例（见 [NET-15](./15-k8s-service-ebpf.md)、[NET-16](./16-gateway-service-mesh.md)）：eBPF 或 `mangle` 钩子给目标包打上标记 `0x200/0xf00`；路由查找命中优先级 `200` 规则查表 `200`；表 `200` 内的 `local default dev lo scope host` 将任意目的 IP 视作本机流量送入环回口，交由开启 `IP_TRANSPARENT` 的本地 Envoy 无损接管。排查宿主机流量被神秘劫持时，先敲 `ip rule show` 再逐张查自定义表。
+云原生网络高频依赖匹配内核内存字段 `sk_buff->mark` 的 `fwmark` 规则（不改动线上 IP 头）。以 Cilium L7 代理或 Istio TPROXY 透明拦截为例（见 [NET-15](./15-k8s-service-ebpf.md)、[NET-16](./16-gateway-service-mesh.md)）：eBPF 或 `mangle` 钩子给目标包打上标记 `0x200/0xf00`；路由查找命中优先级 `200` 规则查表 `200`；表 `200` 内的 `local default dev lo scope host` 将任意目的 IP 视作本机流量送入环回口，交由开启 `IP_TRANSPARENT` 的本地 Envoy 无损接管。排查宿主机流量被神秘劫持时，先敲 `ip rule show` 再逐张查自定义表。
 
 ### 2.3 Linux VRF：在单台宿主机内切分零串扰的三层路由域
 
-当网关、SONiC 白盒交换机或裸金属节点同时承载管理网、存储网与重叠租户地址（如多个 `10.0.0.0/8`）时，Linux 4.3+ 提供基于 `l3mdev` 的原生 **VRF** [[10]](https://docs.kernel.org/networking/vrf.html)，无需像 Netns 那样隔离全部进程视图（见 [NET-14](./14-container-cni.md)）：
+当网关、SONiC 白盒交换机或裸金属节点同时承载管理网、存储网与重叠租户地址（如多个 `10.0.0.0/8`）时，Linux 4.3+ 提供基于 `l3mdev` 的原生 VRF [[10]](https://docs.kernel.org/networking/vrf.html)，无需像 Netns 那样隔离全部进程视图（见 [NET-14](./14-container-cni.md)）：
 
 ```bash
 $ ip link add vrf-mgmt type vrf table 1001 && ip link set dev vrf-mgmt up
@@ -152,13 +152,13 @@ $ ip vrf exec vrf-mgmt ping -c 2 192.0.2.1
 
 ## 第 3 章 · ECMP 等价多路径：生日悖论极化、五元组散列与弹性哈希桶
 
-单根物理链路速率总有上限，现代 Spine-Leaf 数据中心与骨干网全面依赖 **ECMP（Equal-Cost Multi-Path，等价多路径路由）**：在 FIB 同一个前缀下并列挂载 $`m`$ 个开销相等的下一跳（如 16 台或 64 台 Spine 交换机），把总带宽横向扩展 $`m`$ 倍 [[11]](https://datatracker.ietf.org/doc/html/rfc2992) [[12]](https://datatracker.ietf.org/doc/html/rfc2991)。但生产排障最经典的误区，就是想当然地以为「16 条 25 Gbps 上联等于一根无阻塞的 400 Gbps 大水管」。
+单根物理链路速率总有上限，现代 Spine-Leaf 数据中心与骨干网全面依赖 ECMP（Equal-Cost Multi-Path，等价多路径路由）：在 FIB 同一个前缀下并列挂载 $`m`$ 个开销相等的下一跳（如 16 台或 64 台 Spine 交换机），把总带宽横向扩展 $`m`$ 倍 [[11]](https://datatracker.ietf.org/doc/html/rfc2992) [[12]](https://datatracker.ietf.org/doc/html/rfc2991)。但生产排障最经典的误区，就是想当然地以为「16 条 25 Gbps 上联等于一根无阻塞的 400 Gbps 大水管」。
 
 ### 3.1 为什么不能逐包轮询？大象流碰撞的生日悖论算术
 
 RFC 2991 解释了为何标准以太网不做逐包轮询（Per-Packet Round-Robin）：不同路径时延差会造成同一 TCP 流严重乱序，连续 3 个 DupACK 即误触发快速重传与拥塞窗口腰斩（见 [NET-03](./03-tcp-congestion.md)）[[12]](https://datatracker.ietf.org/doc/html/rfc2991)（AI 集群需靠网卡乱序重排硬件才可启用逐包喷洒，见 [NET-20](./20-gpu-fabric-sre.md)）。
 
-标准 ECMP 遂采用**逐流哈希（Per-Flow Hashing）**。海量微小的老鼠流能借大数定律摊平，但少量打满单口的大象流（存储迁移、备份、AI 通信）在均匀随机哈希下受**生日悖论**支配。$`m`$ 条等价路径并发跑 $`k`$ 条大象流时，至少两条撞进同一链路的概率为：
+标准 ECMP 遂采用逐流哈希（Per-Flow Hashing）。小的鼠流、即大量小流量能借大数定律摊平，但少量打满单口的大象流（存储迁移、备份、AI 通信）在均匀随机哈希下受生日悖论支配。$`m`$ 条等价路径并发跑 $`k`$ 条大象流时，至少两条撞进同一链路的概率为：
 
 $$P_{\text{collision}}(m, k) = 1 - \prod_{i=0}^{k-1} \frac{m - i}{m}$$
 
@@ -175,10 +175,10 @@ P(at least one ECMP collision) = 87.10%
 
 | 并发大象流数 $`k`$ | 2 | 4 | 6 | 8 | 12 | 16 |
 |---|---|---|---|---|---|---|
-| **16 条等价路径** | 6.25% | 33.35% | 65.63% | **87.92%** | 99.69% | 100% |
-| **64 条等价路径** | 1.56% | 9.11% | 21.45% | **36.6%** | 66.69% | **87.1%** |
+| 16 条等价路径 | 6.25% | 33.35% | 65.63% | 87.92% | 99.69% | 100% |
+| 64 条等价路径 | 1.56% | 9.11% | 21.45% | 36.6% | 66.69% | 87.1% |
 
-16 路 ECMP 仅半载（$`k=8`$ 条大象流）碰撞率已高达 **87.92%**；即便路径翻 4 倍至 64 路，8 条流仍有 **36.6%** 碰撞率，16 条流更达 **87.1%**。监控 ECMP 严禁只看总带宽均值，必须采集成员口偏斜度（Max/Avg Skew）。
+16 路 ECMP 仅半载（$`k=8`$ 条大象流）碰撞率已高达 87.92%；即便路径翻 4 倍至 64 路，8 条流仍有 36.6% 碰撞率，16 条流更达 87.1%。监控 ECMP 不能只看总带宽均值，要采集成员口偏斜度（Max/Avg Skew）。
 
 ![16 条等价路径跑 8 条大象流时，哈希碰撞概率高达 87.92%](assets/02-ip-routing-ecmp/fig-05.svg)
 
@@ -190,13 +190,13 @@ Linux 4.12+ 通过 `net.ipv4.fib_multipath_hash_policy`（及 IPv6 同名 sysctl
 - **策略 `1`（四层五元组，生产必配）**：算五元组或 IPv6 20 bit 流标签，将多连接打散到全部 16 条路。
 - **策略 `2` / `3`（Linux 5.13+）**：支持剥离外层隧道按内层头或自定义掩码散列。
 
-IPv6 报头原生带有 **20 bit 流标签（Flow Label，RFC 6437）** [[13]](https://datatracker.ietf.org/doc/html/rfc6437)，Linux 默认 `net.ipv6.auto_flowlabels = 1` 按五元组自动填充随机标签，即便 IPsec 加密隐藏端口也能无损散列。多级 Clos 交换机还须错开各层 Hash Seed 防止级联极化（见 [NET-07](./07-dc-bgp-bfd.md)）。
+IPv6 报头原生带有 20 bit 流标签（Flow Label，RFC 6437） [[13]](https://datatracker.ietf.org/doc/html/rfc6437)，Linux 默认 `net.ipv6.auto_flowlabels = 1` 按五元组自动填充随机标签，即便 IPsec 加密隐藏端口也能无损散列。多级 Clos 交换机还须错开各层 Hash Seed 防止级联极化（见 [NET-07](./07-dc-bgp-bfd.md)）。
 
 ### 3.3 下一跳摘除震荡与 Linux 5.19 弹性下一跳组（Resilient Nexthop）
 
-传统 ECMP 用简单取模 $`H \bmod N`$ 选路 [[11]](https://datatracker.ietf.org/doc/html/rfc2992)。若上游挂载 16 台有状态 Anycast L4 节点，摘除 1 台使 $`N`$ 由 16 变 15 时，高达 **$`15/16 = 93.75\%`$ 的存量连接会瞬间重排**到陌生节点触发 TCP `RST`（这也是 Google Maglev 发明一致性哈希表的根因 [[16]](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)）。
+传统 ECMP 用简单取模 $`H \bmod N`$ 选路 [[11]](https://datatracker.ietf.org/doc/html/rfc2992)。若上游挂载 16 台有状态 Anycast L4 节点，摘除 1 台使 $`N`$ 由 16 变 15 时，高达 $`15/16 = 93.75\%`$ 的存量连接会瞬间重排到陌生节点触发 TCP `RST`（这也是 Google Maglev 发明一致性哈希表的根因 [[16]](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)）。
 
-Linux 5.19+ 引入 `ip nexthop` **弹性下一跳组（Resilient Next-hop Group）** [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)，通过固定 `128`（2 的幂）个哈希桶解耦哈希值与下一跳：
+Linux 5.19+ 引入 `ip nexthop` 弹性下一跳组（Resilient Next-hop Group） [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)，通过固定 `128`（2 的幂）个哈希桶解耦哈希值与下一跳：
 
 ```bash
 $ sysctl -w net.ipv4.fib_multipath_hash_policy=1 net.ipv6.fib_multipath_hash_policy=1
@@ -207,13 +207,13 @@ $ ip nexthop add id 100 group 1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16 \
 $ ip route replace 203.0.113.100/32 nhid 100
 ```
 
-128 个哈希桶初始每路分 8 个；16 路坏 1 路时其余 120 个桶纹丝不动，**仅故障路的 8 个桶（$`8/128 = 6.25\%`$）平滑迁移**；节点恢复后仅趁 `idle_timer` 空闲期迁回，做到长连接零中断 [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
+128 个哈希桶初始每路分 8 个；16 路坏 1 路时其余 120 个桶纹丝不动，仅故障路的 8 个桶（$`8/128 = 6.25\%`$）平滑迁移；节点恢复后仅趁 `idle_timer` 空闲期迁回，做到长连接零中断 [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
 
 ![弹性下一跳组把 16 路单点摘除的流迁移比例压到 6.25%](assets/02-ip-routing-ecmp/fig-06.svg)
 
 ## 第 4 章 · 非对称路由与反向路径过滤：单通黑洞的幕后推手
 
-在单网关办公网里，数据包从哪根网线出去就从哪根网线回来；一旦踏入多机房骨干、多网卡服务器或 Anycast 架构，「去程走路径 A、回程走路径 B」的**非对称路由（Asymmetric Routing）** 立刻从异常变成日常。IP 协议本身是无状态的，完全允许来回路径不一致，真正制造单通黑洞的是主机与中间盒上的状态假设。
+在单网关办公网里，数据包从哪根网线出去就从哪根网线回来；一旦踏入多机房骨干、多网卡服务器或 Anycast 架构，「去程走路径 A、回程走路径 B」的非对称路由（Asymmetric Routing）立刻从异常变成日常。IP 协议本身是无状态的，完全允许来回路径不一致，制造单通黑洞的是主机与中间盒上的状态假设。
 
 ### 4.1 为什么大规模生产网络里非对称路由不可避免？
 
@@ -228,17 +228,17 @@ $ ip route replace 203.0.113.100/32 nhid 100
 
 RFC 3704（BCP 84）定义了防源地址伪造的单播反向路径转发（uRPF），Linux 在 `fib_validate_source()` 提供三档 `rp_filter` [[9]](https://docs.kernel.org/networking/ip-sysctl.html) [[15]](https://datatracker.ietf.org/doc/html/rfc3704)：
 
-- **`1` · 严格模式（Strict，主流发行版常见默认）**：将源 IP 当目的 IP 反向查表，**最佳出接口必须等于入接口**，否则静默丢弃并累加 SNMP 计数 `IpExtIPReversePathFilter`。
+- **`1` · 严格模式（Strict，主流发行版常见默认）**：将源 IP 当目的 IP 反向查表，最佳出接口必须等于入接口，否则静默丢弃并累加 SNMP 计数 `IpExtIPReversePathFilter`。
 - **`2` · 松散模式（Loose，多宿主与 BGP 节点推荐基线）**：源 IP 在任意路由表可达即放行 [[15]](https://datatracker.ietf.org/doc/html/rfc3704)。
 - **`0` · 完全关闭（Disabled）**：不校验源地址可达性，用于 DSR 后端与复杂容器 Overlay。
 
 ![非对称路由主机开启严格模式 rp_filter 会静默丢弃入包](assets/02-ip-routing-ecmp/fig-07.svg)
 
-务必要避开内核**`max()` 求值陷阱** [[9]](https://docs.kernel.org/networking/ip-sysctl.html)：
+要避开内核`max()` 求值的陷阱 [[9]](https://docs.kernel.org/networking/ip-sysctl.html)：
 
 $$\text{effective\_rp\_filter}(\text{iface}) = \max\bigl(\texttt{net.ipv4.conf.all.rp\_filter},\ \texttt{net.ipv4.conf.}\langle\text{iface}\rangle\texttt{.rp\_filter}\bigr)$$
 
-若 `conf.all.rp_filter=1`，单改 `conf.eth1.rp_filter=0` 得到 `max(1, 0) = 1` 依然是严格模式！要关闭某口须同时把 `all` 降为 `0`；跑松散模式 `2` 则将 `all`、`default` 与接口统一设为 `2`：
+若 `conf.all.rp_filter=1`，单改 `conf.eth1.rp_filter=0` 得到 `max(1, 0) = 1` 依然是严格模式。要关闭某口须同时把 `all` 降为 `0`；跑松散模式 `2` 则将 `all`、`default` 与接口统一设为 `2`：
 
 ```bash
 $ nstat -az IpExtIPReversePathFilter IpExtInNoRoutes
@@ -253,14 +253,16 @@ $ sysctl -w net.ipv4.conf.all.rp_filter=2 net.ipv4.conf.eth1.rp_filter=2
 
 ### 4.3 有状态防火墙、`conntrack` 半边连接与 ICMP Redirect 安全基线
 
-非对称路径的第二道关卡是**有状态防火墙与 `nf_conntrack`**（见 [NET-05](./05-linux-netstack.md)）：正向 `SYN` 走 FW-A、反向 `SYN-ACK` 走未同步状态的 FW-B 时，FW-B 因查无前置状态将其判为 `INVALID` 丢弃；即便开启 `nf_conntrack_tcp_loose=1`，漏看 `SYN` 阶段窗口缩放因子也会把后续超 64 KiB 窗口的大包误判越界丢弃。故 ECMP 路由层严禁串接无状态同步防火墙。同时生产基线应关闭易被中间人利用的 ICMP Redirect（Type 5）[[4]](https://datatracker.ietf.org/doc/html/rfc1812)：
+非对称路径的第二道关卡是有状态防火墙与 `nf_conntrack`（见 [NET-05](./05-linux-netstack.md)）：正向 `SYN` 走 FW-A、反向 `SYN-ACK` 走未同步状态的 FW-B 时，FW-B 因查无前置状态将其判为 `INVALID` 丢弃；即便开启 `nf_conntrack_tcp_loose=1`，漏看 `SYN` 阶段窗口缩放因子也会把后续超 64 KiB 窗口的大包误判越界丢弃。故 ECMP 路由层不能串接无状态同步防火墙。同时生产基线应关闭易被中间人利用的 ICMP Redirect（Type 5）[[4]](https://datatracker.ietf.org/doc/html/rfc1812)：
 
 ```bash
 $ sysctl -w net.ipv4.conf.all.accept_redirects=0 net.ipv4.conf.all.send_redirects=0
 $ sysctl -w net.ipv6.conf.all.accept_redirects=0
 ```
 
-## 第 5 章 · IPv4/IPv6 双栈路由差异与真实线上故障复盘
+## 第 5 章 · IPv4/IPv6 双栈路由差异与线上故障复盘
+
+> 说明：本章 5.2 是公开披露的事故或漏洞，细节以引用原文为准；其余案例按引用文献描述的机制构造，场景与数字为示意。
 
 把 IPv4 的排障肌肉记忆原封不动搬到 IPv6 双栈环境，会在链路本地下一跳、内核转发开关副作用以及客户端双栈回退机制上连栽跟头。
 
@@ -268,17 +270,17 @@ $ sysctl -w net.ipv6.conf.all.accept_redirects=0
 
 IPv6 选路有三处高频差异：一是 OSPFv3、RA 与无编号 BGP（RFC 8950 支持用 IPv6 下一跳承载 IPv4 前缀 [[19]](https://datatracker.ietf.org/doc/html/rfc8950)，见 [NET-07](./07-dc-bgp-bfd.md)）普遍以链路本地地址 `fe80::/10` 作下一跳，操作路由必须显式指定 `dev <iface>`；二是开启 `net.ipv6.conf.all.forwarding=1`（如装 Docker/K8s）会令默认 `accept_ra=1` 失效，1800 秒老化后丢掉默认路由，必须设物理口 `accept_ra=2` [[9]](https://docs.kernel.org/networking/ip-sysctl.html)；三是 IPv6 无 `rp_filter` sysctl，反向校验改由 `nftables` 的 `fib saddr . iif oif missing drop` 实现。
 
-当 IPv6 路径出现黑洞时，浏览器、`curl` 与 Go 标准库实现的 **RFC 8305（Happy Eyeballs v2）** 会掩盖故障 [[17]](https://datatracker.ietf.org/doc/html/rfc8305)：名字解析并行查 `AAAA` 与 `A`，先收到 `A` 时多等 **50 ms** 等 `AAAA`；`t=0 ms` 优先发 IPv6 `SYN` 落入黑洞；本地等待 **250 ms** 尝试定时器到期后于 `t=250 ms` 发起 IPv4 `SYN`，经 `15 ms` RTT 在 `t=265 ms` 收到 `SYN-ACK`。应用层成功率仍是 100%，但每次新建连接凭空多出 250 ms 延迟，故必须分设 `curl -6` 与 `curl -4` 独立拨测。
+当 IPv6 路径出现黑洞时，浏览器、`curl` 与 Go 标准库实现的 RFC 8305（Happy Eyeballs v2）会掩盖故障 [[17]](https://datatracker.ietf.org/doc/html/rfc8305)：名字解析并行查 `AAAA` 与 `A`，先收到 `A` 时多等 50 ms 等 `AAAA`；`t=0 ms` 优先发 IPv6 `SYN` 落入黑洞；本地等待 250 ms 尝试定时器到期后于 `t=250 ms` 发起 IPv4 `SYN`，经 `15 ms` RTT 在 `t=265 ms` 收到 `SYN-ACK`。应用层成功率仍是 100%，但每次新建连接凭空多出 250 ms 延迟，故必须分设 `curl -6` 与 `curl -4` 独立拨测。
 
 ![Happy Eyeballs 用 250 ms 兜底掩盖了 IPv6 路由黑洞](assets/02-ip-routing-ecmp/fig-08.svg)
 
 ### 5.2 故障复盘一：2019 年更细前缀路由泄露劫持全球大面积互联网流量
 
-2019 年 6 月 24 日，Cloudflare 全球任播流量峰值约 15% 断崖下跌近两小时 [[18]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。根因是一家小型接入商（AS33154）内部的 BGP 优化器将原本仅供本地调优的 **`/21`–`/24` 明细路由**泄露给上游并经 Verizon（AS701）未过滤广播进全球 DFZ。尽管 Cloudflare 通告了属性极优的 **`/20` 聚合前缀**，全球骨干路由器 FIB 按最长前缀匹配无条件让 `/21`–`/24` 胜出，海量流量涌入小接入商窄链路瞬间拥塞黑洞。护栏：边界严格拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（见 [NET-11](./11-internet-bgp-anycast.md) 与 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
+2019 年 6 月 24 日，Cloudflare 全球任播流量峰值约 15% 断崖下跌近两小时 [[18]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。根因是一家小型接入商（AS33154）内部的 BGP 优化器将原本仅供本地调优的 `/21`–`/24` 明细路由泄露给上游并经 Verizon（AS701）未过滤广播进全球 DFZ。尽管 Cloudflare 通告了属性极优的 `/20` 聚合前缀，全球骨干路由器 FIB 按最长前缀匹配无条件让 `/21`–`/24` 胜出，流量涌入小接入商窄链路，在瞬间造成拥塞黑洞。护栏：边界严格拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（见 [NET-11](./11-internet-bgp-anycast.md) 与 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
 
 ### 5.3 故障复盘二：主机新增第二块网卡触发 `max(all, iface)` 半壁机房单通
 
-某存储节点新增 `eth1`（`10.40.8.0/24`）并配置 `conf.eth1.rp_filter=0`，切流后同子网互访正常，跨机柜 `10.40.9.15` 访问 `eth1` 全挂，`tcpdump` 见 `SYN` 但进程无响应。排查见 `nstat` 中 `IpExtIPReversePathFilter` 暴涨，`ip route get 10.40.8.21 from 10.40.9.15 iif eth1` 报 `Invalid cross-device link`：镜像默认 `conf.all.rp_filter=1`，`max(1, 0)=1` 仍为严格模式，跨机柜源反向查主表走 `eth0 != eth1` 被丢弃。将 `all` 与各口统一设为 `2` 并补齐源地址策略路由后恢复。
+某存储节点新增 `eth1`（`10.40.8.0/24`）并配置 `conf.eth1.rp_filter=0`，切流后同子网互访正常，跨机柜 `10.40.9.15` 访问 `eth1` 全挂，`tcpdump` 见 `SYN` 但进程无响应。排查见 `nstat` 中 `IpExtIPReversePathFilter` 上涨，`ip route get 10.40.8.21 from 10.40.9.15 iif eth1` 报 `Invalid cross-device link`：镜像默认 `conf.all.rp_filter=1`，`max(1, 0)=1` 仍为严格模式，跨机柜源反向查主表走 `eth0 != eth1` 被丢弃。将 `all` 与各口统一设为 `2` 并补齐源地址策略路由后恢复。
 
 ### 5.4 故障复盘三：宿主机开启转发 30 分钟后引发全站 +250 ms 延迟毛刺
 
@@ -286,22 +288,22 @@ IPv6 选路有三处高频差异：一是 OSPFv3、RA 与无编号 BGP（RFC 895
 
 ## 第 6 章 · Runbook：IP 选路异常、ECMP 极化与非对称丢包排障清单
 
-遇到跨网段不通、抓包可见但进程不收包、单条上联打满或双栈建连固定慢 250 ms，严禁盲改默认网关，按以下决策树与 12 项核查清单在 5 分钟内锁定根因：
+遇到跨网段不通、抓包可见但进程不收包、单条上联打满或双栈建连固定慢 250 ms，不能盲目改默认网关，按以下决策树与 12 项核查清单在 5 分钟内锁定根因：
 
 ![三层排障先查内核选路与丢包计数，再分段隔离链路](assets/02-ip-routing-ecmp/fig-09.svg)
 
-- [ ] **1. 用内核模拟真实出向选路（防明细前缀劫持）**：执行 `ip route get <dst_ip>`（带源地址测 `ip route get <dst_ip> from <src_ip>`；IPv6 加 `-6`）。**判据**：核对返回的 `via <nexthop> dev <iface> table <id>` 是否符合预期；若意外走偏，用 `ip route show to match <dst_ip>` 揪出掩码更长的 `/25` 或 `/32` 泄露路由。
-- [ ] **2. 核查策略路由优先级链与自定义路由表**：执行 `ip rule show` 与 `ip -6 rule show`，对排在 `32766`（`main` 表 254）之前的每条规则执行 `ip route show table <id>`。**判据**：多网卡「源进源出」表内必须同时具备直连子网路由与默认网关；排查 `fwmark`（如 `0x200/0xf00`）是否将流量误引流至本地环回代理。
-- [ ] **3. 确认进程或网卡是否处于独立 VRF 路由域**：执行 `ip vrf show` 与 `ip link show dev <iface>` 检查是否存在 `master <vrf-name>`。**判据**：归属 VRF 的网卡不在 `main` 表选路，必须用 `ip route show vrf <vrf-name>` 查看路由，并确认全局守护进程已开启 `net.ipv4.tcp_l3mdev_accept=1`。
-- [ ] **4. 排查 `rp_filter` 入向反向路径静默丢包**：间隔 5 秒跑两次 `nstat -az IpExtIPReversePathFilter IpExtInNoRoutes`，并用 `ip route get <local_dst> from <remote_src> iif <in_iface>` 复现。**判据**：`IpExtIPReversePathFilter` 增量必为 `0` 且 `ip route get ... iif` 不得报 `Invalid cross-device link`；核对 `max(conf.all.rp_filter, conf.<iface>.rp_filter)`，多宿主/ECMP/BGP 主机统一设为 `2`（DSR 与复杂隧道设为 `0`）。
-- [ ] **5. 排查非对称路径下的有状态防火墙与 `conntrack` 拦截**：执行 `conntrack -S` 观察 `invalid` 与 `drop` 计数，检查 `nft list ruleset` 中 `ct state invalid drop` 规则命中量。**判据**：若抓包仅见单向 `SYN-ACK` 或数据大包且 `invalid` 持续上涨，证实来回路径跨过了不同状态域，需消除路径不对称或将状态防火墙下沉至主机端。
-- [ ] **6. 用固定五元组的 `mtr` 区分控制面限速与真实转发丢包**：执行 `mtr -rwzbc 100 -T -P <port> <dst_ip>`（或安装 `paris-traceroute` 保持五元组恒定）。**判据**：若中间某跳显示 45% 甚至更高丢包而**末跳为 `0.0%`**，判定为路由器 CoPP 控制面限速，严禁误报骨干故障；唯有从第 $`k`$ 跳起一路延续至末跳的丢包才属真实链路或拥塞故障。
-- [ ] **7. 校验 Linux 主机 ECMP 四层哈希策略与 IPv6 流标签**：执行 `sysctl net.ipv4.fib_multipath_hash_policy net.ipv6.fib_multipath_hash_policy net.ipv6.auto_flowlabels`。**判据**：生产环境前两项必须为 `1`（四层五元组哈希，避免同源目多连接挤死 1 条路），`auto_flowlabels` 保持为 `1`。
-- [ ] **8. 监控 ECMP 成员链路偏斜度（防大象流生日悖论碰撞）**：采集主机多队列/Bond 或 ToR 上联全部 $`m`$ 条等价路径的秒级带宽利用率，计算 `Max_Util / Avg_Util`。**判据**：16 路 ECMP 并发 8 条大象流碰撞率达 `87.92%`；当平均水位 < 50% 而单口已触及 90%+ 伴随丢包时，拆分单流为多五元组子流或排查级联交换机 Hash Seed 极化。
-- [ ] **9. 评估有状态负载均衡上游的弹性下一跳组（Resilient Nexthop）**：在 Linux 5.19+ 软路由或白盒网关执行 `ip nexthop show` 检查 Anycast VIP 路由。**判据**：挂载有状态 L4 后端时应启用 `type resilient buckets 128`（或更高 2 的幂），确保 16 路摘除 1 路时流迁移比例锁在 `6.25%` 而非传统取模的 `93.75%`。
-- [ ] **10. 检查双栈节点 IPv6 默认路由与 `accept_ra=2` 配置**：执行 `ip -6 route show default` 与 `sysctl net.ipv6.conf.all.forwarding net.ipv6.conf.<iface>.accept_ra`。**判据**：但凡 `forwarding=1`（如运行 Docker / Kubernetes）且依赖上游 RA 获取默认网关的机器，物理口必须设 `accept_ra=2`（注意必须设在具体接口 `conf.<iface>` 上才生效）。
-- [ ] **11. 独立拨测 IPv6 与 IPv4 排除 Happy Eyeballs 250 ms 掩盖**：分别执行 `curl -6 -o /dev/null -s -w 'v6_connect: %{time_connect}\n' https://<domain>` 与 `curl -4 ...` 对比建连耗时。**判据**：若 `-6` 超时失败而默认双栈请求建连耗时恰好比 `-4` 多出约 `250 ms`，坐实 IPv6 路径存在路由或 PMTUD 黑洞。
-- [ ] **12. 审计边界路由前缀长度门禁与 ICMP Redirect 安全基线**：核对主机 `sysctl net.ipv4.conf.all.{accept,send}_redirects` 为 `0`，并在 BGP 边界路由器检查入向 `prefix-list`、`max-prefix` 与 RPKI 校验策略。**判据**：严禁未过滤接收下游更细子网（公网拒收长于 `/24` 的 IPv4 与长于 `/48` 的 IPv6），监控交换机硬件 LPM/TCAM 利用率留足 20% 以上水位。
+- [ ] **1. 用内核模拟真实出向选路（防明细前缀劫持）**：执行 `ip route get <dst_ip>`（带源地址测 `ip route get <dst_ip> from <src_ip>`；IPv6 加 `-6`）。判据：核对返回的 `via <nexthop> dev <iface> table <id>` 是否符合预期；若意外走偏，用 `ip route show to match <dst_ip>` 揪出掩码更长的 `/25` 或 `/32` 泄露路由。
+- [ ] **2. 核查策略路由优先级链与自定义路由表**：执行 `ip rule show` 与 `ip -6 rule show`，对排在 `32766`（`main` 表 254）之前的每条规则执行 `ip route show table <id>`。判据：多网卡「源进源出」表内必须同时具备直连子网路由与默认网关；排查 `fwmark`（如 `0x200/0xf00`）是否将流量误引流至本地环回代理。
+- [ ] **3. 确认进程或网卡是否处于独立 VRF 路由域**：执行 `ip vrf show` 与 `ip link show dev <iface>` 检查是否存在 `master <vrf-name>`。判据：归属 VRF 的网卡不在 `main` 表选路，必须用 `ip route show vrf <vrf-name>` 查看路由，并确认全局守护进程已开启 `net.ipv4.tcp_l3mdev_accept=1`。
+- [ ] **4. 排查 `rp_filter` 入向反向路径静默丢包**：间隔 5 秒跑两次 `nstat -az IpExtIPReversePathFilter IpExtInNoRoutes`，并用 `ip route get <local_dst> from <remote_src> iif <in_iface>` 复现。判据：`IpExtIPReversePathFilter` 增量必为 `0` 且 `ip route get ... iif` 不得报 `Invalid cross-device link`；核对 `max(conf.all.rp_filter, conf.<iface>.rp_filter)`，多宿主/ECMP/BGP 主机统一设为 `2`（DSR 与复杂隧道设为 `0`）。
+- [ ] **5. 排查非对称路径下的有状态防火墙与 `conntrack` 拦截**：执行 `conntrack -S` 观察 `invalid` 与 `drop` 计数，检查 `nft list ruleset` 中 `ct state invalid drop` 规则命中量。判据：若抓包仅见单向 `SYN-ACK` 或数据大包且 `invalid` 持续上涨，证实来回路径跨过了不同状态域，需消除路径不对称或将状态防火墙下沉至主机端。
+- [ ] **6. 用固定五元组的 `mtr` 区分控制面限速与真实转发丢包**：执行 `mtr -rwzbc 100 -T -P <port> <dst_ip>`（或安装 `paris-traceroute` 保持五元组恒定）。判据：若中间某跳显示 45% 甚至更高丢包而末跳为 `0.0%`，判定为路由器 CoPP 控制面限速，严禁误报骨干故障；唯有从第 $`k`$ 跳起一路延续至末跳的丢包才属真实链路或拥塞故障。
+- [ ] **7. 校验 Linux 主机 ECMP 四层哈希策略与 IPv6 流标签**：执行 `sysctl net.ipv4.fib_multipath_hash_policy net.ipv6.fib_multipath_hash_policy net.ipv6.auto_flowlabels`。判据：生产环境前两项必须为 `1`（四层五元组哈希，避免同源目多连接挤死 1 条路），`auto_flowlabels` 保持为 `1`。
+- [ ] **8. 监控 ECMP 成员链路偏斜度（防大象流生日悖论碰撞）**：采集主机多队列/Bond 或 ToR 上联全部 $`m`$ 条等价路径的秒级带宽利用率，计算 `Max_Util / Avg_Util`。判据：16 路 ECMP 并发 8 条大象流碰撞率达 `87.92%`；当平均水位 < 50% 而单口已触及 90%+ 伴随丢包时，拆分单流为多五元组子流或排查级联交换机 Hash Seed 极化。
+- [ ] **9. 评估有状态负载均衡上游的弹性下一跳组（Resilient Nexthop）**：在 Linux 5.19+ 软路由或白盒网关执行 `ip nexthop show` 检查 Anycast VIP 路由。判据：挂载有状态 L4 后端时应启用 `type resilient buckets 128`（或更高 2 的幂），确保 16 路摘除 1 路时流迁移比例锁在 `6.25%` 而非传统取模的 `93.75%`。
+- [ ] **10. 检查双栈节点 IPv6 默认路由与 `accept_ra=2` 配置**：执行 `ip -6 route show default` 与 `sysctl net.ipv6.conf.all.forwarding net.ipv6.conf.<iface>.accept_ra`。判据：但凡 `forwarding=1`（如运行 Docker / Kubernetes）且依赖上游 RA 获取默认网关的机器，物理口必须设 `accept_ra=2`（注意必须设在具体接口 `conf.<iface>` 上才生效）。
+- [ ] **11. 独立拨测 IPv6 与 IPv4 排除 Happy Eyeballs 250 ms 掩盖**：分别执行 `curl -6 -o /dev/null -s -w 'v6_connect: %{time_connect}\n' https://<domain>` 与 `curl -4 ...` 对比建连耗时。判据：若 `-6` 超时失败而默认双栈请求建连耗时恰好比 `-4` 多出约 `250 ms`，坐实 IPv6 路径存在路由或 PMTUD 黑洞。
+- [ ] **12. 审计边界路由前缀长度门禁与 ICMP Redirect 安全基线**：核对主机 `sysctl net.ipv4.conf.all.{accept,send}_redirects` 为 `0`，并在 BGP 边界路由器检查入向 `prefix-list`、`max-prefix` 与 RPKI 校验策略。判据：严禁未过滤接收下游更细子网（公网拒收长于 `/24` 的 IPv4 与长于 `/48` 的 IPv6），监控交换机硬件 LPM/TCAM 利用率留足 20% 以上水位。
 
 ## 延伸阅读
 
@@ -323,7 +325,7 @@ IPv6 选路有三处高频差异：一是 OSPFv3、RA 与无编号 BGP（RFC 895
 
 [5] Stefan Nilsson & Gunnar Karlsson. IP-Address Lookup Using LC-Tries. IEEE Journal on Selected Areas in Communications (1999) [https://doi.org/10.1109/49.772439](https://doi.org/10.1109/49.772439)
 
-[6] Robert Olsson & Stefan Nilsson. Linux Kernel FIB Trie Documentation (Documentation/networking/fib-trie.rst) (2024) [https://docs.kernel.org/networking/fib-trie.html](https://docs.kernel.org/networking/fib-trie.html)
+[6] Robert Olsson & Stefan Nilsson. Linux Kernel LC-trie (Level-Compressed Trie) FIB Documentation (kernel >= 2.6.39) (2024) [https://docs.kernel.org/networking/fib_trie.html](https://docs.kernel.org/networking/fib_trie.html)
 
 [7] Richard A. Steenbergen. A Practical Guide to (Correctly) Troubleshooting with Traceroute. NANOG 45 (2009) [https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_Traceroute_N45.pdf](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_Traceroute_N45.pdf)
 

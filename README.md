@@ -32,7 +32,7 @@ CI 在每次推送与 PR 上运行单测、`check_book.py --all`，并用 `mkdoc
 
 ## 限制
 
-- **事实只用公开来源**：IETF RFC、IEEE / ITU-T / IBTA / UEC 标准、SIGCOMM / NSDI / OSDI 论文、Linux 内核文档和各家公开的故障报告，不包含任何特定雇主或私有系统的未公开信息。
+- **事实只用公开来源**：IETF RFC、IEEE / ITU-T / IBTA / UEC 标准、SIGCOMM / NSDI / OSDI 论文、Linux 内核文档和各家公开的故障报告，不包含任何特定雇主或私有系统的未公开信息。各篇案例小节多数按公开文档描述的机制构造，场景与数字为示意，小节开头注明哪些是公开事故。
 - **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文已写明前提条件与失效边界，不替代真实硬件压测。
 - **Runbook 命令上线前需演练**：不同 Linux 内核版本、CNI 插件与交换机芯片（如 Trident / Tomahawk / Spectrum）计数器名称和阈值存在差异，生产变更前请先在实验环境核验。
 - **配图排版引擎未随本仓开源**：渲染好的 SVG 已全部提交在 `book/assets/` 下，克隆即可离线阅读。

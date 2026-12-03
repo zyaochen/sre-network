@@ -38,5 +38,5 @@
 <text x="1056" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">DMA Ring 直发线上</text>
 <text x="595" y="200.7" font-size="12" fill="#646A73" text-anchor="middle">入队唤醒</text>
 <text x="595" y="285.7" font-size="12" fill="#646A73" text-anchor="middle">跳过队列</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux 6.6 netkit 文档与 Cilium eBPF Host-Routing</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：LWN 949960（netkit，Linux 6.7）与 Cilium eBPF Host-Routing</text>
 </svg>

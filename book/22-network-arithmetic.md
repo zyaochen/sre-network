@@ -12,7 +12,7 @@
 - **Clos 幂律撑起万口无阻塞规模，静态 ECMP 却困于生日悖论**。端口基数 $`k = 64`$ 在两级提供 `2,048` 口、三级提供 `65,536` 口[[10]](https://ieeexplore.ieee.org/document/6770468)；但 `16` 条等价路径跑 `8` 条大象流时碰撞概率高达 `87.92%`。
 - **存活域日常水位决定能否切得动，最慢环节决定多久切干净**。3-AZ 静态稳定上限为 $`(3-1)/3 = 66.7\%`$[[12]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)；机房内 BFD（`50 ms × 3`）在 `150 ms` 内检出断链，远快于默认 BGP `180 s` Hold Timer；公网 DNS（`30 s × 3 + 60 s` TTL）合规切换下限仍需 `150 s`。
 - **云原生节点受子网保留扣减与内核状态表内存双重夹击**。`/24` 子网按 RFC 可用 `254` IP、云 VPC 留 4 个剩 `252` IP，`/28` 前缀委派每块 `16` IP；按 Little 定律[[15]](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)，`50,000 flows/s × 120 s` 常驻 `6,000,000` 条 `conntrack`，按 `320 B` 计耗费 `1831.1 MiB` Slab 内存。
-- **AI 网络算术严禁混用比特线速（Gbps）与总线字节带宽（GB/s）**。`400 Gbps` 端口在 `100 m` 光纤上单优先级 PFC XOFF 水线需 `114.7 KiB`[[17]](https://standards.ieee.org/ieee/802.1Qbb/4667/)；8 卡 `1 GiB` Ring AllReduce 搬运 `1.750 GiB`，在 `400 GB/s` 互联上耗时 `4.77 ms`；同在 `400 Gbps` 网卡上，MoE `EP = 64` 双向分发（`441.00 MiB`）需 `9.25 ms`，单序列 `4096` Token KV 搬运（`1280.00 MiB`）需 `26.84 ms`。
+- **AI 网络算术不要混用比特线速（Gbps）与总线字节带宽（GB/s）**。`400 Gbps` 端口在 `100 m` 光纤上单优先级 PFC XOFF 水线需 `114.7 KiB`[[17]](https://standards.ieee.org/ieee/802.1Qbb/4667/)；8 卡 `1 GiB` Ring AllReduce 搬运 `1.750 GiB`，在 `400 GB/s` 互联上耗时 `4.77 ms`；同在 `400 Gbps` 网卡上，MoE `EP = 64` 双向分发（`441.00 MiB`）需 `9.25 ms`，单序列 `4096` Token KV 搬运（`1280.00 MiB`）需 `26.84 ms`。
 
 ![网络工程算术分七组，每组对应一类高频误算](assets/22-network-arithmetic/fig-01.svg)
 
@@ -44,7 +44,7 @@ $$v = \frac{c}{n}, \qquad T_{\text{one-way}} = \frac{L}{v}, \qquad \text{RTT}_{\
 | 跨省千公里骨干 | `1,000 km` | `4.90 ms` | `9.79 ms` |
 | 跨洲 / 跨洋光缆 | `6,000 / 12,000 km` | `29.38 / 58.76 ms` | `58.76 / 117.52 ms` |
 
-**书中算例**：[NET-10](./10-dci-backbone-srv6.md) 与 [NET-12](./12-multi-dc-ha.md) 按 `1,000 km` 算出单向 `4.90 ms`、RTT `9.79 ms`；同步事务含 2 次往返即耗近 `20 ms`，决定异地多活须做单元化。**失效边界**：（1）陆缆沿公路铁路敷设约为球面直线距离的 `1.3–1.5` 倍；（2）未含光放、FEC 与排队；（3）空芯光纤折射率约 `1.003`（单向 `3.34 μs/km`）。
+书中算例：[NET-10](./10-dci-backbone-srv6.md) 与 [NET-12](./12-multi-dc-ha.md) 按 `1,000 km` 算出单向 `4.90 ms`、RTT `9.79 ms`；同步事务含 2 次往返即耗近 `20 ms`，决定异地多活须做单元化。失效边界：（1）陆缆沿公路铁路敷设约为球面直线距离的 `1.3–1.5` 倍；（2）未含光放、FEC 与排队；（3）空芯光纤折射率约 `1.003`（单向 `3.34 μs/km`）。
 
 复算：`python3 tools/arith.py fiber 1000` → `one-way 4.90 ms, RTT 9.79 ms`。
 
@@ -52,7 +52,7 @@ $$v = \frac{c}{n}, \qquad T_{\text{one-way}} = \frac{L}{v}, \qquad \text{RTT}_{\
 
 $$T_{\text{serial}}(\mu\text{s}) = \frac{P_{\text{bytes}} \times 8}{B_{\text{Gbps}} \times 1000}$$
 
-PHY 把 $`P_{\text{bytes}}`$ 字节推上速率 $`B_{\text{Gbps}}`$ 介质的耗时。[NET-01](./01-l2-l3-mtu.md) 与 [NET-09](./09-microburst-kernel-bypass.md) 算例：`1500 B` 在 `10 Gbps` 口需 `1.200 μs`，`400 Gbps` 口仅 `0.030 μs`；`1 Gbps` 口发 `9000 B` 巨型帧占口 `72.000 μs`。**失效边界**：算极限包率需加 `8 B` 前导码与 `12 B` 帧间距（`64 B` 按 `84 B` 计 `10 Gbps` 为 `14.88 Mpps`）；存储转发每跳累加，直通转发仅升速时须收齐整帧。
+PHY 把 $`P_{\text{bytes}}`$ 字节推上速率 $`B_{\text{Gbps}}`$ 介质的耗时。[NET-01](./01-l2-l3-mtu.md) 与 [NET-09](./09-microburst-kernel-bypass.md) 算例：`1500 B` 在 `10 Gbps` 口需 `1.200 μs`，`400 Gbps` 口仅 `0.030 μs`；`1 Gbps` 口发 `9000 B` 巨型帧占口 `72.000 μs`。失效边界：算极限包率需加 `8 B` 前导码与 `12 B` 帧间距（`64 B` 按 `84 B` 计 `10 Gbps` 为 `14.88 Mpps`）；存储转发每跳累加，直通转发仅升速时须收齐整帧。
 
 复算：`python3 tools/arith.py serial 1500 10` → `serialization 1.200 us`。
 
@@ -64,7 +64,7 @@ $$\text{BDP}_{\text{bytes}} = \frac{B_{\text{Gbps}} \times 10^9}{8} \times \frac
 
 ![10 Gbps 链路 RTT 从 0.1 ms 到 150 ms，满速窗口涨 1,500 倍](assets/22-network-arithmetic/fig-02.svg)
 
-固定 `10 Gbps`，RTT 从 `0.1 ms`（`125,000 B`，`0.12 MiB`）、`2 ms`（`2,500,000 B`，`2.38 MiB`）、`10 ms`（`12,500,000 B`，`11.92 MiB`）、`50 ms`（`62,500,000 B`，`59.60 MiB`，[NET-03](./03-tcp-congestion.md) 算例）到 `150 ms`（`187,500,000 B`，`178.81 MiB`，$`1\text{ MiB} = 1,048,576\text{ B}`$），窗口涨 `1,500` 倍；若 `wscale` 缺失锁在 `64 KiB`（`65,535 B`），`50 ms` 下单流仅 `10.49 Mbps`（查 `sysctl net.ipv4.tcp_rmem` 与 `ss -tni`）。**失效边界**：应代入空载 `min_rtt` 免助长 Bufferbloat[[5]](https://queue.acm.org/detail.cfm?id=3022184)；手工设 `SO_RCVBUF` 会关闭自动调优。
+固定 `10 Gbps`，RTT 从 `0.1 ms`（`125,000 B`，`0.12 MiB`）、`2 ms`（`2,500,000 B`，`2.38 MiB`）、`10 ms`（`12,500,000 B`，`11.92 MiB`）、`50 ms`（`62,500,000 B`，`59.60 MiB`，[NET-03](./03-tcp-congestion.md) 算例）到 `150 ms`（`187,500,000 B`，`178.81 MiB`，$`1\text{ MiB} = 1,048,576\text{ B}`$），窗口涨 `1,500` 倍；若 `wscale` 缺失锁在 `64 KiB`（`65,535 B`），`50 ms` 下单流仅 `10.49 Mbps`（查 `sysctl net.ipv4.tcp_rmem` 与 `ss -tni`）。失效边界：应代入空载 `min_rtt` 免助长 Bufferbloat[[5]](https://queue.acm.org/detail.cfm?id=3022184)；手工设 `SO_RCVBUF` 会关闭自动调优。
 
 复算：`python3 tools/arith.py bdp 10 50` → `BDP 62,500,000 B (59.60 MiB)`。
 
@@ -72,7 +72,7 @@ $$\text{BDP}_{\text{bytes}} = \frac{B_{\text{Gbps}} \times 10^9}{8} \times \frac
 
 $$\text{MTU}_{\text{inner}} = \text{MTU}_{\text{wire}} - H_{\text{encap}}, \qquad \text{MSS} = \text{MTU}_{\text{inner}} - H_{\text{TCP/IP}}, \qquad \eta = \frac{\text{MSS}}{\text{MTU}_{\text{wire}} + H_{\text{L2}}}$$
 
-标准头 $`H_{\text{TCP/IP}} = 40\text{ B}`$，成帧开销 $`H_{\text{L2}} = 38\text{ B}`$（`14 B` L2 + `4 B` FCS + `8 B` 前导码 + `12 B` IFG）。[NET-01](./01-l2-l3-mtu.md) 与 [NET-08](./08-overlay-evpn-dpu.md) 中 VXLAN $`H_{\text{encap}} = 50\text{ B}`$[[3]](https://datatracker.ietf.org/doc/html/rfc7348)：`1500 B` 下内层 MTU `1450 B`、MSS `1410 B`、效率 `91.68%`；`9000 B` 巨型帧下升至 `8950 B`、`8910 B` 与 `98.58%`。**失效边界**：TCP Timestamps 再占 `12 B`，GENEVE TLV、IPv6（多 `20 B`）或 WireGuard（`60/80 B`）须按实长扣减；误拦 `ICMP Type 3 Code 4` 且 `DF = 1` 会造成 PMTU 黑洞（`ping -M do -s 1422 <dst>`）。
+标准头 $`H_{\text{TCP/IP}} = 40\text{ B}`$，成帧开销 $`H_{\text{L2}} = 38\text{ B}`$（`14 B` L2 + `4 B` FCS + `8 B` 前导码 + `12 B` IFG）。[NET-01](./01-l2-l3-mtu.md) 与 [NET-08](./08-overlay-evpn-dpu.md) 中 VXLAN $`H_{\text{encap}} = 50\text{ B}`$[[3]](https://datatracker.ietf.org/doc/html/rfc7348)：`1500 B` 下内层 MTU `1450 B`、MSS `1410 B`、效率 `91.68%`；`9000 B` 巨型帧下升至 `8950 B`、`8910 B` 与 `98.58%`。失效边界：TCP Timestamps 再占 `12 B`，GENEVE TLV、IPv6（多 `20 B`）或 WireGuard（`60/80 B`）须按实长扣减；误拦 `ICMP Type 3 Code 4` 且 `DF = 1` 会造成 PMTU 黑洞（`ping -M do -s 1422 <dst>`）。
 
 复算：`python3 tools/arith.py mtu 1500 50` → `inner MTU 1450 B, TCP MSS 1410 B, wire payload efficiency 91.68%`。
 
@@ -100,7 +100,7 @@ Mathis 等人由 AIMD 锯齿周期（约每发 $`\frac{3}{8}W^2`$ 包遇一次�
 | `1.0%` | `11.68 Mbps` | `2.34 Mbps` |
 | `2.0%` | `8.26 Mbps` | `1.65 Mbps` |
 
-**书中算例**：[NET-03](./03-tcp-congestion.md) 中 `10 Gbps`、`50 ms` 专线因入口限速器 `0.1%` 随机丢包，单流上限跌至 `7.39 Mbps`（`10 ms` 下也仅 `36.94 Mbps`）。**失效边界**：（1）BBR 按瓶颈带宽与 `min_rtt` 发包[[5]](https://queue.acm.org/detail.cfm?id=3022184)，不受此式约束；（2）高丢包区（$`p > 2\%`$）触发 RTO 超时（`RTO_min = 200 ms`）退避，真实吞吐远低于此上界；（3）极低丢包区先撞物理线速或 `rwnd / RTT`。
+书中算例：[NET-03](./03-tcp-congestion.md) 中 `10 Gbps`、`50 ms` 专线因入口限速器 `0.1%` 随机丢包，单流上限跌至 `7.39 Mbps`（`10 ms` 下也仅 `36.94 Mbps`）。失效边界：（1）BBR 按瓶颈带宽与 `min_rtt` 发包[[5]](https://queue.acm.org/detail.cfm?id=3022184)，不受此式约束；（2）高丢包区（$`p > 2\%`$）触发 RTO 超时（`RTO_min = 200 ms`）退避，真实吞吐远低于此上界；（3）极低丢包区先撞物理线速或 `rwnd / RTT`。
 
 复算：`python3 tools/arith.py mathis 1460 50 0.1` → `Mathis TCP upper bound 7.39 Mbps`。
 
@@ -108,7 +108,7 @@ Mathis 等人由 AIMD 锯齿周期（约每发 $`\frac{3}{8}W^2`$ 包遇一次�
 
 $$W_0 = N_{\text{initcwnd}} \times \text{MSS}$$
 
-握手后首个数据 RTT 最大可发字节数。RFC 6928 默认 `initcwnd = 10`[[6]](https://datatracker.ietf.org/doc/html/rfc6928)，`MSS = 1460 B` 下为 `14,600 B`（`14.3 KiB`，[NET-03](./03-tcp-congestion.md)、[NET-04](./04-udp-quic-dns-tls.md) 算例），超出即多等一轮 RTT（可按路由 `ip route change ... initcwnd 20` 调优）。**失效边界**：受对端 `initrwnd` 与隧道 `1410 B` MSS 截断；无 `fq` Pacing 时盲调 32+ 段易触发接入网尾丢包；QUIC 0-RTT 受 `3` 倍防放大上限约束。
+握手后首个数据 RTT 最大可发字节数。RFC 6928 默认 `initcwnd = 10`[[6]](https://datatracker.ietf.org/doc/html/rfc6928)，`MSS = 1460 B` 下为 `14,600 B`（`14.3 KiB`，[NET-03](./03-tcp-congestion.md)、[NET-04](./04-udp-quic-dns-tls.md) 算例），超出即多等一轮 RTT（可按路由 `ip route change ... initcwnd 20` 调优）。失效边界：受对端 `initrwnd` 与隧道 `1410 B` MSS 截断；无 `fq` Pacing 时盲调 32+ 段易触发接入网尾丢包；QUIC 0-RTT 受 `3` 倍防放大上限约束。
 
 复算：`python3 tools/arith.py initcwnd 10 1460` → `first-RTT window 14,600 B (14.3 KiB)`。
 
@@ -120,7 +120,7 @@ $$W_0 = N_{\text{initcwnd}} \times \text{MSS}$$
 
 $$R = \frac{S}{1 - \rho}, \qquad W_q = \frac{\rho}{1 - \rho} S$$
 
-泊松到达、指数服务时间（均值 $`S`$）单队列在利用率 $`\rho \in [0, 1)`$ 下平均驻留为 $`S/(1-\rho)`$[[7]](https://www.win.tue.nl/~iadan/queueing.pdf)。$`S = 10\text{ μs}`$ 时，`10%`、`30%`、`50%`、`70%`、`80%`、`90%`、`95%`、`99%` 利用率依次对应 `11.1`、`14.3`、`20.0`、`33.3`、`50.0`（`5×`）、`100.0`（`10×`）、`200.0`（`20×`）与 `1000.0 μs`（`100×`）（[NET-05](./05-linux-netstack.md)、[NET-09](./09-microburst-kernel-bypass.md)）。**失效边界**：成批突发方差系数 $`C_a^2 > 1`$ 使拐点提前至 `60%–70%`；有限队列满载即转化为尾丢包或 ECN 标记。
+泊松到达、指数服务时间（均值 $`S`$）单队列在利用率 $`\rho \in [0, 1)`$ 下平均驻留为 $`S/(1-\rho)`$[[7]](https://www.win.tue.nl/~iadan/queueing.pdf)。$`S = 10\text{ μs}`$ 时，`10%`、`30%`、`50%`、`70%`、`80%`、`90%`、`95%`、`99%` 利用率依次对应 `11.1`、`14.3`、`20.0`、`33.3`、`50.0`（`5×`）、`100.0`（`10×`）、`200.0`（`20×`）与 `1000.0 μs`（`100×`）（[NET-05](./05-linux-netstack.md)、[NET-09](./09-microburst-kernel-bypass.md)）。失效边界：成批突发方差系数 $`C_a^2 > 1`$ 使拐点提前至 `60%–70%`；有限队列满载即转化为尾丢包或 ECN 标记。
 
 复算：`python3 tools/arith.py mm1 10 90` → `mean sojourn 100.0 (unit of S)`。
 
@@ -128,7 +128,7 @@ $$R = \frac{S}{1 - \rho}, \qquad W_q = \frac{\rho}{1 - \rho} S$$
 
 $$Q_{\text{bytes}} = \max\!\left(0,\; F \cdot B_{\text{in}} - B_{\text{out}}\right) \times \Delta t$$
 
-$`F`$ 个速率 $`B_{\text{in}}`$ 入端口在 $`\Delta t`$ 内同步灌向单个 $`B_{\text{out}}`$ 出端口的队列净增量。[NET-09](./09-microburst-kernel-bypass.md) 算例：`16` 台 `25 Gbps` 节点向 `100 Gbps` 口突发 `50 μs`，净超额 `300 Gbps` 瞬时堆出 `1,875,000 B`（`1.79 MiB`），足以顶穿浅缓冲单口动态阈值，而 `5` 分钟均值里连 `1%` 都不到。**失效边界**：端侧未达线速时按实测峰值计；ECN/DCQCN 至少滞后 1 个机房 RTT（`10–20 μs`），首轮积压全靠物理缓冲硬扛。
+$`F`$ 个速率 $`B_{\text{in}}`$ 入端口在 $`\Delta t`$ 内同步灌向单个 $`B_{\text{out}}`$ 出端口的队列净增量。[NET-09](./09-microburst-kernel-bypass.md) 算例：`16` 台 `25 Gbps` 节点向 `100 Gbps` 口突发 `50 μs`，净超额 `300 Gbps` 瞬时堆出 `1,875,000 B`（`1.79 MiB`），足以顶穿浅缓冲单口动态阈值，而 `5` 分钟均值里连 `1%` 都不到。失效边界：端侧未达线速时按实测峰值计；ECN/DCQCN 至少滞后 1 个机房 RTT（`10–20 μs`），首轮积压全靠物理缓冲硬扛。
 
 复算：`python3 tools/arith.py burst 16 25 100 50` → `queue buildup 1,875,000 B (1.79 MiB)`。
 
@@ -136,11 +136,11 @@ $`F`$ 个速率 $`B_{\text{in}}`$ 入端口在 $`\Delta t`$ 内同步灌向单�
 
 $$B_{\text{Villamizar}} = \text{BDP}, \qquad B_{\text{Appenzeller}} = \frac{\text{BDP}}{\sqrt{N}}$$
 
-Villamizar（1994）针对少量同步长流给出全 `BDP` 缓冲准则[[8]](https://dl.acm.org/doi/10.1145/205511.205520)；Appenzeller 等人（SIGCOMM 2004）证明 $`N`$ 条**独立去同步**长流复用时，总窗口波动按中心极限定理缩小，缓冲仅需 $`\text{BDP}/\sqrt{N}`$[[9]](https://dl.acm.org/doi/10.1145/1015467.1015499)。
+Villamizar（1994）针对少量同步长流给出全 `BDP` 缓冲准则[[8]](https://dl.acm.org/doi/10.1145/205511.205520)；Appenzeller 等人（SIGCOMM 2004）证明 $`N`$ 条独立去同步长流复用时，总窗口波动按中心极限定理缩小，缓冲仅需 $`\text{BDP}/\sqrt{N}`$[[9]](https://dl.acm.org/doi/10.1145/1015467.1015499)。
 
 ![统计复用把缓冲压到 610.4 KiB，同步微突发却瞬间堆出 1.79 MiB](assets/22-network-arithmetic/fig-04.svg)
 
-**书中算例**：`10 Gbps × 50 ms` 全 BDP 需 `59.60 MiB`；当承载 `N = 10,000` 条独立流时除以 `100` 仅需 `625,000 B`（`610.4 KiB`）（[NET-09](./09-microburst-kernel-bypass.md)）。**失效边界**：在 AI 集合通信或存储 Incast 下，流数 $`N`$ 极少且由同步屏障在同一微秒发包，独立去同步前提彻底破产，缓冲需求退化回第 3.2 节的扇入净积压（`1.79 MiB` 瞬间击穿 `610.4 KiB`）；跨洲 WAN 降速边界口同样不可直配浅缓冲。
+书中算例：`10 Gbps × 50 ms` 全 BDP 需 `59.60 MiB`；当承载 `N = 10,000` 条独立流时除以 `100` 仅需 `625,000 B`（`610.4 KiB`）（[NET-09](./09-microburst-kernel-bypass.md)）。失效边界：在 AI 集合通信或存储 Incast 下，流数 $`N`$ 极少且由同步屏障在同一微秒发包，独立去同步前提失效，缓冲需求退化回第 3.2 节的扇入净积压（`1.79 MiB` 随即击穿 `610.4 KiB`）；跨洲 WAN 降速边界口同样不可直配浅缓冲。
 
 复算：`python3 tools/arith.py appbuf 10 50 10000` → `full BDP 59.60 MiB, BDP/sqrt(N) 610.4 KiB`。
 
@@ -160,7 +160,7 @@ $$N_{\text{2-tier}} = \frac{k^2}{2}, \qquad N_{\text{3-tier}} = \frac{k^3}{4}$$
 | `64` | 64×400G（25.6 Tbps）或 64×800G | `2,048` | `65,536` |
 | `128` | 51.2 Tbps 芯片 128×400G Breakout | `8,192` | `524,288` |
 
-**书中算例**：[NET-06](./06-clos-topology.md) 与 [NET-18](./18-ai-collective-traffic.md) 中 $`k = 64`$ 两级上限 `2,048` 口，万卡集群需升三级（`65,536` 口）或用 `51.2 Tbps` 芯片拆 $`k = 128`$ 在两级接入 `8,192` 口。**失效边界**：出口与备件口需扣减 5%–15%；通用云配 `3:1` 收敛比时对分带宽降为 `1/3`（AI 网必须 `1:1`）；拓扑无阻塞不代表静态哈希无碰撞。
+书中算例：[NET-06](./06-clos-topology.md) 与 [NET-18](./18-ai-collective-traffic.md) 中 $`k = 64`$ 两级上限 `2,048` 口，万卡集群需升三级（`65,536` 口）或用 `51.2 Tbps` 芯片拆 $`k = 128`$ 在两级接入 `8,192` 口。失效边界：出口与备件口需扣减 5%–15%；通用云配 `3:1` 收敛比时对分带宽降为 `1/3`（AI 网需要 `1:1`）；拓扑无阻塞不代表静态哈希无碰撞。
 
 复算：`python3 tools/arith.py clos 64` → `2-tier Leaf-Spine 2,048 ports, 3-tier Clos 65,536 ports (1:1 non-blocking)`。
 
@@ -177,9 +177,9 @@ $`M`$ 条等价路径上均匀随机哈希 $`k`$ 条大象流（$`2 \le k \le M`
 | `M = 16` 碰撞率 | `6.25%` | `17.97%` | `33.35%` | `50.01%` | `65.63%` | `87.92%` | `97.36%` | `99.69%` |
 | `M = 64` 碰撞率 | `1.56%` | `4.64%` | `9.11%` | `14.79%` | `21.45%` | `36.60%` | `52.32%` | `66.69%` |
 
-**书中算例**：[NET-02](./02-ip-routing-ecmp.md)、[NET-07](./07-dc-bgp-bfd.md) 与 [NET-19](./19-rdma-rocev2-pfc.md) 指出，`M = 16` 条上联跑 `k = 5` 条大流碰撞率已过半（`50.01%`），跑 `k = 8` 条流（一半带宽尚空闲）时高达 `87.92%`；即便扩至 `M = 64`，跑 `16` 条流碰撞率仍达 `87.10%`。两条 400G 训练流一旦撞车各自降速至 200G，整组同步迭代直接慢一倍。
+书中算例：[NET-02](./02-ip-routing-ecmp.md)、[NET-07](./07-dc-bgp-bfd.md) 与 [NET-19](./19-rdma-rocev2-pfc.md) 指出，`M = 16` 条上联跑 `k = 5` 条大流碰撞率已过半（`50.01%`），跑 `k = 8` 条流（一半带宽尚空闲）时高达 `87.92%`；即便扩至 `M = 64`，跑 `16` 条流碰撞率仍达 `87.10%`。两条 400G 训练流一旦撞车各自降速至 200G，整组同步迭代直接慢一倍。
 
-**前提与失效边界**：（1）成千上万条微服务短流受大数定律平滑，碰撞仅重创少量线速大流；（2）Leaf 与 Spine 共用哈希种子或隧道外层源端口固定会引发哈希极化，真实碰撞更严重（Linux 需设 `net.ipv4.fib_multipath_hash_policy=1`）；（3）InfiniBand 自适应路由、Spectrum-X 与 UEC 逐包喷洒（[NET-20](./20-gpu-fabric-sre.md)）将粒度拆到包级，从机制上绕开此限制。
+前提与失效边界：（1）成千上万条微服务短流受大数定律平滑，碰撞仅重创少量线速大流；（2）Leaf 与 Spine 共用哈希种子或隧道外层源端口固定会引发哈希极化，真实碰撞更严重（Linux 需设 `net.ipv4.fib_multipath_hash_policy=1`）；（3）InfiniBand 自适应路由、Spectrum-X 与 UEC 逐包喷洒（[NET-20](./20-gpu-fabric-sre.md)）将粒度拆到包级，从机制上绕开此限制。
 
 复算：`python3 tools/arith.py ecmp 16 8` → `P(at least one ECMP collision) = 87.92%`。
 
@@ -193,7 +193,7 @@ $$U_{\max} = \frac{Z - 1}{Z}$$
 
 流量均摊在 $`Z`$ 个独立故障域（AZ 或 Spine 平面，$`Z \ge 2`$）且单域离线时不靠临时扩容（Static Stability）兜底，日常负载硬上限为 $`(Z-1)/Z`$[[12]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)：`Z = 2, 3, 4, 5, 6, 8` 分别对应 `50.0%`、`66.7%`、`75.0%`、`80.0%`、`83.3%` 与 `87.5%`。
 
-**书中算例**：[NET-06](./06-clos-topology.md) 与 [NET-12](./12-multi-dc-ha.md) 中 3-AZ 硬上限 `66.7%`、4 平面 Spine 硬上限 `75.0%`；叠加第 3.1 节 `80%` 排队安全拐点后，3-AZ 日常水位应压在 $`80\% \times 2/3 \approx 53.3\%`$（4 平面 `60.0%`，本文推算）。**失效边界**：同沟光缆共因同时击穿两域；切流重连风暴与缓存穿透会把瞬态负载放大 `1.3–2.0` 倍。
+书中算例：[NET-06](./06-clos-topology.md) 与 [NET-12](./12-multi-dc-ha.md) 中 3-AZ 硬上限 `66.7%`、4 平面 Spine 硬上限 `75.0%`；叠加第 3.1 节 `80%` 排队安全拐点后，3-AZ 日常水位应压在 $`80\% \times 2/3 \approx 53.3\%`$（4 平面 `60.0%`，本文推算）。失效边界：同沟光缆共因同时击穿两域；切流重连风暴与缓存穿透会把瞬态负载放大 `1.3–2.0` 倍。
 
 复算：`python3 tools/arith.py headroom 3` → `max steady utilization 66.7%`；`headroom 4` → `75.0%`。
 
@@ -205,7 +205,7 @@ GSLB 探测间隔 $`I_{\text{probe}}`$ 秒、连续失败 $`K_{\text{fail}}`$ �
 
 ![BFD 150 ms 切走机房内链路，公网 DNS 切流合规下限仍需 150 s](assets/22-network-arithmetic/fig-06.svg)
 
-**书中算例**：[NET-11](./11-internet-bgp-anycast.md) 与 [NET-12](./12-multi-dc-ha.md) 按 `30 s × 3 + 60 s` 算出合规切流下限 `150 s`（`2.50 min`）。**失效边界**：部分递归器强锁短 TTL 至 `300 s` 以上，且未设 `MaxConnectionAge` 的客户端死抱旧 IP 重试，亚分钟级逃逸须靠 BGP Anycast 或多 IP 并发连接。
+书中算例：[NET-11](./11-internet-bgp-anycast.md) 与 [NET-12](./12-multi-dc-ha.md) 按 `30 s × 3 + 60 s` 算出合规切流下限 `150 s`（`2.50 min`）。失效边界：部分递归器强锁短 TTL 至 `300 s` 以上，且未设 `MaxConnectionAge` 的客户端死抱旧 IP 重试，亚分钟级逃逸须靠 BGP Anycast 或多 IP 并发连接。
 
 复算：`python3 tools/arith.py dnswait 30 3 60` → `compliant failover 150 s (2.50 min)`。
 
@@ -213,7 +213,7 @@ GSLB 探测间隔 $`I_{\text{probe}}`$ 秒、连续失败 $`K_{\text{fail}}`$ �
 
 $$T_{\text{detect}} = T_{\text{tx,eff}} \times M_{\text{mult}}$$
 
-BFD（RFC 5880）以有效发送间隔乘检测倍数判失联[[13]](https://datatracker.ietf.org/doc/html/rfc5880)。[NET-07](./07-dc-bgp-bfd.md) 与 [NET-10](./10-dci-backbone-srv6.md) 算例：`50 ms × 3 = 150 ms` 联动撤路由，比默认 BGP `60 s` Keepalive / `180 s` Hold Timer[[14]](https://datatracker.ietf.org/doc/html/rfc4271) 快 `1,200` 倍（`vtysh -c "show bfd peers brief"`）。**失效边界**：纯软件 `bfdd` 压到 `10 ms × 3` 易被调度毛刺误触发导致路由震荡（软件守 `50–100 ms × 3`，亚 50 ms 交由硬件卸载）；端到端恢复还需加 BGP 算路与 FIB 刷表时间（大表需开 BGP PIC）。
+BFD（RFC 5880）以有效发送间隔乘检测倍数判失联[[13]](https://datatracker.ietf.org/doc/html/rfc5880)。[NET-07](./07-dc-bgp-bfd.md) 与 [NET-10](./10-dci-backbone-srv6.md) 算例：`50 ms × 3 = 150 ms` 联动撤路由，比默认 BGP `60 s` Keepalive / `180 s` Hold Timer[[14]](https://datatracker.ietf.org/doc/html/rfc4271) 快 `1,200` 倍（`vtysh -c "show bfd peers brief"`）。失效边界：纯软件 `bfdd` 压到 `10 ms × 3` 易被调度毛刺误触发导致路由震荡（软件守 `50–100 ms × 3`，亚 50 ms 交由硬件卸载）；端到端恢复还需加 BGP 算路与 FIB 刷表时间（大表需开 BGP PIC）。
 
 复算：`python3 tools/arith.py bfd 50 3` → `BFD detection 150 ms`。
 
@@ -234,7 +234,7 @@ $$N_{\text{total}} = 2^{32 - p}, \qquad N_{\text{usable}} = \max\!\left(0,\; 2^{
 | 云 VPC（`R = 4`） | `65,532` | `4,092` | `1,020` | `252` | `60` | `28` | `12` | `4` |
 | 前缀委派（`R = 0`） | `65,536` | `4,096` | `1,024` | `256` | `64` | `32` | `16` | `8` |
 
-**书中算例**：[NET-14](./14-container-cni.md) 中 `/24` 云子网仅 `252` 可用 IP，滚动升级双份 Pod 加 CNI 预热池与 `30–60 s` 冷却期极易耗尽；AWS `/28` 前缀委派每块 `16` IP，单机仅跑 1 个 Pod 也锁走整块 `16` IP，大集群宜切 IPv6。
+书中算例：[NET-14](./14-container-cni.md) 中 `/24` 云子网仅 `252` 可用 IP，滚动升级双份 Pod 加 CNI 预热池与 `30–60 s` 冷却期极易耗尽；AWS `/28` 前缀委派每块 `16` IP，单机仅跑 1 个 Pod 也锁走整块 `16` IP，大集群宜切 IPv6。
 
 复算：`python3 tools/arith.py cidr 24` → `usable 252`；`cidr 24 2` → `usable 254`；`cidr 28 0` → `usable 16`。
 
@@ -246,13 +246,13 @@ $$L_{\text{entries}} = \lambda_{\text{new}} \times T_{\text{timeout}}, \qquad M_
 
 ![新建流速率与子网颗粒度共同决定云原生节点的容量天花板](assets/22-network-arithmetic/fig-07.svg)
 
-**书中算例**：[NET-05](./05-linux-netstack.md) 与 [NET-15](./15-k8s-service-ebpf.md) 中，`50,000 flows/s × 120 s` 常驻 `6,000,000` 条，耗 `1,920,000,000 B`（`1831.1 MiB`）Slab 内存；默认 `nf_conntrack_max = 262,144`（`80%` 告警）6 秒即满表丢包（`conntrack -S`）。**失效边界**：默认 `tcp_timeout_established = 432,000 s`（5 天）会让僵死连接占满表，生产宜调至 `600–3,600 s`；扩 `max` 须按 `max / 4` 同步扩 `buckets`；高频无状态流可配 `NOTRACK` 或切 Cilium eBPF Socket LB。
+书中算例：[NET-05](./05-linux-netstack.md) 与 [NET-15](./15-k8s-service-ebpf.md) 中，`50,000 flows/s × 120 s` 常驻 `6,000,000` 条，耗 `1,920,000,000 B`（`1831.1 MiB`）Slab 内存；默认 `nf_conntrack_max = 262,144`（`80%` 告警）6 秒即满表丢包（`conntrack -S`）。失效边界：默认 `tcp_timeout_established = 432,000 s`（5 天）会让僵死连接占满表，生产宜调至 `600–3,600 s`；扩 `max` 须按 `max / 4` 同步扩 `buckets`；高频无状态流可配 `NOTRACK` 或切 Cilium eBPF Socket LB。
 
 复算：`python3 tools/arith.py conntrack 50000 120 320` → `entries 6,000,000, slab memory 1831.1 MiB`。
 
 ## 第 7 章 · 无损以太网 PFC 水线与 AI 集合通信/KV 传输耗时
 
-AI 集群算术需把光纤往返纳秒、集合通信环路系数与注意力层维度精确对齐，严禁混用 `Gbps` 与 `GB/s`。
+AI 集群算术需把光纤往返纳秒、集合通信环路系数与注意力层维度精确对齐，不要混用 `Gbps` 与 `GB/s`。
 
 ### 7.1 无损 RoCEv2 单优先级 PFC XOFF 水线（`pfc`）
 
@@ -260,7 +260,7 @@ $$B_{\text{headroom}} = \frac{B_{\text{line}} \times \left(\text{RTT}_{\text{cab
 
 入端口触发 IEEE 802.1Qbb `XOFF` 后[[17]](https://standards.ieee.org/ieee/802.1Qbb/4667/)，上游彻底停发前仍在涌入的字节包括：双程光纤传播时延 $`\text{RTT}_{\text{cable}}`$ 内的飞行数据、两端 MAC/PHY 反应延迟 $`T_{\text{device}}`$ 内的飞行数据，以及两端正在串行化的 `2 × MTU` 滑行帧。
 
-**书中算例**：[NET-19](./19-rdma-rocev2-pfc.md) 按 `400 Gbps`、`100 m` 光纤（`979.3 ns`）、`T_device = 1,200 ns`、`MTU = 4,224 B` 算出飞行字节 `108,967 B` 加 `8,448 B`，单口单优先级需预留 `117,415 B`（`114.7 KiB`），64 口共锁走约 `7.17 MiB`（`0.01%` 丢包即可让早期 Go-Back-N 吞吐腰斩）。**失效边界**：`10 km` 城域光纤单口水线飙至 `4.80 MiB` 撑爆交换 ASIC；无损优先级宜限制在 1–2 个。
+书中算例：[NET-19](./19-rdma-rocev2-pfc.md) 按 `400 Gbps`、`100 m` 光纤（`979.3 ns`）、`T_device = 1,200 ns`、`MTU = 4,224 B` 算出飞行字节 `108,967 B` 加 `8,448 B`，单口单优先级需预留 `117,415 B`（`114.7 KiB`），64 口共锁走约 `7.17 MiB`（`0.01%` 丢包即可让早期 Go-Back-N 吞吐腰斩）。失效边界：`10 km` 城域光纤单口水线升至 `4.80 MiB` 撑爆交换 ASIC；无损优先级宜限制在 1–2 个。
 
 复算：`python3 tools/arith.py pfc 400 100 1200 4224` → `per-priority XOFF headroom 117,415 B (114.7 KiB)`。
 
@@ -268,7 +268,7 @@ $$B_{\text{headroom}} = \frac{B_{\text{line}} \times \left(\text{RTT}_{\text{cab
 
 $$V_{\text{ring}} = 2 \cdot \frac{N - 1}{N} \cdot D, \qquad T_{\text{ideal}} = \frac{V_{\text{ring}}}{B_{\text{busbw}}} + 2(N - 1) \cdot T_{\text{step}}$$
 
-`N` 卡 Ring AllReduce 含 `N−1` 步 Reduce-Scatter 与 `N−1` 步 AllGather[[18]](https://www.cs.fsu.edu/~xyuan/paper/09jpdc.pdf)，单卡环路发出 $`2\frac{N-1}{N}D`$ 字节，`busbw` 为十进制 `GB/s`（$`10^9\text{ B/s}`$）。[NET-18](./18-ai-collective-traffic.md) 算例：`D = 1 GiB`、`N = 8` 时环流量 `1.750 GiB`；机内 NVLink（`400 GB/s`，`T_step = 5 μs`）理想耗时 `4.77 ms`；跨机单张 `400 Gbps` 网卡（折 `50 GB/s`）升至 `37.65 ms`。**失效边界**：大规模小张量下 $`2(N-1)T_{\text{step}}`$ 主导耗时，需切 Tree 或 NVLS 多播；同步环受最慢单卡制约。
+`N` 卡 Ring AllReduce 含 `N−1` 步 Reduce-Scatter 与 `N−1` 步 AllGather[[18]](https://www.cs.fsu.edu/~xyuan/paper/09jpdc.pdf)，单卡环路发出 $`2\frac{N-1}{N}D`$ 字节，`busbw` 为十进制 `GB/s`（$`10^9\text{ B/s}`$）。[NET-18](./18-ai-collective-traffic.md) 算例：`D = 1 GiB`、`N = 8` 时环流量 `1.750 GiB`；机内 NVLink（`400 GB/s`，`T_step = 5 μs`）理想耗时 `4.77 ms`；跨机单张 `400 Gbps` 网卡（折 `50 GB/s`）升至 `37.65 ms`。失效边界：大规模小张量下 $`2(N-1)T_{\text{step}}`$ 主导耗时，需切 Tree 或 NVLS 多播；同步环受最慢单卡制约。
 
 复算：`python3 tools/arith.py allreduce 1 8 400 5` → `ring volume 1.750 GiB, ideal time 4.77 ms`。
 
@@ -276,7 +276,7 @@ $$V_{\text{ring}} = 2 \cdot \frac{N - 1}{N} \cdot D, \qquad T_{\text{ideal}} = \
 
 $$V_{\text{a2a}} = 2 \cdot S_{\text{tok}} \cdot K \cdot H_{\text{bytes}} \cdot \frac{\text{EP} - 1}{\text{EP}}, \qquad T_{\text{wire}} = \frac{V_{\text{a2a}} \times 8}{B_{\text{NIC}}}$$
 
-均匀路由下，单卡 `S_tok` Token 选 `top-K` 专家时 $`(\text{EP}-1)/\text{EP}`$ 发往远端，经 `Dispatch + Combine` 双向传输[[19]](https://arxiv.org/abs/2412.19437)。[NET-18](./18-ai-collective-traffic.md) 与 [NET-20](./20-gpu-fabric-sre.md) 算例：`4096` Token、`7168 B`、`top-8`、`EP = 64`、`400 Gbps` 网卡，双向收发 `441.00 MiB`，理想线速耗时 `9.25 ms`。**失效边界**：热门专家倾斜 `3` 倍使单卡入向排队拉长 `3` 倍；`DeepEP` 机内合并去重可压低跨机流量。
+均匀路由下，单卡 `S_tok` Token 选 `top-K` 专家时 $`(\text{EP}-1)/\text{EP}`$ 发往远端，经 `Dispatch + Combine` 双向传输[[19]](https://arxiv.org/abs/2412.19437)。[NET-18](./18-ai-collective-traffic.md) 与 [NET-20](./20-gpu-fabric-sre.md) 算例：`4096` Token、`7168 B`、`top-8`、`EP = 64`、`400 Gbps` 网卡，双向收发 `441.00 MiB`，理想线速耗时 `9.25 ms`。失效边界：热门专家倾斜 `3` 倍使单卡入向排队拉长 `3` 倍；`DeepEP` 机内合并去重可压低跨机流量。
 
 复算：`python3 tools/arith.py alltoall 4096 7168 8 64 400` → `dispatch+combine 441.00 MiB/GPU, ideal wire 9.25 ms`。
 
@@ -288,7 +288,7 @@ PD 分离推理中 Prefill 算完 `S` Token 后需把 `L` 层 K、V 张量传给
 
 ![同样 400 Gbps 网卡，KV 缓存传输耗时是 MoE 专家分发的 2.9 倍](assets/22-network-arithmetic/fig-08.svg)
 
-**书中算例**：[NET-20](./20-gpu-fabric-sre.md) 按 `L = 80`、`H_kv = 8`、`d_h = 128`、BF16 `2 B`、`S = 4096` 算出 KV 体积 `1,342,177,280 B`（`1280.00 MiB`），`400 Gbps` 线速传输 `26.84 ms`，是 MoE 分发（`9.25 ms`）的 `2.9` 倍！**失效边界**：须逐层异步传输与 Prefill 计算重叠（仅剩末层约 `0.34 ms`），否则长文本撑爆 TTFT；MLA 潜向量、FP8 KV 或 Prefix Cache 命中可大幅减量。
+书中算例：[NET-20](./20-gpu-fabric-sre.md) 按 `L = 80`、`H_kv = 8`、`d_h = 128`、BF16 `2 B`、`S = 4096` 算出 KV 体积 `1,342,177,280 B`（`1280.00 MiB`），`400 Gbps` 线速传输 `26.84 ms`，是 MoE 分发（`9.25 ms`）的 `2.9` 倍。失效边界：须逐层异步传输与 Prefill 计算重叠（仅剩末层约 `0.34 ms`），否则长文本撑爆 TTFT；MLA 潜向量、FP8 KV 或 Prefix Cache 命中可显著减少访存。
 
 复算：`python3 tools/arith.py kvtransfer 80 8 128 2 4096 400` → `KV cache 1280.00 MiB, wire transfer 26.84 ms`。
 
@@ -381,7 +381,7 @@ KV cache 1280.00 MiB, wire transfer 26.84 ms
 | 6 | 按 `/24 = 254` 排满 Pod，或光扩 `conntrack_max` 不备内存 | 漏扣云保留位与升级双倍周转池；漏算 `1831.1 MiB` Slab | 发布卡死在 IP 耗尽或节点 OOM；留 30% 地址池，按 `arith.py conntrack` 扩桶备内存 |
 | 7 | 把 `400 Gbps` 当 `400 GB/s` 算训练耗时，或长距硬开 PFC | 比特与字节差 8 倍、环系数近 2 倍；长距光纤撑爆 MMU | 跨机通信慢 14 倍以上、PFC 死锁丢包；区分 `Gbps` 与 `GB/s`，逐项脚本验算 |
 
-评审签字前核验三条底线：**流量与故障域是否独立、峰值是否含微秒级脉冲、丢包或缓存是否跨过协议状态机边界**。
+评审签字前核验三条底线：流量与故障域是否独立、峰值是否含微秒级脉冲、丢包或缓存是否跨过协议状态机边界。
 
 ## 第 9 章 · Runbook：网络架构评审与容量验算核对清单
 
