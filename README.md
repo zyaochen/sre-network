@@ -25,6 +25,7 @@
 | `book/NN-slug.md` | 第 NN 篇正文，文件名编号与标题里的 `NET-NN` 一致 |
 | `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（共 200 张），提交在仓库中，直接可用 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字与来源，几何版式由排版引擎生成 |
+| `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组网络算术（光速时延、BDP、Mathis 吞吐上限、微突发缓冲、Clos 端口、ECMP 碰撞率、conntrack 内存、PFC 水线、集合通信与 KV 传输耗时），仅依赖 Python 标准库 |
@@ -39,7 +40,7 @@ python3 tools/check_book.py --all         # 全部 23 份 Markdown 门禁检查
 python3 tools/arith.py ecmp 16 8          # 复算示例：16 条等价路径跑 8 条大象流的哈希碰撞率
 ```
 
-CI 在每次推送与 PR 上运行单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。
+CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。
 
 ## 限制
 

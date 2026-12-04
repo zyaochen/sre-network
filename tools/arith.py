@@ -214,7 +214,14 @@ def kv_transfer_ms(layers, kv_heads, head_dim, bytes_per_elem, seq_len, nic_gbps
     """KV cache bytes for one sequence of `seq_len` tokens and ideal wire time (ms) at `nic_gbps`."""
     if min(layers, kv_heads, head_dim, bytes_per_elem, seq_len, nic_gbps) <= 0:
         raise ValueError("all KV transfer parameters must be positive")
-    kv_bytes = 2 * int(layers) * int(kv_heads) * int(head_dim) * float(bytes_per_elem) * int(seq_len)
+    kv_bytes = (
+        2
+        * int(layers)
+        * int(kv_heads)
+        * int(head_dim)
+        * float(bytes_per_elem)
+        * int(seq_len)
+    )
     wire_ms = (kv_bytes * 8.0) / (nic_gbps * 1e9) * 1000.0
     return kv_bytes, wire_ms
 
@@ -230,7 +237,9 @@ def run(cmd, a):
     if cmd == "mtu":
         hdr = int(f[2]) if len(f) > 2 else 40
         inner, mss, eff = mtu_efficiency(int(f[0]), int(f[1]), hdr)
-        return f"inner MTU {inner} B, TCP MSS {mss} B, wire payload efficiency {eff:.2%}"
+        return (
+            f"inner MTU {inner} B, TCP MSS {mss} B, wire payload efficiency {eff:.2%}"
+        )
     if cmd == "serial":
         return f"serialization {serialization_us(f[0], f[1]):.3f} us"
     if cmd == "mathis":
@@ -246,7 +255,9 @@ def run(cmd, a):
         return f"queue buildup {b:,.0f} B ({b / (1024**2):.2f} MiB)"
     if cmd == "appbuf":
         full, small = appenzeller_buffer_bytes(f[0], f[1], f[2])
-        return f"full BDP {full / (1024**2):.2f} MiB, BDP/sqrt(N) {small / 1024:.1f} KiB"
+        return (
+            f"full BDP {full / (1024**2):.2f} MiB, BDP/sqrt(N) {small / 1024:.1f} KiB"
+        )
     if cmd == "clos":
         t2, t3 = clos_ports(int(f[0]))
         return f"2-tier Leaf-Spine {t2:,} ports, 3-tier Clos {t3:,} ports (1:1 non-blocking)"
