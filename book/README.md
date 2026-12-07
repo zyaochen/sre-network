@@ -72,6 +72,8 @@
 | B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据底座 | NET-12 只算跨地域光速时延下限与网络切流，不展开存储复制与多写冲突 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
 | PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算 | NET-04、NET-13、NET-16、NET-17 只讲 TLS 握手时延、DDoS 清洗、网格数据面与 NetworkPolicy 转发 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
 | 直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps | NET-05、NET-17、NET-20 只讲网卡/内核计数器、eBPF 丢包追踪与光模块 DOM/FEC 遥测 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) |
+| 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | NET-11、NET-13 只讲全局调度与网络变更护栏，限流、重试、熔断与切流控制器本身外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
+| 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环 | NET-06、NET-10 只讲机房网络拓扑与光缆路由的故障域，供电、制冷与选址外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
 | PCIe / NVLink 硬件细节、CUDA 内核、NCCL 源码与 GPU 硬件可靠性 | NET-18 至 NET-20 聚焦集群网络拓扑、RoCEv2/IB、包喷洒与网络侧排障 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) 第 11、13、17、18、20 章 |
 | PD 分离推理调度器、NIXL / Mooncake 引擎内部实现 | NET-20 算清 KV Cache 跨网传输带宽与时延需求 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) 第 14、15 章，[LLM 系列](https://zyaochen.github.io/llm-atlas/) LLM-71 |
 | nginx 四层/七层代理配置与源码实现 | NET-04、NET-16 讲协议层与云原生 Gateway API 选型 | [nginx 运维、开发与云原生](https://zyaochen.github.io/nginx-devops/) |
