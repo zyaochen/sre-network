@@ -259,6 +259,7 @@ export TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=600     # 守护线程心跳超时阈值
 - 📎 [从 0 开始 GPU 优化 · 第 20 篇：万卡集群可靠性、静默数据损坏（SDC）与容错训练](https://zyaochen.github.io/zero-to-gpu/20-reliability/)：从 GPU 计算单元、HBM ECC 到异步秒级 Checkpoint 的算力侧容错全景。
 - 📎 [从 0 开始 vLLM · 第 15 篇：Prefill-Decode 分离架构与 KV Cache 路由实战](https://zyaochen.github.io/zero-to-vllm/15-pd-disagg/)：推理引擎内部 Paged KV 块调度、前缀缓存复用与 PD 配比算术。
 - 📎 [SRE-RunBook · 第 23 篇：AI 基础设施可靠性工程与慢节点治理](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：从集群级 SLO、热备池水位到自动化巡检自愈系统的平台侧实践。
+- 📎 [CTL-19｜训练作业控制](https://zyaochen.github.io/sre-control/19-training-job-control/)（SRE-Control）：训练作业侧的慢节点检测、隔离与重启预算
 
 ## 参考文献
 
