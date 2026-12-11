@@ -311,7 +311,7 @@ spec:
 生产集群首先应确保网关与网格开启了包含响应标志、上游真实地址与各阶段耗时的结构化访问日志。一条典型的异常访问日志如下所示：
 
 ```text
-[2026-12-02T07:14:22.418Z] "POST /v1/orders HTTP/2" 503 UC upstream_reset_before_response_started{connection_termination} - "-" 142 95 60001 - "203.0.113.45" "grpc-go/1.66.0" "req-89ab" "checkout.app-ns:8080" "10.244.3.19:8080"
+[2026-12-02T07:14:22.418Z] "POST /v1/orders HTTP/2" 503 UC upstream_reset_before_response_started{connection_termination} - "-" 142 95 1 - "203.0.113.45" "grpc-go/1.66.0" "req-89ab" "checkout.app-ns:8080" "10.244.3.19:8080"
 ```
 
 紧盯其中的状态码 `503`、响应标志 `UC`、详情串 `upstream_reset_before_response_started{connection_termination}` 与上游目标 `10.244.3.19:8080`，对照下表即可在 `30 秒` 内完成跨层定界 [[18]](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)：
