@@ -149,7 +149,7 @@ glibc（`2.9+`）默认复用同一个 UDP socket（如源端口 `48210`）通�
 1. **并行入栈与双双未命中**：`Packet A` 与 `Packet AAAA` 同时入 `PREROUTING`，全局表尚无 `10.244.3.8:48210 -> 10.96.0.10:53` 已确认条目，各自建临时 `nf_conn`；
 2. **随机 DNAT 分流至不同副本**：两包独立匹配转发规则（见 [NET-15](./15-k8s-service-ebpf.md)），`Packet A` 被 DNAT 至 CoreDNS 副本 `.11`（`10.244.1.11:53`），而 `Packet AAAA` 被 DNAT 至 副本 `.12`（`10.244.2.12:53`）；
 3. **先到者确认入表**：`Packet A` 先抵 `POSTROUTING`，`__nf_conntrack_confirm()` 注册正向元组与回复源 `10.244.1.11:53` 并送达 `.11`；
-4. **后到者冲突被丢弃（`insert_failed`）**：几微秒后 `Packet AAAA` 请求确认，发现正向五元组已被抢注且自身期望回复源 `10.244.2.12:53` 与表中记录冲突，无法合并。内核直接返回 `NF_DROP` 静默丢包并累加 `insert_failed`；
+4. **后到者冲突被丢弃（`insert_failed`）**：几微秒后 `Packet AAAA` 请求确认，发现正向五元组已被抢注且自身期望回复源 `10.244.2.12:53` 与表中记录冲突，`5.6` 之前的内核无法合并。内核直接返回 `NF_DROP` 静默丢包并累加 `insert_failed`；
 5. **客户端等待 `5000 ms`**：副本 `.11` 毫秒级回了 `A` 记录，但 `getaddrinfo()` 需收齐 `A` 与 `AAAA` 才返回，只能等待默认 `timeout:5`（整 `5000 ms`）超时重试——CoreDNS 从未见过被宿主机丢弃的 `AAAA` 包 [[7]](https://github.com/weaveworks/weave/issues/3287)。
 
 ![同源端口并发 A 与 AAAA 报文撞上连接跟踪确认竞态](assets/17-netpol-ebpf-observability/fig-05.svg)
