@@ -55,5 +55,5 @@
 <polygon points="729.6,232.2 739.6,238.2 729.6,244.2" fill="#8F959E"/>
 <polyline points="930.8,238.2 964.8,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="964.8,232.2 974.8,238.2 964.8,244.2" fill="#8F959E"/>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Al-Fares et al. (SIGCOMM 2008) 与 Andreyev (Meta 2014) 传统树形瓶颈分析</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Al-Fares et al. (SIGCOMM 2008)、Greenberg et al. (VL2, 2009) 与 Andreyev (Meta 2014) 综合整理；40×10G 为示意算例</text>
 </svg>

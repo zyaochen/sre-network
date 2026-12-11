@@ -46,5 +46,5 @@
       "tone": "base"
     }
   ],
-  "source": "来源：Al-Fares et al. (SIGCOMM 2008) 与 Andreyev (Meta 2014) 传统树形瓶颈分析"
+  "source": "来源：Al-Fares et al. (SIGCOMM 2008)、Greenberg et al. (VL2, 2009) 与 Andreyev (Meta 2014) 综合整理；40×10G 为示意算例"
 }

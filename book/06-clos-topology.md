@@ -8,9 +8,9 @@
 
 ## 导读 · 先给结论
 
-- **东西向流量反超南北向（占总量 `70%`–`85%` 以上）是传统三层树退场的根本原因**。微服务扇出、三副本存储复制与集合通信把单次外部请求放大为数十至数百次跨机架交互 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/) [[9]](https://dl.acm.org/doi/10.1145/2785956.2787472)；传统树形拓扑靠生成树协议（STP）阻塞 `50%` 上联防环，在汇聚与核心层叠加 `8:1` 至 `20:1` 收敛 [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967) [[3]](https://dl.acm.org/doi/10.1145/1592568.1592576)，跨区流量在发卡弯路径上排队丢包，双框核心主控脑裂更会波及全机房。
+- **东西向流量远超南北向（跨机架内部流量常占总量 `70%`–`85%` 以上）是传统三层树退场的根本原因**。分布式后端服务协同、多副本存储复制与集合通信大幅放大跨机架交互（Meta 2014 报告指出数据中心机器间流量比出入公网流量高出数个数量级 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)，Roy 等人实测跨机架流量达 `87.1%` [[9]](https://dl.acm.org/doi/10.1145/2785956.2787472)，Google Jupiter 亦以全楼无差别截面带宽为核心目标 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508)）；传统树形拓扑靠生成树协议（STP）阻塞 `50%` 上联防环，在汇聚与核心层叠加 `8:1` 至 `20:1` 收敛 [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967) [[3]](https://dl.acm.org/doi/10.1145/1592568.1592576)，跨区流量在发卡弯路径上排队丢包，双框核心主控脑裂更会波及全机房。
 - **端口基数 $`k`$ 的商用交换芯片按幂律放大无阻塞规模：两层 $`k^2/2`$、三层 $`k^3/4`$**。沿用 Charles Clos（1953）多级无阻塞交换定理 [[1]](https://ieeexplore.ieee.org/document/6770468)，`64` 口交换机在 `1:1` 配比下（`32` 下联 + `32` 上联），两层 Leaf-Spine 可接 `2,048` 个端口，三层 Pod + Super-Spine 可接 `65,536` 个无阻塞端口 [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967)；将 `32×400G` 经 `4×100G` Breakout 拆为有效基数 $`k = 128`$，三层规模跃升至 `524,288` 个 `100G` 口。
-- **收敛比用光模块成本置换突发尾延迟；多平面 Spine 预留 $`1/M`$ 降级余量以支持单点故障恢复**。通用无状态计算采用 `2:1`–`3:1` 收敛比可省去过半上联光模块，分布式存储与 AI 训练采用 `1:1` [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)；$`M`$ 个并行 Spine 平面单台退出损失 $`1/M`$ 截面带宽，故 `4` 平面稳态峰值应不超过 `75.0%`（`8` 平面 `87.5%`、`16` 平面 `93.8%`），远优于双框核心 `50.0%` 的容量断崖。
+- **收敛比用光模块成本置换突发尾延迟；多平面 Spine 预留 $`1/M`$ 降级余量以支持单点故障恢复**。通用无状态计算常采用 `2:1`–`3:1` 收敛比以省去过半上联光模块，分布式存储与 AI 训练多采用 `1:1`（如 Meta F4 架构设计为可从收敛状态平滑升级至 `2:1` 直至 `1:1` 无阻塞 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)）；$`M`$ 个并行 Spine 平面单台退出损失 $`1/M`$ 截面带宽，故 `4` 平面稳态峰值应不超过 `75.0%`（`8` 平面 `87.5%`、`16` 平面 `93.8%`），远优于双框核心 `50.0%` 的容量断崖。
 - **机架（Rack/ToR）是天然物理故障域，应规避 MLAG 控制面耦合并强制共识副本跨域反亲和**。双 ToR MLAG 通过私有 Peer-Link 同步状态；升级故障或控制面脑裂可能导致整机柜业务中断 [[7]](https://datatracker.ietf.org/doc/html/rfc7938) [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)；大规模机房宜选「单 ToR + 应用跨柜容错」或零耦合「纯三层双归属（BGP to the Host）」，并强制 `3` 副本 etcd/Raft 分散在 `3` 个独立机架或 Pod 以保住 `2/3` 多数派仲裁 [[13]](https://raft.github.io/raft.pdf)。
 - **带外管理网（OOB）独立于业务网，交换机维护需先发 RFC 8326 `GSHUT`（`65535:0`）排空流量**。OOB 交换机、串口服务器与 BMC 配备独立物理链路、双路供电与本地应急鉴权，防止主网中断锁死修复通道 [[14]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；重启 Leaf/Spine 前先通告 `65535:0` 让上下游将 `LOCAL_PREF` 降为 `0` 切走 ECMP 流量，待端口速率归零再操作，实现零丢包维护 [[12]](https://datatracker.ietf.org/doc/html/rfc8326)。
 
@@ -34,27 +34,27 @@
 
 现代机房内，一次公网 `2 KiB` 请求会在后台触发密集的横向数据交换（东西向，East-West）：
 
-1. **微服务调用扇出**：入口网关剥离 TLS（见 [NET-04](./04-udp-quic-dns-tls.md)）后，单次请求常扇出调用 `20`–`100` 个鉴权、召回、排序与缓存实例，内部 RPC 流量远超入口南北向流量 [[9]](https://dl.acm.org/doi/10.1145/2785956.2787472)。
-2. **分布式存储多副本同步与重构**：写入 `1 MiB` 数据块需同步复制至跨机架的另外 `2` 个副本；节点离线触发后台重平衡时，数十个机架间会拉起高吞吐并发恢复流 [[3]](https://dl.acm.org/doi/10.1145/1592568.1592576)。
+1. **微服务调用扇出**：入口网关剥离 TLS（见 [NET-04](./04-udp-quic-dns-tls.md)）后，单次请求往往在后端扇出调用数十个鉴权、召回、排序与缓存实例，数据中心机器间流量比出入公网的南北向流量高出数个数量级 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
+2. **分布式存储多副本同步与重构**：写入数据块通常需同步复制至跨机架的另外 `2` 个副本；节点离线触发后台重平衡时，数十个机架间会拉起高吞吐并发恢复流。
 3. **大数据 Shuffle 与 AI 集合通信**：Spark 全量混洗与 GPU 训练的 AllReduce 梯度同步（见 [NET-18](./18-ai-collective-traffic.md)）近 `100%` 消耗在计算节点之间。
 
-Roy 等人（SIGCOMM 2015）对 Meta 生产机房的实测表明，跨机架东西向流量占总流量的 `70%`–`85%` 以上，且流量均匀散布在大量机架间，并不存在「大部分流量留在同柜内」的局部性 [[9]](https://dl.acm.org/doi/10.1145/2785956.2787472)。Google *Jupiter Rising*（SIGCOMM 2015）与 Meta F4/F16 架构报告同样指出，任意节点间的无差别截面带宽（Any-to-Any Bisection Bandwidth）已成为算力交付的首要瓶颈 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
+Roy 等人（SIGCOMM 2015）对 Facebook 生产机房的实测表明，仅 `12.9%` 流量留在同机架内，跨机架流量合计 `87.1%`（同集群跨机架 `57.5%`、同机房跨集群 `11.9%`、跨机房 `17.7%`）；同时论文指出流量既非严格机架局部、也非均匀全互联，局部性因业务类型而异，推翻了早期「大部分流量留在同柜内」的假设 [[9]](https://dl.acm.org/doi/10.1145/2785956.2787472)。Google *Jupiter Rising*（SIGCOMM 2015）与 Meta F4/F16 架构报告同样指出，任意节点间的无差别截面带宽（Any-to-Any Bisection Bandwidth）已成为算力交付的首要瓶颈 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
 
 ### 1.2 二层生成树（STP）阻塞一半上联与大二层广播泛洪
 
-早期机房为支持虚拟机跨柜迁移不换 IP，常把二层 VLAN 从接入层拉通至汇聚层，拼成上千台主机的「大二层」域。由于以太网二层帧缺少 TTL 字段（见 [NET-01](./01-l2-l3-mtu.md)），接入交换机双上联至两台汇聚交换机形成的物理环路需靠 IEEE 802.1D 生成树协议（STP / RSTP）破环，将一半冗余上联置为 `Blocking`（阻塞）态 [[10]](https://standards.ieee.org/ieee/802.1D/3305/)：
+早期机房为支持虚拟机跨柜迁移不换 IP，常把二层 VLAN 从接入层拉通至汇聚层，拼成上千台主机的「大二层」域。由于以太网二层帧缺少 TTL 字段（见 [NET-01](./01-l2-l3-mtu.md)），接入交换机双上联至两台汇聚交换机形成的物理环路需靠 IEEE 802.1D 生成树协议（STP / RSTP）破环，将一半冗余上联置为 `Blocking`（阻塞）态 [[10]](https://standards.ieee.org/ieee/802.1D/3387/)：
 
-- **冗余带宽腰斩**：插满双上联光模块与跳线，平时却有 `50%` 上联处于阻塞闲置态；主上联断开触发 RSTP 拓扑变更（TCN）刷空 MAC 表时，还会引发全网未知单播泛洪毛刺 [[10]](https://standards.ieee.org/ieee/802.1D/3305/)。
+- **冗余带宽腰斩**：插满双上联光模块与跳线，平时却有 `50%` 上联处于阻塞闲置态；主上联断开、备口切换为转发态触发拓扑变更（STP TCN / RSTP TC）刷新 MAC 表时，还会引发全网未知单播泛洪毛刺 [[10]](https://standards.ieee.org/ieee/802.1D/3387/)。
 - **广播风暴全域传染**：ARP/DHCP 广播或异常网卡发包会被无差别复制至域内所有机架；一旦单向链路故障导致 BPDU 丢失、阻塞口误转发，几秒内的二层环路就能把双汇聚控制面 CPU 打满 `100%`。
 - **子网死绑物理位置**：即便把网关下沉到汇聚组，VLAN 子网仍绑定在固定机架群上，导致空闲机器因跨区带宽不足与 IP 割裂无法借调，造成算力孤岛 [[3]](https://dl.acm.org/doi/10.1145/1592568.1592576)。
 
 ### 1.3 8:1 到 20:1 收敛漏斗与框式双核心爆炸半径
 
-传统三层树的关键缺陷是层层带宽收敛与纵向框式核心（Chassis Switch）单点耦合 [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967)。假设源机架接入交换机下联 `40` 台 `10G` 主机（满载 `400 Gbps`），有效上联 `50 Gbps` 进汇聚层，首站即产生 `8:1` 收敛；汇聚层汇总数千台主机后再经有限高速口上联至顶端两台框式核心，跨汇聚区收敛比进一步恶化至 `20:1` [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967) [[3]](https://dl.acm.org/doi/10.1145/1592568.1592576)。
+传统三层树的关键缺陷是层层带宽收敛与纵向框式核心（Chassis Switch）单点耦合 [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967)。假设源机架接入交换机下联 `40` 台 `10G` 主机（满载 `400 Gbps`），有效上联 `50 Gbps` 进汇聚层，首站即产生 `8:1` 收敛；汇聚层汇总数千台主机后再经有限高速口上联至顶端两台框式核心，跨汇聚区收敛比往往恶化至 `20:1` 乃至更高（Al-Fares 等人指出典型树形设计为 `2.5:1` 至 `8:1` [[2]](https://dl.acm.org/doi/10.1145/1402958.1402967)，VL2 实测传统树形 ToR 上联为 `5:1` 至 `20:1`、经由最高核心层达 `80:1` 至 `240:1` [[3]](https://dl.acm.org/doi/10.1145/1592568.1592576)）。
 
 ![传统三层树在东西向发卡弯路径上层层收敛丢包](assets/06-clos-topology/fig-02.svg)
 
-跨汇聚区的东西向报文被迫走完「源接入 → 源汇聚（`8:1`）→ 框式核心（`20:1`）→ 目的汇聚 → 目的接入」发卡弯路径：全机房对半切开的截面带宽仅占主机总接入带宽的 `5%`，一次存储重构即可打爆核心下行队列，令在线业务 P99 RTT 上升数十倍（见 [NET-03](./03-tcp-congestion.md)）。同时全网命系 `2` 台巨型框式核心：单台升级或背板故障即损失 `50.0%` 核心容量；若两台框式核心启用私有集群虚拟化（VSS / IRF）合并控制面，主控软件死锁或心跳脑裂将直接导致 `100%` 全机房瘫痪 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
+跨汇聚区的东西向报文被迫走完「源接入 → 源汇聚（`8:1`）→ 框式核心（`20:1`）→ 目的汇聚 → 目的接入」发卡弯路径：全机房对半切开的截面带宽仅占主机总接入带宽的 `5%`，一次存储重构即可打爆核心下行队列，令在线业务 P99 RTT 上升数十倍（见 [NET-03](./03-tcp-congestion.md)）。同时全网命系 `2` 台巨型框式核心：单台升级或背板故障即损失 `50.0%` 核心容量；若两台框式核心启用私有集群虚拟化（VSS / IRF）合并控制面，主控软件死锁或心跳脑裂则可能波及整个机房的跨区转发。
 
 ## 第 2 章 · Clos 网络与两层 Leaf-Spine 的端口算术
 
@@ -103,13 +103,13 @@ $ python3 tools/arith.py clos 128
 2-tier Leaf-Spine 8,192 ports, 3-tier Clos 524,288 ports (1:1 non-blocking)
 ```
 
-立方律解释了一分四拆口线缆（Breakout Cable，如 `400G → 4×100G`）的关键优势 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)：单芯片 `12.8 Tbps` 交换机按原生 `32×400G`（$`k = 32`$）组网，两层仅接 `512` 口、三层 `8,192` 口；若用并行光模块或分支线缆把每个 `400G` 口拆成 `4×100G`，有效基数翻 `4` 倍至 `k = 128`，仅靠两层 Leaf-Spine 即可无阻塞接入 `8,192` 台 `100G` 主机（直接省去整层 Super-Spine 与两跳光模块），铺满三层更高达 `524,288` 口。Google Jupiter 与 Meta F16（`128×100G` Minipack）均借此压低了层数、跳数与光电成本 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/) [[15]](https://dl.acm.org/doi/10.1145/3544216.3544265)。
+立方律解释了一分四拆口线缆（Breakout Cable，如 `400G → 4×100G`）的关键优势 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)：单芯片 `12.8 Tbps` 交换机按原生 `32×400G`（$`k = 32`$）组网，两层仅接 `512` 口、三层 `8,192` 口；若用并行光模块或分支线缆把每个 `400G` 口拆成 `4×100G`，有效基数翻 `4` 倍至 `k = 128`，仅靠两层 Leaf-Spine 即可无阻塞接入 `8,192` 台 `100G` 主机（直接省去整层 Super-Spine 与两跳光模块），铺满三层更高达 `524,288` 口。等带宽降速高基数配置具有同样效果：Google Jupiter 早期将 `16×40G` 交换芯片按 `4×10G` 模式提升端口基数 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508)，Meta F16 则在同一颗 `12.8 Tbps` Broadcom TH3 芯片上舍弃 `32×400G`、借助接口板反向变速箱（Reverse Gearbox）直接引出 `128×100G` 原生端口（Minipack），借高基数压低层级、跳数并沿用成熟 `100G` 光模块 [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)。
 
 ![交换芯片端口基数 k 按立方律放大三层 Clos 规模](assets/06-clos-topology/fig-04.svg)
 
 ## 第 3 章 · 收敛比（Oversubscription Ratio）与多平面降级余量
 
-算清 `1:1` 无阻塞上限后，工程落地需在资本开支（CAPEX）与突发尾延迟之间权衡：在 `100G`/`400G` 织网中，光模块与主干光纤常占网络总成本的 `50%` 以上 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[15]](https://dl.acm.org/doi/10.1145/3544216.3544265)；但若把收敛比压得过狠，或让 `4` 台 Spine 日常越过 `75.0%` 水位，一次微突发或单台维护重启就会触发全网丢包。
+算清 `1:1` 无阻塞上限后，工程落地需在资本开支（CAPEX）与突发尾延迟之间权衡：在高速 Clos 织网中，光模块与主干光纤往往构成网络建设的主要成本项 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508)；但若把收敛比压得过狠，或让 `4` 台 Spine 日常越过 `75.0%` 水位，一次微突发或单台维护重启就会触发全网丢包。
 
 ### 3.1 ToR 与 Pod 边界收敛比：1:1、2:1 与 3:1 的负载分界
 
@@ -123,7 +123,7 @@ $$R_{\text{os}} = \frac{\sum BW_{\text{downlink}}}{\sum BW_{\text{uplink}}}$$
 2. **`2:1` 轻度收敛**：配 `6` 个 `100 Gbps` 上联口（共 `600 Gbps`），上联光模块、主干光纤与 Spine 端口直接节省 `50%`，允许整柜均速跑 `12.5 Gbps`（或 `24` 台满速并发）。适用场景：高吞吐在线微服务与混合容器池 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
 3. **`3:1` 经济收敛**：配 `4` 个 `100 Gbps` 上联口（共 `400 Gbps`），上联侧硬件开销较 `1:1` 锐减 `66.7%`。但在多对一扇入（Incast）或镜像批量拉取窗口内，下联 `1,200 Gbps` 涌向 `400 Gbps` 出口会产生每秒 `800 Gbps`（每毫秒 `100 MB`）的队列积压，极易打穿商用浅缓冲芯片（`32 MiB`–`132 MiB` 共享缓冲，见 [NET-09](./09-microburst-kernel-bypass.md)）并拉爆 P99 尾延迟。适用场景：主机网卡均值利用率低于 `10%` 的无状态业务与通用虚拟机池。
 
-三层 Pod 架构常实施分层收敛：Pod 内百米短距多模链路保持 `1:1` 保障高吞吐局部性，跨楼宇长距单模光模块的 Pod Spine ↔ Super-Spine 边界按业务等级设 `1:1` 至 `3:1` [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
+三层 Pod 架构常实施分层收敛：Pod 内短距链路尽量保持低收敛或 `1:1`，Pod Spine 与上层 Spine / Super-Spine 边界则可按业务负载分阶段从高收敛平滑扩容至 `2:1` 或 `1:1` [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
 
 ### 3.2 多平面 Spine 优雅降级余量：为什么 4 平面稳态不超过 75.0%
 
@@ -152,8 +152,8 @@ max steady utilization 93.8%
 
 ### 3.3 工业界多平面实例：从 Meta F4 / F16 到 Google Jupiter
 
-- **Meta F4 到 F16**：2014 年第一代 F4 每个 Pod 配 `4` 台汇聚交换机连入 `4` 个 `40 Gbps` Spine 平面 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)；2019 年第二代 F16 改用自研单芯片 `12.8 Tbps`（`128×100G`）Minipack 盒式交换机，将每个 Pod 拆细为 `16` 台汇聚交换机对应 `16` 个独立 `100G` Spine 平面，整楼截面带宽翻 `4` 倍，单平面停机维护仅影响 `6.25%` 容量 [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)。
-- **Google Jupiter**：第五代 Jupiter 用高基数商用交换芯片拼出超 `1.3 Pbps` 截面带宽支持十万台 `10G`–`40G` 服务器互通 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508)；2022 年 *Jupiter Evolving* 引入光路交换机（OCS）动态互连聚合块，削减 `41%` 功耗与 `30%` 资本开支 [[15]](https://dl.acm.org/doi/10.1145/3544216.3544265)。
+- **Meta F4 到 F16**：2014 年第一代 F4 每个 Pod 配 `4` 台汇聚交换机连入 `4` 个 `40 Gbps` Spine 平面 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)；2019 年第二代 F16 改用自研单芯片 `12.8 Tbps`（`128×100G`）Minipack 模块化交换机（配 `8` 块可插拔 PIM 接口板），将每个 Pod 拆细为 `16` 台汇聚交换机对应 `16` 个独立 `100G` Spine 平面，整楼截面带宽翻 `4` 倍，单平面停机维护仅影响 `6.25%` 容量 [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)。
+- **Google Jupiter**：第五代 Jupiter 用商用交换芯片拼出最大 `1.3 Pbps` 截面带宽，支撑数据中心内数万端口级别的 `10G`/`40G` 服务器互通 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787508)；2022 年 *Jupiter Evolving* 引入光路交换机（OCS）动态互连聚合块，削减 `41%` 功耗与 `30%` 资本开支 [[15]](https://dl.acm.org/doi/10.1145/3544216.3544265)。
 
 ## 第 4 章 · 机架（Rack/ToR）与 Pod 故障域：MLAG 双上联与纯三层双归属的取舍
 
@@ -161,10 +161,10 @@ Spine-Leaf 之间全跑三层路由已无争议，但在最后一跳——宿主
 
 ### 4.1 宿主机接入 ToR 的三种形态：为什么 MLAG 易演变为整柜双杀
 
-围绕单机是否容忍单台 ToR 故障，主流机房存在三种接入形态 [[7]](https://datatracker.ietf.org/doc/html/rfc7938) [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)：
+围绕单机是否容忍单台 ToR 故障，主流机房存在三种接入形态 [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)：
 
 1. **方案 ① 单 ToR 单上联**：每柜仅设 `1` 台 ToR，柜内 `32`–`48` 台主机各用 `1` 口直连 ToR，二层终结于柜顶 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。ToR 故障会让整柜离线，但机柜本身就共享供电支路（PDU），只要上层分布式应用具备跨机架容错，省去一半接入交换机与零状态耦合反而令运维最简单可控（Meta 与 Google 主力机架广泛采用）[[4]](https://dl.acm.org/doi/10.1145/2785956.2787508) [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)。
-2. **方案 ② 双 ToR 跨框聚合（MLAG / vPC / CLAG）**：柜顶设 `2` 台 ToR，主机双网口跑标准 IEEE 802.1AX（原 IEEE 802.3ad）LACP（`bonding mode=4`）分连双 ToR [[11]](https://standards.ieee.org/ieee/802.1AX/7188/)，双 ToR 之间靠私有 Peer-Link 与心跳线同步 MAC/ARP 表伪装成单台二层交换机 [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。主机侧核查命令如下：
+2. **方案 ② 双 ToR 跨框聚合（MLAG / vPC / CLAG）**：柜顶设 `2` 台 ToR，主机双网口跑标准 IEEE 802.1AX（原 IEEE 802.3ad）LACP（`bonding mode=4`）分连双 ToR [[11]](https://standards.ieee.org/ieee/802.1AX/6768/)，双 ToR 之间靠私有 Peer-Link 与心跳线同步 MAC/ARP 表伪装成单台二层交换机 [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。主机侧核查命令如下：
 
 ```bash
 $ cat /proc/net/bonding/bond0 | grep -E 'Bonding Mode|Hash Policy|Aggregator ID|Actor Churn'
@@ -175,23 +175,23 @@ Actor Churn State: none
 ```
 
    MLAG 的隐患在于共享控制面命运：① 同步进程内存泄漏或状态机 Bug 会顺着 Peer-Link 传染对端，造成双 ToR 同时停摆；② Peer-Link 断链触发防脑裂逻辑强关副 ToR 全部下联口，若心跳同断则双主脑裂引发严重乱序黑洞；③ IEEE 802.3ad 未标准化跨框同步协议，同组无法混插异构厂商设备，跨版本升级（ISSU）极易因协议不兼容双杀整柜 [[7]](https://datatracker.ietf.org/doc/html/rfc7938) [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。（仅需主备容灾时，主机 `bonding mode=1 active-backup` 直连无 Peer-Link 的独立双 ToR 反而更稳妥。）
-3. **方案 ③ 纯三层双归属（BGP to the Host）**：把三层路由直推到宿主机内核。双 ToR 之间零 Peer-Link、零二层互通；宿主机运行 FRRouting（FRR）或 BIRD [[17]](https://docs.frrouting.org/en/latest/bgp.html)，双网口各自与两台独立 ToR 建立点对点 eBGP + BFD 会话（详见 [NET-07](./07-dc-bgp-bfd.md)），同时宣告绑定在 `lo` 上的 `/32` 或 `/128` 业务 IP。平时走 `2` 路 ECMP 双活转发；任一 ToR 掉电或重装 NOS，百毫秒内无感切至存活 ToR，兼得硬件双冗余、控制面零耦合与多厂商混搭自由 [[7]](https://datatracker.ietf.org/doc/html/rfc7938) [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
+3. **方案 ③ 纯三层双归属（BGP to the Host）**：把三层路由直推到宿主机内核。双 ToR 之间零 Peer-Link、零二层互通；宿主机运行 FRRouting（FRR）或 BIRD [[17]](https://docs.frrouting.org/en/latest/bgp.html)，双网口各自与两台独立 ToR 建立点对点 eBGP + BFD 会话（详见 [NET-07](./07-dc-bgp-bfd.md)），同时宣告绑定在 `lo` 上的 `/32` 或 `/128` 业务 IP。平时走 `2` 路 ECMP 双活转发；任一 ToR 掉电或重装 NOS，百毫秒内无感切至存活 ToR，兼得硬件双冗余、控制面零耦合与多厂商混搭自由 [[18]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
 
 ![纯三层双归属消除 MLAG 共享控制面脑裂风险](assets/06-clos-topology/fig-06.svg)
 
 ### 4.2 四级物理故障域与共识集群（etcd / Raft）反亲和红线
 
-SRE 编排服务时须将数据中心切分为四级物理故障域（系统级容灾对照见 [SRE-RunBook 第 03 篇](https://zyaochen.github.io/sre-runbook/03-failure-domains/)）：单端口/光模块（`25G`–`400G` 单链路，ECMP 无感吸收）→ 机架级（ToR / Rack）（单柜 `32`–`48` 台服务器）→ 汇聚单元级（Pod）（单 Pod `512`–`2,048` 台节点 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)）→ 带外与可用区级（OOB / AZ）。
+SRE 编排服务时须将数据中心切分为四级物理故障域（系统级容灾对照见 [SRE-RunBook 第 03 篇](https://zyaochen.github.io/sre-runbook/03-failure-domains/)）：单端口/光模块（`25G`–`400G` 单链路，ECMP 无感吸收）→ 机架级（ToR / Rack）（单柜 `32`–`48` 台服务器）→ 汇聚单元级（Pod）（典型单 Pod 含数十个机架、约 `512`–`2,048` 台节点；如 Meta F4 标准 Pod 固定为 `48` 个服务器机架 [[5]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)）→ 带外与可用区级（OOB / AZ）。
 
-对依赖 Raft / Paxos 多数派仲裁的有状态组件（Kubernetes etcd、ZooKeeper、存储元数据集群），$`N`$ 副本集群至少需 $`Q = \lfloor N/2 \rfloor + 1`$ 个副本存活才能提交写入 [[13]](https://raft.github.io/raft.pdf)。最常见的 `3` 副本集群法定仲裁数为 `2`（`2/3` 存活），最多容忍 `1` 个副本离线。若只配宿主机反亲和而漏配机架标签，使 `2` 个 etcd 副本落在同一 ToR 机架内，一次例行 ToR 重启会立即打掉 `2/3` 副本，导致上千节点的控制面只读中断。因此核心共识组需通过 LLDP 自动采集注入 `topology.kubernetes.io/rack` 与 `pod` 标签，用硬性反亲和（`DoNotSchedule`）保证同机架最多 `1` 个副本，大型集群进一步跨 `3` 个独立 Pod 排布。
+对依赖 Raft / Paxos 多数派仲裁的有状态组件（Kubernetes etcd、ZooKeeper、存储元数据集群），$`N`$ 副本集群至少需 $`Q = \lfloor N/2 \rfloor + 1`$ 个副本存活才能提交写入 [[13]](https://raft.github.io/raft.pdf)。最常见的 `3` 副本集群法定仲裁数为 `2`（`2/3` 存活），最多容忍 `1` 个副本离线。若只配宿主机反亲和而漏配机架标签，使 `2` 个 etcd 副本落在同一 ToR 机架内，一次例行 ToR 重启会立即打掉 `2/3` 副本，导致上千节点的控制面只读中断。因此核心共识组需通过 LLDP 自动采集为节点注入自定义机架与 Pod 拓扑标签（如 `topology.example.com/rack` 与 `pod`；Kubernetes 官方内置的 `topology.kubernetes.io/*` 仅含 `region` 与 `zone`），用硬性反亲和（`DoNotSchedule`）保证同机架最多 `1` 个副本，大型集群进一步跨 `3` 个独立 Pod 排布。
 
 ![共识副本必须跨故障域分散才能保住多数派仲裁](assets/06-clos-topology/fig-07.svg)
 
 ### 4.3 大规模织网的物理层：光模块失效与闪断治理
 
-横向 Clos 的代价是光模块基数爆炸。Gill 等人（SIGCOMM 2011）对数十座数据中心全年故障统计表明：盒式 ToR 单机年失效率仅约 `5%`，但高冗余光链路频繁发生瞬态闪断（Link Flap），协议收敛缺陷下冗余仅将故障中位数流量损失压低约 `40%` [[8]](https://dl.acm.org/doi/10.1145/2018436.2018477)。在 `k = 64` 的三层 `1:1` Clos（`65,536` 主机口）中，三层跳线共计 `196,608` 条链路、插满 `393,216` 只光模块；即便年化失效率低至 `0.5%`，全年仍会发生 `1,966` 起损坏（日均超 `5.3` 只）。
+横向 Clos 的代价是光模块基数爆炸。Gill 等人（SIGCOMM 2011）对数十座数据中心全年故障统计表明：盒式 ToR 单机年失效率仅约 `5%`（汇聚交换机约 `10%`），故障次数以负载均衡器及软件缺陷为主；在切换 Bug、主备同步误配置以及协议收敛（TCP 退避、超时、STP 重算）影响下，网络冗余仅将故障中位数流量损失压低约 `40%` [[8]](https://dl.acm.org/doi/10.1145/2018436.2018477)。在 `k = 64` 的三层 `1:1` Clos（`65,536` 主机口）中，三层跳线共计 `196,608` 条链路、插满 `393,216` 只光模块；即便年化失效率低至 `0.5%`，全年仍会发生 `1,966` 起损坏（日均超 `5.3` 只）。
 
-比断光（Hard Down）更严重的是灰故障与高频抖动（详见 [NET-20](./20-gpu-fabric-sre.md)）：光纤端面微尘或弯曲半径过小使接收光功率跌至 `-10 dBm` 以下临界区，端口维持 `UP` 持续黑洞 `1/32` 的 ECMP 流量并制造间歇性 `rx_crc_errors`，将经过该链路的 TCP 吞吐砸垮 `90%`（见 [NET-03](./03-tcp-congestion.md)）；激光器老化每几秒 `UP/DOWN` 翻动则会引发全网 BGP 震荡。生产环境部署 DOM 光功率巡检 + 纠错前误码率（Pre-FEC BER）预警 + 5 分钟闪断 ≥ 3 次自动隔离（Auto-Drain）闭环 [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/) [[15]](https://dl.acm.org/doi/10.1145/3544216.3544265)。
+比断光（Hard Down）更严重的是灰故障与高频抖动（详见 [NET-20](./20-gpu-fabric-sre.md)）：光纤端面微尘或弯曲半径过小使接收光功率跌至 `-10 dBm` 以下临界区，端口维持 `UP` 持续黑洞 `1/32` 的 ECMP 流量并制造间歇性 `rx_crc_errors`，将经过该链路的 TCP 吞吐砸垮 `90%`（见 [NET-03](./03-tcp-congestion.md)）；激光器老化每几秒 `UP/DOWN` 翻动则会引发全网 BGP 震荡。生产环境通常结合硬件加速的 DOM 光功率巡检 [[6]](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)、纠错前误码率（Pre-FEC BER）预警与高频闪断自动隔离（Auto-Drain，例如 5 分钟内闪断达 3 次即摘流）构建运维闭环。
 
 ## 第 5 章 · 带外管理网（OOB）与排水（Drain）运维闭环
 
@@ -199,7 +199,7 @@ Clos 数据面之上，保障极端故障可救回与日常变更零丢包的最
 
 ### 5.1 带外管理网（OOB）隔离要求：Meta 2021 远程锁死教训
 
-OOB 承载服务器 BMC/IPMI、交换机 `mgmt` 管理口与机柜串口终端服务器（Serial Console Server）。2021 年 10 月 4 日 Meta 全球断网 6 小时事故（详见 [NET-13](./13-edge-ddos-outages.md)）暴露了带外耦合的严重后果 [[14]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)：骨干 BGP 误撤路由切断内部连通性后，工程师发现远程 OOB 控制台的寻址、DNS、鉴权乃至机房联网门禁全都依赖刚瘫痪的生产网，远程修复被彻底锁死，只能派人赴现场插串口线抢修 [[14]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
+OOB 承载服务器 BMC/IPMI、交换机 `mgmt` 管理口与机柜串口终端服务器（Serial Console Server）。2021 年 10 月 4 日 Meta 全球中断事故（详见 [NET-13](./13-edge-ddos-outages.md)）暴露了带外与主网共损的严重后果 [[14]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)：一次评估全球骨干容量的例行维护命令意外断开全部骨干连接（审计工具存在缺陷未拦截），导致 DNS 服务器因无法连通数据中心而自动撤回 BGP 路由；故障后主网络与带外网络访问同时中断，DNS 完全丢失又令内部排障工具失效，工程师只能赴现场并耗时激活高等级物理与系统安全接入流程才能恢复骨干连通 [[14]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。
 
 合格 OOB 应遵循三条要求：① 转发面零借道，独立 `1G` OOB 交换机经异构运营商专线或 4G/5G 应急通道直连堡垒机，不走业务 Spine-Leaf；② 鉴权与寻址零循环依赖，堡垒机维护纯 IP 静态表，交换机与串口服务器配置 TACACS+ 超时 `3 秒` 自动回退本地应急账号；③ 供电异源，OOB 交换机与串口服务器接双路 A/B PDU，不与业务 ToR 共用单路电源。
 
@@ -238,15 +238,13 @@ Spine-01(config)# do write memory
 
 ### 5.3 典型故障复盘：拓扑耦合与野蛮变更
 
-> 说明：本节案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-#### 案例一：双 ToR MLAG 升级触发 Peer-Link 死锁，双杀同柜 2 个 etcd 副本
+#### 【示意】案例一：双 ToR MLAG 升级触发 Peer-Link 死锁，双杀同柜 2 个 etcd 副本
 
 - **现象**：某可用区凌晨升级第 `07` 机柜双 ToR（运行二层 MLAG）。副机 `ToR-07B` 重连 Peer-Link 时，主机 `ToR-07A` 同步停止转发，Kubernetes API Server 报 `etcdserver: request timed out`，控制面中断 `18 分钟`。
 - **定位**：串口日志显示新旧版本私有 MLAG 同步进程存在 MAC 校验和兼容缺陷，`ToR-07B` 回连触发 `ToR-07A` 崩溃自锁，整柜 `40` 台主机断网。而 `3` 节点 etcd 仅配主机名反亲和，`etcd-0` 与 `etcd-2` 同处第 `07` 机柜，`3` 副本立即失联 `2` 个，跌破 `2/3` 仲裁线。
 - **处置**：串口断开 Peer-Link 强制单台 `ToR-07A` 恢复转发；随后采集 `lldpctl` 机柜标签对共识组件设硬反亲和，并在新集群以纯三层 BGP to the Host 替代 MLAG。
 
-#### 案例二：越过 `75.0%` 余量红线且跳过 `GSHUT` 冷重启 Spine 引发雪崩
+#### 【示意】案例二：越过 `75.0%` 余量红线且跳过 `GSHUT` 冷重启 Spine 引发雪崩
 
 - **现象**：某 `4` 平面 Spine 推荐集群晚高峰前，`Spine #1` 报风扇故障。值班人员未查负载、未发 `GSHUT` 冷重启，随后 `25 分钟` 跨柜 RPC 超时率升至 `14.6%`，P99 破 `800 ms`。
 - **定位**：① 未发 `65535:0` 直接断电致 BFD 收敛前约 `150 ms` 黑洞丢包；② 集群扩容后 `4` 台 Spine 稳态已达 `78.5%`（越过 `75.0%` 红线），`Spine #1` 离线期间剩余 `3` 台顶到 `104.7%` 持续尾丢包。
@@ -264,7 +262,7 @@ Spine-01(config)# do write memory
 - [ ] **4. 按负载类型审计 ToR 与 Pod 边界收敛比**：核算 $`\sum BW_{\text{downlink}} : \sum BW_{\text{uplink}}`$。判据：RDMA/RoCEv2 AI 训练与分布式块存储严格满足 `1:1`；通用在线微服务控制在 `≤ 3:1`，严禁混布同步集合通信作业。
 - [ ] **5. 核算多平面 Spine 单故障降级稳态水位**：执行 `python3 tools/arith.py headroom <M>` 核对近 `7 天` 晚高峰 p99 利用率。判据：`4` 平面稳态严禁超 `75.0%`（扩容警戒线 `≤ 63%`），`8` 平面不超 `87.5%`，`16` 平面不超 `93.8%`；越线前冻结非紧急摘流维护。
 - [ ] **6. 审计双归属接入模式与规避高危 MLAG**：执行 `ip -d link show`、查 `/proc/net/bonding/bond0` 或 `vtysh -c "show bgp summary"`。判据：新建集群优先纯三层双归属（BGP to the Host）或单 ToR 跨柜容错；存量 `802.3ad` MLAG 确认哈希策略为 `layer3+4` 且严禁高峰期跨版本升级。
-- [ ] **7. 审计共识集群（etcd / Raft）跨故障域反亲和**：核对 `3` 或 `5` 副本组件所在节点的 `topology.kubernetes.io/rack` 与 `pod` 标签（`kubectl get pods -o wide`）。判据：同一 ToR 机架（或 MLAG 对）最多承载 `1` 个同组副本，确保单柜掉电仍保有 `≥ 2/3` 存活仲裁。
+- [ ] **7. 审计共识集群（etcd / Raft）跨故障域反亲和**：核对 `3` 或 `5` 副本组件所在节点的自定义机架与 Pod 拓扑标签（如 `topology.example.com/rack` 与 `pod`，`kubectl get pods -o wide`）。判据：同一 ToR 机架（或 MLAG 对）最多承载 `1` 个同组副本，确保单柜掉电仍保有 `≥ 2/3` 存活仲裁。
 - [ ] **8. 验证带外管理网（OOB）独立性与应急鉴权**：模拟阻断生产上联与内部 DNS/TACACS+，从应急堡垒机直连串口与 BMC。判据：OOB 零业务 Spine-Leaf 依赖、具备双路供电，且远端鉴权不可达时 `3 秒` 内回退本地账号登录成功。
 - [ ] **9. 预埋全网 RFC 8326 `GSHUT`（`65535:0`）降权策略**：执行 `vtysh -c "show route-map"` 核查入向策略。判据：全体 BGP 邻居入向均识别团体 `65535:0` 并自动将 `LOCAL_PREF` 置为 `0`。
 - [ ] **10. 变更前执行 `bgp graceful-shutdown` 排空并持久化**：在待维护交换机下发 `bgp graceful-shutdown` 并保存配置。判据：上下游 `vtysh -c "show ip bgp <prefix>"` 确认经该设备的路径 `LocPrf` 已降为 `0` 且退出最优 ECMP 集合。
@@ -293,19 +291,19 @@ Spine-01(config)# do write memory
 
 [5] Alexey Andreyev. Introducing Data Center Fabric, the Next-Generation Facebook Data Center Network (Meta Engineering Blog, 2014) [https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)
 
-[6] Alexey Andreyev, Xu Wang, Alex Eckert & Petr Lapukhov. Reinventing Facebook's Data Center Network (F16) (Meta Engineering Blog, 2019) [https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)
+[6] Alexey Andreyev, Xu Wang & Alex Eckert. Reinventing our data center network with F16, Minipack (Meta Engineering Blog, 2019) [https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/](https://engineering.fb.com/2019/03/14/data-center-engineering/f16-minipack/)
 
 [7] Petr Lapukhov, Ariff Premji & Jon Mitchell. Use of BGP for Routing in Large-Scale Data Centers. IETF RFC 7938 (2016) [https://datatracker.ietf.org/doc/html/rfc7938](https://datatracker.ietf.org/doc/html/rfc7938)
 
-[8] Phillipa Gill, Navendu Jain & Nachiket Nagappan. Understanding Network Failures in Data Centers: Measurement, Analysis, and Implications (ACM SIGCOMM, 2011) [https://dl.acm.org/doi/10.1145/2018436.2018477](https://dl.acm.org/doi/10.1145/2018436.2018477)
+[8] Phillipa Gill, Navendu Jain & Nachiappan Nagappan. Understanding Network Failures in Data Centers: Measurement, Analysis, and Implications (ACM SIGCOMM, 2011) [https://dl.acm.org/doi/10.1145/2018436.2018477](https://dl.acm.org/doi/10.1145/2018436.2018477)
 
 [9] Arjun Roy, Hongyi Zeng, Jasmeet Bagga, George Porter & Alex C. Snoeren. Inside the Social Network's (Datacenter) Network (ACM SIGCOMM, 2015) [https://dl.acm.org/doi/10.1145/2785956.2787472](https://dl.acm.org/doi/10.1145/2785956.2787472)
 
-[10] IEEE. IEEE Standard for Local and Metropolitan Area Networks: Media Access Control (MAC) Bridges (Spanning Tree Protocol). IEEE 802.1D-2004 (2004) [https://standards.ieee.org/ieee/802.1D/3305/](https://standards.ieee.org/ieee/802.1D/3305/)
+[10] IEEE. IEEE Standard for Local and Metropolitan Area Networks: Media Access Control (MAC) Bridges (Spanning Tree Protocol). IEEE 802.1D-2004 (2004) [https://standards.ieee.org/ieee/802.1D/3387/](https://standards.ieee.org/ieee/802.1D/3387/)
 
-[11] IEEE. IEEE Standard for Local and Metropolitan Area Networks — Link Aggregation (LACP, formerly IEEE 802.3ad). IEEE 802.1AX-2020 (2020) [https://standards.ieee.org/ieee/802.1AX/7188/](https://standards.ieee.org/ieee/802.1AX/7188/)
+[11] IEEE. IEEE Standard for Local and Metropolitan Area Networks — Link Aggregation (LACP, formerly IEEE 802.3ad). IEEE 802.1AX-2020 (2020) [https://standards.ieee.org/ieee/802.1AX/6768/](https://standards.ieee.org/ieee/802.1AX/6768/)
 
-[12] Bruno Decraene, Pierre Francois, Cristel Pelsser, Zubair Ahmad, Alejandro Elizondo Armengol & Thomas Takeda. Graceful BGP Session Shutdown. IETF RFC 8326 (2018) [https://datatracker.ietf.org/doc/html/rfc8326](https://datatracker.ietf.org/doc/html/rfc8326)
+[12] Pierre Francois, Bruno Decraene, Cristel Pelsser, Keyur Patel & Clarence Filsfils. Graceful BGP Session Shutdown. IETF RFC 8326 (2018) [https://datatracker.ietf.org/doc/html/rfc8326](https://datatracker.ietf.org/doc/html/rfc8326)
 
 [13] Diego Ongaro & John Ousterhout. In Search of an Understandable Consensus Algorithm (Extended Version) (USENIX ATC, 2014) [https://raft.github.io/raft.pdf](https://raft.github.io/raft.pdf)
 
