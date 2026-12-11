@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
 <rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SRv6 将路径指令编入包头，中间路由器零状态显式转发</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">告别 RSVP-TE 逐跳维护软状态：头端压入 128 bit 段指令（uSID 仅需 56 B 即可编入 6 跳）</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">告别 RSVP-TE 逐跳维护软状态：头端压入 128 bit 段指令（uSID 40–64 B 即可编入 6 跳）</text>
 <rect x="40" y="128" width="204.8" height="252" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
 <circle cx="220.8" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
 <text x="220.8" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
@@ -11,8 +11,8 @@
 <text x="60" y="265.9" font-size="14" fill="#646A73">接收控制器显式路径</text>
 <text x="60" y="287.9" font-size="14" fill="#646A73">策略</text>
 <text x="60" y="309.9" font-size="14" fill="#646A73">压入外层 IPv6 + SRH 头</text>
-<text x="60" y="331.9" font-size="14" fill="#646A73">uSID 56 B 可压入 6 跳</text>
-<text x="60" y="353.9" font-size="14" fill="#646A73">指令</text>
+<text x="60" y="331.9" font-size="14" fill="#646A73">uSID 40 B(无SRH)/64</text>
+<text x="60" y="353.9" font-size="14" fill="#646A73">B 可编 6 跳</text>
 <rect x="345.1" y="128" width="204.8" height="252" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="525.8" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="525.8" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
@@ -55,5 +55,5 @@
 <polyline points="860.9,254 939.2,254" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="939.2,248 949.2,254 939.2,260" fill="#8F959E"/>
 <text x="905.1" y="245" font-size="12" fill="#646A73" text-anchor="middle">绕开拥塞链路</text>
-<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 8754 (SRH)、RFC 8986 (SRv6 网络编程) 与 RFC 9603 (uSID)</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 8754 (SRH)、RFC 8986 (SRv6 网络编程) 与 RFC 9800 (uSID)</text>
 </svg>

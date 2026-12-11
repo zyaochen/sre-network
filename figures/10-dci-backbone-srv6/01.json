@@ -32,7 +32,7 @@
         },
         {
           "label": "uSID 压缩与 TI-LFA",
-          "sub": "56 B 编入 6 跳，预装无环备份下一跳"
+          "sub": "40–64 B 编入 6 跳，预装无环备份下一跳"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "items": [
         {
           "label": "DWDM 与 400ZR+ 彩光",
-          "sub": "C 波段 96 波 × 400 Gbps，80 km EDFA"
+          "sub": "C+L 波段 96 波 × 400 Gbps，80 km EDFA"
         },
         {
           "label": "SRLG 异路由审计",

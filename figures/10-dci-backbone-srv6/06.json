@@ -1,7 +1,7 @@
 {
   "type": "flow",
   "title": "SRv6 将路径指令编入包头，中间路由器零状态显式转发",
-  "subtitle": "告别 RSVP-TE 逐跳维护软状态：头端压入 128 bit 段指令（uSID 仅需 56 B 即可编入 6 跳）",
+  "subtitle": "告别 RSVP-TE 逐跳维护软状态：头端压入 128 bit 段指令（uSID 40–64 B 即可编入 6 跳）",
   "numbered": true,
   "steps": [
     {
@@ -9,7 +9,7 @@
       "lines": [
         "接收控制器显式路径策略",
         "压入外层 IPv6 + SRH 头",
-        "uSID 56 B 可压入 6 跳指令"
+        "uSID 40 B(无SRH)/64 B 可编 6 跳"
       ],
       "metric": "SL = 2",
       "tone": "main",
@@ -51,5 +51,5 @@
     "纯 IPv6 转发",
     "绕开拥塞链路"
   ],
-  "source": "来源：IETF RFC 8754 (SRH)、RFC 8986 (SRv6 网络编程) 与 RFC 9603 (uSID)"
+  "source": "来源：IETF RFC 8754 (SRH)、RFC 8986 (SRv6 网络编程) 与 RFC 9800 (uSID)"
 }

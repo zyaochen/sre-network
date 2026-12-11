@@ -33,7 +33,7 @@
         "children": [
           {
             "label": "ping -M do 测内层 MTU",
-            "sub": "扣减 SRH 88 B / IPsec 72 B"
+            "sub": "扣减简化 SRH 80 B / IPsec 72 B"
           },
           {
             "label": "双向 mtr 核对往返路径",

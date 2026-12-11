@@ -35,7 +35,7 @@
 <polyline points="791.1,370.5 871.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="871.1" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="991.1" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">ping -M do 测内层 MTU</text>
-<text x="991.1" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">扣减 SRH 88 B / IPsec 72 B</text>
+<text x="991.1" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">扣减简化 SRH 80 B / IPsec 72 B</text>
 <polyline points="791.1,441.5 871.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="871.1" y="412" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="991.1" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">双向 mtr 核对往返路径</text>
