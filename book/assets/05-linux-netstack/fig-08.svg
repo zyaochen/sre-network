@@ -67,5 +67,5 @@
 <text x="1027.7" y="373" font-size="14" fill="#1F2329" text-anchor="middle">tc -s qdisc 查发包排队丢弃</text>
 <rect x="911.5" y="400" width="232.5" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1027.7" y="427" font-size="14" fill="#1F2329" text-anchor="middle">perf trace -e skb:kfree_skb</text>
-<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：Linux 5.17+ SKB_DROP_REASON (LWN 884104) 与内核网络可观测体系</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：Linux 5.17+ SKB_DROP_REASON (Commit c504e5c2f964) 与内核网络可观测体系</text>
 </svg>

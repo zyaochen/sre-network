@@ -1,6 +1,6 @@
 # NET-05｜基础｜Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列
 
-> **一句话**：物理网线与交换机端口零误码时，单机网络吞吐掉底与尾延迟尖刺几乎全出在宿主机内核的五道队列与状态关卡——网卡 DMA 描述符环（`256`–`4096` 帧）、`NET_RX_SOFTIRQ` 软中断轮询预算（`300` 包 / `2000 μs`）、`nf_conntrack` 全局连接跟踪哈希表（每条约 `320 B`）、监听套接字半连接/全连接双队列（`somaxconn=4096`），以及发包侧 Qdisc 与字节队列限制（BQL）；不查分层丢包计数器就盲抄旧博客改 `sysctl`，只会把瓶颈推向下一站甚至引发生产雪崩。
+> **一句话**：物理网线与交换机端口零误码时，单机网络吞吐掉底与尾延迟尖刺几乎全出在宿主机内核的五道队列与状态关卡——网卡 DMA 描述符环（`256`–`4096` 帧）、`NET_RX_SOFTIRQ` 软中断轮询预算（`300` 包 / `2 jiffies`，`HZ=1000` 时为 `2000 μs`）、`nf_conntrack` 全局连接跟踪哈希表（每条约 `320 B`）、监听套接字半连接/全连接双队列（`somaxconn=4096`），以及发包侧 Qdisc 与字节队列限制（BQL）；不查分层丢包计数器就盲抄旧博客改 `sysctl`，只会把瓶颈推向下一站甚至引发生产雪崩。
 >
 > 🎯 **这篇文档解决什么问题**：线上排障最令人困惑的场景莫过于「交换机端口计数干净、带宽利用率不足 30%，业务却持续报连接超时、重传上升或 P99 毛刺」。数据包从光电信号变成用户态 `read()` 缓冲区里的字节，在 Linux 内核（6.x）中要跨越硬中断、DMA 环形队列、NAPI 软中断、GRO/TSO 卸载、`sk_buff` 内存管理、Netfilter 五道钩子与 Socket 缓冲区；任何一环容量失配或锁竞争都会触发静默丢包。本篇逐站拆解单机收发包全路径的数据结构、容量算术、丢包计数器与参数陷阱。
 >
@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **单机丢包要按五道关卡逐层核对增量计数，切忌凭感觉盲调内核参数**。收包侧依次经过网卡 `rx_ring`（满溢计入 `ethtool -S` 的 `rx_missed_errors`）、软中断 backlog 与 NAPI 轮询（超限与预算耗尽分别计入 `/proc/net/softnet_stat` 第 2 列 `dropped` 与第 3 列 `time_squeeze`）[[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)、`nf_conntrack` 状态表（满表计入 `conntrack -S` 的 `drop` 并打印 `table full, dropping packet`）[[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)，最后进入 Socket 全连接队列或接收缓冲（溢出计入 `TcpExtListenOverflows` 或 `TCPRcvPruned`）[[11]](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/)；发包侧则经 Qdisc 与 BQL 送入 `tx_ring`。
+- **单机丢包要按五道关卡逐层核对增量计数，切忌凭感觉盲调内核参数**。收包侧依次经过网卡 `rx_ring`（满溢计入 `ethtool -S` 的 `rx_missed_errors`）、软中断 backlog 与 NAPI 轮询（超限与预算耗尽分别计入 `/proc/net/softnet_stat` 第 2 列 `dropped` 与第 3 列 `time_squeeze`）[[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)、`nf_conntrack` 状态表（满表计入 `conntrack -S` 的 `drop` 并打印 `table full, dropping packet`）[[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)，最后进入 Socket 全连接队列或接收缓冲（溢出计入 `TcpExtListenOverflows` [[11]](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/) 或 `TcpExtRcvPruned`）；发包侧则经 Qdisc 与 BQL 送入 `tx_ring`。
 - **多核收包靠硬件 RSS 绑核先行，盲目扩大 Ring Buffer 会恶化缓存局部性与排队时延**。25G/100G 网卡依靠硬件 Toeplitz 五元组哈希与 MSI-X 独立中断把流量均摊到多个 `rx_ring` [[1]](https://docs.kernel.org/networking/scaling.html)；若未排查单流大象流偏斜或硬中断绑核集中，直接把 `rx_ring` 从 `512` 拉满到 `4096` 帧，不仅挤爆 CPU L3 Cache（DDIO），还会引入数毫秒的主机侧缓冲膨胀。
 - **在 25 Gbps / 100 Gbps 节点上，TSO 与 GRO 聚包是保住软中断 CPU 的生命线**。标准 `1500 B` MTU 下，`100 Gbps` 线速意味着每秒 `8127.4 kpps` 的协议栈遍历开销；开启 TSO/GSO 与 GRO 将 `44×MSS`（`64,240 B` 载荷）合并为单个超级 `sk_buff` 后，穿越 IP/TCP 栈的包率降至 `184.7 kpps`，开销压低 `97.7%` [[4]](https://docs.kernel.org/networking/segmentation-offloads.html)。生产环境不应在万兆以上网卡上随意关闭 GRO，除非有明确的性能诊断依据。
-- **高并发无状态入口首选 `raw` 表 `NOTRACK` 旁路，要开 `conntrack` 时严守桶比 `≤ 4`**。按利特尔法则，每秒 `50,000` 条新建短连接、默认驻留 `120 s` 即产生 `6,000,000` 条并发状态（每条约 `320 B`，耗用约 `1,831.1 MiB` 内核不可交换 Slab 内存）；默认 `262,144` 上限仅撑 `5.24 秒` 就会满表丢包，而只扩 `nf_conntrack_max` 不扩 `buckets` 会把哈希桶变成超长链表，引发软中断自旋锁死锁 [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html) [[10]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)。
-- **Accept 全连接队列上限由 `min(listen backlog, somaxconn)` 共同卡定，Linux 5.17+ 可用 `SKB_DROP_REASON` 一键抓出内核丢包源码行**。Linux 5.4 将默认 `net.core.somaxconn` 从 `128` 提升至 `4096` [[12]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=19f92a030ca6)，但应用层 `listen()` 传参过小或 JVM GC 停顿数百毫秒仍会瞬间打爆全连接队列；面对协议栈深处无明显计数器的隐蔽丢包，挂载 `skb:kfree_skb` 追踪点读取 `SKB_DROP_REASON` 枚举可在秒级锁定丢包函数与原因码 [[15]](https://lwn.net/Articles/884104/)。
+- **高并发无状态入口首选 `raw` 表 `NOTRACK` 旁路，要开 `conntrack` 时严守桶比 `≤ 4`**。按利特尔法则，每秒 `50,000` 条新建短连接、默认驻留 `120 s` 即产生 `6,000,000` 条并发状态（每条约 `320 B`，耗用约 `1,831.1 MiB` 内核不可交换 Slab 内存）；默认 `262,144` 上限仅撑 `5.24 秒` 就会满表丢包，而只扩 `nf_conntrack_max` 不扩 `buckets` 会把哈希桶变成超长链表，导致软中断线性遍历耗尽 CPU、触发哈希重查并在 Linux 5.15+ 因链长超限拒插丢包 [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。
+- **Accept 全连接队列上限由 `min(listen backlog, somaxconn)` 共同卡定，Linux 5.17+ 可用 `SKB_DROP_REASON` 一键抓出内核丢包源码行**。Linux 5.4 将默认 `net.core.somaxconn` 从 `128` 提升至 `4096` [[12]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=19f92a030ca6)，但应用层 `listen()` 传参过小或 JVM GC 停顿数百毫秒仍会瞬间打爆全连接队列；面对协议栈深处无明显计数器的隐蔽丢包，挂载 `skb:kfree_skb` 追踪点读取 `SKB_DROP_REASON` 枚举可在秒级锁定丢包函数与原因码 [[15]](https://github.com/torvalds/linux/commit/c504e5c2f964)。
 
 本文把全书四个核心维度落到 Linux 单机内核收发路径：连通与寻址穿透 Netfilter 五钩子、反向路径过滤（`rp_filter`）与本地临时端口池选配；容量与排队精确核算 DMA 描述符环、NAPI 轮询配额、`nf_conntrack` 内存水位、Socket 双队列与 BQL 在途字节上限；故障域与收敛评估单核软中断打满、状态表满溢或错误 `sysctl` 对整机全部业务容器的级联杀伤；可观测与护栏建立从 `ethtool -S`、`softnet_stat`、`conntrack -S`、`ss -lnt` 到 `perf trace -e skb:kfree_skb` 的零盲区定界闭环。
 
@@ -34,8 +34,8 @@
 
 网卡驱动初始化（`ndo_open`）时，会在主机物理内存中为每个收发队列分配一块连续的环形描述符数组，即接收环（`rx_ring`）与发送环（`tx_ring`），常见容量介于 `256` 到 `4096` 帧之间（部分 100G 网卡支持到 `8192`）[[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。驱动预先分配一批空的 `sk_buff`（或页片段 Page Pool），将其物理总线地址写入 `rx_ring` 描述符并通过 PCIe 告知网卡硬件：
 
-1. **无 CPU 介入的 DMA 落盘**：网口 PHY/MAC 收到合法以太网帧并校验 FCS 通过后，网卡 DMA 引擎直接顺着 `rx_ring` 下一个空闲描述符把报文写入主存（在现代 Xeon / EPYC 处理器上，借助 DDIO / Direct Cache Access 技术直接写入对应 NUMA 节点的 L3 Cache，省去访存延迟）[[6]](https://blog.cloudflare.com/how-to-achieve-low-latency)。
-2. **中断合并（Interrupt Coalescing）**：为避免包一落盘就敲响门铃，网卡支持按时间窗口（`rx-usecs`，如 `15–50 μs`）或攒够帧数（`rx-frames`，如 `32–64` 帧）再触发一次 MSI-X 硬中断，许多驱动还提供自适应动态调节（`adaptive-rx`）在低吞吐时压低延迟、高吞吐时压低中断率 [[6]](https://blog.cloudflare.com/how-to-achieve-low-latency)。
+1. **无 CPU 介入的 DMA 落盘**：网口 PHY/MAC 收到合法以太网帧并校验 FCS 通过后，网卡 DMA 引擎直接顺着 `rx_ring` 下一个空闲描述符把报文写入主存（在现代 Xeon / EPYC 处理器上，借助 DDIO / Direct Cache Access 技术直接写入对应 NUMA 节点的 L3 Cache，省去访存延迟）。
+2. **中断合并（Interrupt Coalescing）**：为避免包一落盘就敲响门铃，网卡支持按时间窗口（`rx-usecs`，如 `15–50 μs`）或攒够帧数（`rx-frames`，如 `32–64` 帧）再触发一次 MSI-X 硬中断，许多驱动还提供自适应动态调节（`adaptive-rx`）在低吞吐时压低延迟、高吞吐时压低中断率 [[6]](https://blog.cloudflare.com/how-to-achieve-low-latency) [[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。
 3. **满环漏包现场**：当内核软中断消费 `rx_ring` 的速度赶不上网卡写入速度（例如某核被关中断临界区阻塞，或单流突发打满单核），`rx_ring` 空闲槽位耗尽，后续到达的以太网帧在网卡板载片上 FIFO 缓冲区溢出丢弃，累加进硬件寄存器计数 `rx_missed_errors`（Mellanox `mlx5` 驱动中对应 `rx_out_of_buffer`，Intel `ixgbe`/`i40e` 中对应 `rx_missed_errors` 或 `rx_no_dma_resources`）[[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。
 
 线上核查环深度与网卡板载漏包只需两条 `ethtool` 命令：
@@ -56,14 +56,14 @@ $ ethtool -S eth0 | grep -E 'missed|over|drop|out_of_buffer|no_dma'
      rx_crc_errors: 0
 ```
 
-看到 `rx_missed_errors > 0` 而 `rx_crc_errors == 0` 时，物理光纤与交换机完全无辜——丢包 100% 发生在主机侧内核未来得及取走 `rx_ring` 描述符。但要注意：不要不问青红皂白直接 `ethtool -G eth0 rx 4096`。以标准 `1500 B` 帧计，`4096` 个槽位在 `10 Gbps` 线速下可缓存约 `4.9 ms` 数据，但每个接收槽位预分配的 `2 KiB`–`4 KiB` 页块使得单队列工作集膨胀至 `8–16 MiB`，16 个队列叠加即达 `128–256 MiB`，直接冲刷掉 CPU L3 Cache 的 DDIO 命中率，迫使 DMA 退回慢速 DRAM 读写并抬高尾延迟 [[6]](https://blog.cloudflare.com/how-to-achieve-low-latency)。遇到 `rx_missed_errors` 应先查多队列分流是否偏斜，确属微突发吸收不足再按 `1024 → 2048 → 4096` 阶梯式上调。
+看到 `rx_missed_errors > 0` 而 `rx_crc_errors == 0` 时，通常不是物理光纤或交换机误码，而是主机侧内核消费不及或 PCIe 总线背压导致网卡板载 FIFO 溢出。但要注意：不要不问青红皂白直接 `ethtool -G eth0 rx 4096`。以标准 `1500 B` 帧计，`4096` 个槽位在 `10 Gbps` 线速下可缓存约 `4.9 ms` 数据，但每个接收槽位预分配的 `2 KiB`–`4 KiB` 页块使得单队列工作集膨胀至 `8–16 MiB`，16 个队列叠加即达 `128–256 MiB`，容易挤占 CPU L3 Cache（DDIO）工作集，迫使 DMA 退回 DRAM 读写并抬高尾延迟。遇到 `rx_missed_errors` 应先查多队列分流是否偏斜，确属微突发吸收不足再按 `1024 → 2048 → 4096` 阶梯式上调。
 
 ### 1.2 硬件 RSS 多队列绑核与软件 RPS / RFS / XPS 补位
 
 单核处理协议栈的能力存在物理上限（视规则复杂度约为 `0.5–1.5 Mpps`）。要把 25G/100G 流量摊平到多颗 CPU 核心，内核提供了硬件分流（RSS）与软件分流（RPS/RFS）两套机制 [[1]](https://docs.kernel.org/networking/scaling.html)：
 
 - **RSS（Receive Side Scaling，硬件接收端扩展）**：现代 25G / 100G 多队列网卡内置 Toeplitz 哈希引擎，对收到的 IPv4/IPv6 包提取四元组 `{SrcIP, DstIP, SrcPort, DstPort}`（或含协议号的五元组）计算 32 位哈希值，取低位查间接映射表（Indirection Table）决定送入 `#0` 到 `#1..N` 中的哪一条硬件 `rx_ring`。每条 `rx_ring` 拥有独立的 MSI-X 中断号，通过 `/proc/irq/<IRQ>/smp_affinity_list` 静态绑定到本网卡所属 PCIe NUMA 节点的独立物理核（关闭乱跳的默认 `irqbalance` 或将其设为网卡队列感知模式），同一条 TCP 流的包始终落入同一队列与同一颗 CPU，既无锁竞争又不乱序 [[1]](https://docs.kernel.org/networking/scaling.html)。
-- **RPS（Receive Packet Steering，软件接收包引导）**：当老旧虚拟网卡硬件队列数少于 CPU 核数，或流量外层套了 GRE / IP-in-IP 隧道导致网卡硬件只能按外层固定 IP 哈希把所有流量砸进单个 `rx_ring #0` 时，可在软件层配置 `/sys/class/net/eth0/queues/rx-0/rps_cpus` 掩码。负责 `rx_ring #0` 的 CPU 在软中断早期剥开隧道算出内层五元组哈希，将 `sk_buff` 挂入目标 CPU 的接收积压队列（`input_pkt_queue`，容量上限受 `net.core.netdev_max_backlog` 控制，默认 `1000`），并发起核间中断（IPI）唤醒目标核消费 [[1]](https://docs.kernel.org/networking/scaling.html) [[5]](https://docs.kernel.org/networking/ip-sysctl.html)。
+- **RPS（Receive Packet Steering，软件接收包引导）**：当老旧虚拟网卡硬件队列数少于 CPU 核数，或流量外层套了 GRE / IP-in-IP 隧道导致网卡硬件只能按外层固定 IP 哈希把所有流量砸进单个 `rx_ring #0` 时，可在软件层配置 `/sys/class/net/eth0/queues/rx-0/rps_cpus` 掩码。负责 `rx_ring #0` 的 CPU 在软中断早期剥开隧道算出内层五元组哈希，将 `sk_buff` 挂入目标 CPU 的接收积压队列（`input_pkt_queue`，容量上限受 `net.core.netdev_max_backlog` 控制，默认 `1000`），并发起核间中断（IPI）唤醒目标核消费 [[1]](https://docs.kernel.org/networking/scaling.html)。
 - **RFS（Receive Flow Steering）与 aRFS**：普通 RSS/RPS 只保证同一条流固定落在比如 `CPU2`，但如果消费该 Socket 的用户态业务线程此时被内核调度器迁移到了 `CPU9`，就会出现 `CPU2` 跑软中断填缓冲区、`CPU9` 跑 `read()` 跨核拽缓存行的乒乓损耗。RFS 记录每条流最近调用 `recvmsg()` 的应用核编号，动态把该流的后续软中断引导至应用所在核；支持 `ntuple` 流表下发的网卡更可开启硬件加速版 aRFS，直接改写网卡流导向规则把包 DMA 到应用核对应的 `rx_ring` [[1]](https://docs.kernel.org/networking/scaling.html)。
 - **XPS（Transmit Packet Steering，发送端队列绑定）**：与收包对称，发包路径通过 `/sys/class/net/eth0/queues/tx-<i>/xps_cpus` 将每颗 CPU 固定映射到专属 `tx_ring`，消除多核争抢同一发送队列锁与缓存行失效 [[1]](https://docs.kernel.org/networking/scaling.html)。
 
@@ -77,9 +77,9 @@ Linux 自 2.6 内核引入 NAPI（New API）解决高包率硬中断风暴，核
 
 1. 网卡 `rx_ring #0` 收到首批包触发 MSI-X 硬中断，CPU0 执行极简硬中断处理函数：调用 `napi_schedule()` 将该队列的 `napi_struct` 挂入本核 `softnet_data->poll_list` 链表，置位 `NET_RX_SOFTIRQ` 软中断标志，并立即屏蔽该队列的硬件中断寄存器，整个硬中断上下文耗时不足 `1 μs`。
 2. 硬中断退出时（或由内核线程 `ksoftirqd/0` 接手），CPU0 开始执行 `net_rx_action()` 软中断循环，依次调用链表上各队列注册的驱动 `poll()` 方法批量从 `rx_ring` 摘取报文送上协议栈 [[2]](https://docs.kernel.org/networking/napi.html)。
-3. 为防止网络洪峰饿死同一颗核上的用户态业务进程，内核给 NAPI 设了严格的双重配额闸门 [[2]](https://docs.kernel.org/networking/napi.html) [[5]](https://docs.kernel.org/networking/ip-sysctl.html)：
+3. 为防止网络洪峰饿死同一颗核上的用户态业务进程，内核给 NAPI 设了严格的双重配额闸门 [[2]](https://docs.kernel.org/networking/napi.html)：
    - **单队列单次 `poll` 权重（`weight`）**：驱动注册硬编码上限通常为 `64` 包（`NAPI_POLL_WEIGHT = 64`），防止单张高速网卡饿死同核其他队列；若某次 `poll()` 实际收上来的包少于 `64` 个，说明 `rx_ring` 已清空，驱动调用 `napi_complete_done()` 移出轮询链表并重新打开该队列硬中断。
-   - **单轮 `NET_RX_SOFTIRQ` 总预算**：受 `net.core.netdev_budget`（默认 `300` 包）与 `net.core.netdev_budget_usecs`（默认 `2000 μs`，即 `2 ms`）共同限制。只要单轮循环累计收满 `300` 包或者耗时触达 `2000 μs`，`net_rx_action()` 必须立刻停手退出，把未收完的队列留给下一轮调度（累计超时过多将唤醒 `ksoftirqd/<cpu>` 内核线程与普通进程公平竞争时间片），同时给本核的 `time_squeeze` 计数器加 1 [[2]](https://docs.kernel.org/networking/napi.html) [[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。
+   - **单轮 `NET_RX_SOFTIRQ` 总预算**：受 `net.core.netdev_budget`（默认 `300` 包）与 `net.core.netdev_budget_usecs`（默认 `2 * USEC_PER_SEC / HZ`，`HZ=1000` 时为 `2000 μs`，`HZ=250` 时为 `8000 μs`）共同限制。只要单轮循环累计收满 `300` 包或者耗时触达预算上限，`net_rx_action()` 必须立刻停手退出，把未收完的队列留给下一轮调度（累计超时过多将唤醒 `ksoftirqd/<cpu>` 内核线程与普通进程公平竞争时间片），同时给本核的 `time_squeeze` 计数器加 1 [[2]](https://docs.kernel.org/networking/napi.html) [[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。
 
 排查软中断瓶颈的黄金数据源是 `/proc/net/softnet_stat`（对应内核源码 `net/core/net-procfs.c` 的 `softnet_seq_show()`）。文件里每一行按顺序对应 `CPU0`、`CPU1`……的 32 位十六进制无符号整数累计值 [[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)：
 
@@ -90,7 +90,7 @@ CPU1  processed=39102488     dropped=12054    squeeze=18       rps=38910220
 CPU2  processed=41209331     dropped=0        squeeze=12       rps=0
 ```
 
-对照内核源码列定义与处置策略（如下表所示）：第 1 列 `processed` 是该核累计处理的帧数，对比各核差值能一眼抓出单流热点或绑核错配；第 2 列 `dropped` 统计因超过 `net.core.netdev_max_backlog`（默认 `1000`）而在入队阶段被直接丢弃的包（开启 RPS 或 Loopback 本机高并发通信时最易上涨，需将 `netdev_max_backlog` 调至 `16384`）；第 3 列 `time_squeeze` 持续快涨代表默认 `300` 包或 `2000 μs` 预算频繁截断收包轮询，若紧接着引发网卡侧 `rx_missed_errors`，可将 `net.core.netdev_budget` 上调至 `600`、`netdev_budget_usecs` 调至 `4000–8000`；第 10 列 `received_rps` 记录该核被跨核 IPI 唤醒的次数 [[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。
+对照内核源码列定义与处置策略（如下表所示）：第 1 列 `processed` 是该核累计处理的帧数，对比各核差值能一眼抓出单流热点或绑核错配；第 2 列 `dropped` 统计因超过 `net.core.netdev_max_backlog`（默认 `1000`）而在入队阶段被直接丢弃的包（开启 RPS 或 Loopback 本机高并发通信时最易上涨，需将 `netdev_max_backlog` 调至 `16384`）；第 3 列 `time_squeeze` 持续快涨代表默认的 `300` 包或 `netdev_budget_usecs`（`HZ=1000` 时为 `2000 μs`，`HZ=250` 时为 `8000 μs`）预算频繁截断收包轮询，若紧接着引发网卡侧 `rx_missed_errors`，可按当前 `HZ` 基准将 `net.core.netdev_budget` 上调至 `600` 并适度放宽 `netdev_budget_usecs`；第 10 列 `received_rps` 记录该核被跨核 IPI 唤醒的次数 [[7]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/)。
 
 ![三组内核计数器精准区分网卡漏包与软中断饥饿](assets/05-linux-netstack/fig-03.svg)
 
@@ -104,7 +104,7 @@ CPU2  processed=41209331     dropped=0        squeeze=12       rps=0
 
 - **四指针游标（`head` / `data` / `tail` / `end`）**：`head` 与 `end` 卡定整块线性数据缓冲区的物理起止边界；`data` 与 `tail` 卡定当前有效报文内容的起止位置。发包时内核在头部预留充足 `headroom`（如 `MAX_TCP_HEADER`，涵盖 TCP + IP + VXLAN + 二层头空间），从传输层往下走只需调用 `skb_push()` 把 `data` 指针向前移动几十字节填入外层头；收包往上走只需调用 `skb_pull()` 把 `data` 指针向后推跳过外层头，全程零字节载荷拷贝 [[3]](https://docs.kernel.org/networking/skbuff.html)。
 - **`skb_shared_info` 与非线性分页片段（Scatter-Gather I/O）**：紧贴在线性区 `end` 指针末尾存放着 `struct skb_shared_info` 结构，内含 `nr_frags` 个物理页片段描述符（`skb_frag_t`，常规上限 `MAX_SKB_FRAGS = 17`）与 `frag_list` 链表指针 [[3]](https://docs.kernel.org/networking/skbuff.html)。应用层调用 `sendfile()` 或大块 `write()` 时，内核无需把几十 KiB 文件页拼进连续线性内存，直接把 Page Cache 物理页引用挂进 `frags[]` 数组，交由支持分散-聚集 DMA（`NETIF_F_SG`）的网卡按链表顺序从不同物理页直接读取组装上链。
-- **`skb->truesize` 内存放大陷阱**：Socket 接收缓冲区（`sk_rmem_alloc` 对比 `tcp_rmem` 上限）扣减配额时，并非只扣有效载荷字节数 `skb->len`，而是按该包实际占用的内核总内存 `skb->truesize`（含 `sizeof(struct sk_buff)` 控制头、`skb_shared_info` 以及预分配内存页块对齐体积）计费 [[3]](https://docs.kernel.org/networking/skbuff.html)。极端场景下，对端高频发送仅含 `64 B` 有效载荷的微小 TCP 段，而网卡驱动为每帧独占了一个 `2,048 B` 或 `4,096 B` 的页片段，此时 `len / truesize` 比率降至 `1.5%–3%`：`6 MiB` 的 `tcp_rmem` 上限实际上装入不到 `150 KiB` 真实业务数据就会判定缓冲区满溢，触发内核代价高昂的合并整理（`tcp_collapse`）甚至直接丢弃新包（`TCPRcvPruned` / `TcpExtPruneCalled` 上涨，呼应 [NET-03](./03-tcp-congestion.md) 的窗口压缩排障）。
+- **`skb->truesize` 内存放大陷阱**：Socket 接收缓冲区（`sk_rmem_alloc` 对比 `tcp_rmem` 上限）扣减配额时，并非只扣有效载荷字节数 `skb->len`，而是按该包实际占用的内核总内存 `skb->truesize`（含 `sizeof(struct sk_buff)` 控制头、`skb_shared_info` 以及预分配内存页块对齐体积）计费。极端场景下，对端高频发送仅含 `64 B` 有效载荷的微小 TCP 段，而网卡驱动为每帧独占了一个 `2,048 B` 或 `4,096 B` 的页片段，此时 `len / truesize` 比率降至 `1.5%–3%`：`6 MiB` 的 `tcp_rmem` 上限实际上装入不到 `150 KiB` 真实业务数据就会判定缓冲区满溢，触发内核代价高昂的合并整理（`tcp_collapse`）甚至直接丢弃新包（`TcpExtRcvPruned` / `TcpExtPruneCalled` 上涨，呼应 [NET-03](./03-tcp-congestion.md) 的窗口压缩排障）。
 
 ### 2.2 TSO / GSO / GRO 分段聚包卸载：跨越 100 Gbps 的包率算术
 
@@ -127,7 +127,7 @@ CPU2  processed=41209331     dropped=0        squeeze=12       rps=0
 2. **GSO（Generic Segmentation Offload，`generic-segmentation-offload`）**：纯软件推迟切包兜底。若底层虚拟设备（如早期容器 `veth` 或特定 UDP/隧道协议）不支持硬件 TSO，内核仍然允许超级包一路免切分穿过整个上层协议栈，推迟到进入网卡驱动 `ndo_start_xmit` 前的最后一刻再由软件切分，照样省掉上层 43 次路由与防火墙遍历；Linux 4.18+ 更引入 `UDP_SEGMENT`（UDP GSO）让用户态 QUIC（见 [NET-04](./04-udp-quic-dns-tls.md)）共享同等加速 [[4]](https://docs.kernel.org/networking/segmentation-offloads.html)。
 3. **GRO（Generic Receive Offload，`generic-receive-offload`）vs LRO（Large Receive Offload）**：早期硬件 LRO 合并规则过于粗暴，会抹掉包头细微差异（如不同 ECN 标志或 IP 选项），一旦宿主机开启 IP 转发或做网桥/容器宿主机就会破坏端到端透明性导致校验失败。Linux 设计了纯软件但极其严谨的 GRO，在 NAPI `napi_gro_receive()` 阶段仅当五元组、序列号连续性、TCP 标志位、TTL 与时间戳完全无损可逆时才合并进同一个超级 `sk_buff`（即使后续需要转发，GSO 也能按原样无损还原切包）[[4]](https://docs.kernel.org/networking/segmentation-offloads.html)。
 
-排障边界警示：首先，在启用 GRO/TSO 的机器上跑 `tcpdump -ni eth0`，抓包点（`AF_PACKET` 钩子）位于网卡硬件分段之前、软件 GRO 合并之后，因此抓出 `length 64294` 甚至超过 `1500 B` MTU 的巨型包纯属正常现象，切勿误判为对端发出了违规 Jumbo Frame；其次，仅当怀疑某款网卡固件在特定隧道封装下存在 TSO 硬件切包校验和 Bug（导致对端 `TCPChecksumErrors` 涨）时，才可临时用 `ethtool -K eth0 tso off` 验证，在 25G/100G 生产节点上不要敲 `gro off`，否则瞬间上涨 44 倍的包率会直接把软中断顶满 100% 触发雪崩丢包。
+排障边界警示：首先，在启用 GRO/TSO 的机器上跑 `tcpdump -ni eth0`，抓包点（`AF_PACKET` 钩子）位于网卡硬件分段之前、软件 GRO 合并之后，因此抓出 `length 64294` 甚至超过 `1500 B` MTU 的巨型包纯属正常现象，切勿误判为对端发出了违规 Jumbo Frame；其次，仅当怀疑某款网卡固件在特定隧道封装下存在 TSO 硬件切包校验和 Bug（导致对端 `TcpInCsumErrors` 涨）时，才可临时用 `ethtool -K eth0 tso off` 验证，在 25G/100G 生产节点上不要敲 `gro off`，否则瞬间上涨 44 倍的包率会直接把软中断顶满 100% 触发雪崩丢包。
 
 ## 第 3 章 · Netfilter 五钩子与 `nf_conntrack` 状态表决定了有状态转发上限
 
@@ -143,7 +143,7 @@ Linux 内核在 IPv4/IPv6 协议栈的关键分岔口埋设了 5 个标准 Netfi
 4. **`NF_INET_LOCAL_OUT`（`OUTPUT`）**：本机进程发出的报文刚离开传输层、完成初步选路后触发；
 5. **`NF_INET_POST_ROUTING`（`POSTROUTING`）**：无论本机发出还是跨网转发，在最终离开三层交由邻居子系统（ARP/NDP）与网卡驱动前触发，用于源地址转换（SNAT / `MASQUERADE`）。
 
-在同一个钩子点内部，不同功能模块按内核预定义的整数优先级（Priority，数值越小越先执行）串行调用 [[8]](https://www.netfilter.org/documentation/HOWTO/netfilter-hacking-HOWTO.html)：
+在同一个钩子点内部，不同功能模块按内核预定义的整数优先级（Priority，数值越小越先执行，见内核头文件 `include/uapi/linux/netfilter_ipv4.h`）串行调用：
 
 | 优先级数值 | 传统表名 / 内核模块 | 挂载钩子点 | 核心职责与线上影响 |
 |---|---|---|---|
@@ -157,7 +157,7 @@ Linux 内核在 IPv4/IPv6 协议栈的关键分岔口埋设了 5 个标准 Netfi
 
 ![Netfilter 五钩子串联转发，NOTRACK 可旁路连接跟踪](assets/05-linux-netstack/fig-05.svg)
 
-看懂这张优先级表，就能明白两个极其重要的工程事实：第一，`nat` 表之所以只看每条连接的首包，全仰仗 `-200` 优先级的 `conntrack` 把首包地址转换映射记在状态项里自动作用到后续双向报文；第二，新建连接在 `PREROUTING(-200)` 只是先从 Slab 池分配临时结构，直到走完规则过滤抵达 `INPUT` 或 `POSTROUTING` 最末尾（`INT_MAX = 2147483647`）才执行 `nf_conntrack_confirm()` 加锁插入全局哈希表——这也正是高并发 UDP（如 DNS 并发双栈查询）发生并发插入冲突丢包（`insert_failed`）的源码现场 [[10]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)。
+看懂这张优先级表，就能明白两个极其重要的工程事实：第一，`nat` 表之所以只看每条连接的首包，全仰仗 `-200` 优先级的 `conntrack` 把首包地址转换映射记在状态项里自动作用到后续双向报文；第二，新建连接在 `PREROUTING(-200)` 只是先从 Slab 池分配临时结构，直到走完规则过滤抵达 `INPUT` 或 `POSTROUTING` 最末尾（`INT_MAX = 2147483647`）才执行 `nf_conntrack_confirm()` 加锁插入全局哈希表——这也正是高并发 UDP（如 DNS 并发双栈查询）发生并发插入冲突丢包（`insert_failed`）的源码现场。
 
 ### 3.2 `nf_conntrack` 利特尔法则算术、哈希桶比红线与 `NOTRACK` 旁路
 
@@ -182,9 +182,9 @@ entries 6,000,000, slab memory 1,831.1 MiB
 
 稳态下该节点始终驻留着 `6,000,000` 条活跃流，稳态占用约 `1,831.1 MiB` 内核内存。对照下面三种工程配置的线上命运：
 
-1. **方案 ① 默认小表硬扛（必炸）**：64 GiB 级通用宿主机上，内核按内存页推算的默认 `nf_conntrack_max` 常为 `262,144`，对应默认哈希桶数 `nf_conntrack_buckets` 为 `65,536`（桶比 `4:1`，满表约占 `80.0 MiB` 内存）[[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。面对每秒 `50,000` 条新建洪峰，仅需 $`262,144 / 50,000 \approx \mathbf{5.24\text{ 秒}}`$ 整张状态表即被满，后续新建连接无差别随机超时。
-2. **方案 ② 等比扩表与哈希桶（有状态 NAT / K8s 节点标准解法）**：若节点确实承担有状态 SNAT/DNAT（如 Kubernetes `kube-proxy` 节点或 VPC NAT 网关，见 [NET-15](./15-k8s-service-ebpf.md)），为承载 `6,000,000` 条稳态流并预留突发缓冲，需将 `net.netfilter.nf_conntrack_max` 上调至 `8,388,608`（$`2^{23}`$，稳态 `6,000,000` 条占用约 `1,831.1 MiB`），同时将已断连等待回收的超时收紧（如将 `tcp_timeout_established` 从 5 天收敛至 `1200–3600 s`、`tcp_timeout_time_wait` 降至 `30–60 s`）。最关键的红线是哈希桶比（$`\text{nf\_conntrack\_max} / \text{nf\_conntrack\_buckets}`$）绝不能超过 `4`：上调 `max` 至 `8,388,608` 时，必须同步把 `nf_conntrack_buckets`（或 `/sys/module/nf_conntrack/parameters/hashsize`）调大至 `2,097,152`（维持 `4:1` 桶比） [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。线上无数团队只改 `/etc/sysctl.conf` 里的 `nf_conntrack_max = 8388608` 却漏改只读 sysctl 之外的模块参数 `hashsize`，导致 `8,388,608` 条连接挤在默认的 `65,536` 个桶里，平均每个桶拖着 `128` 个节点的超长链表——每收一个包都要在软中断里顺着百余个指针逐一比对五元组，哈希重查计数 `search_restart` 狂飙，CPU 软中断瞬间锁死 100%。
-3. **方案 ③ `raw` 表 `NOTRACK` 旁路（无状态前端首选）**：对于四层/七层反向代理（Nginx / Envoy）、静态 CDN 边缘节点、权威 DNS 服务器或 BGP 路由器，服务本身完全不需要内核替它做 NAT 或状态防火墙。最彻底的解法是在优先级 `-300` 的 `raw` 表对业务端口双向上打 `NOTRACK` 标记 [[8]](https://www.netfilter.org/documentation/HOWTO/netfilter-hacking-HOWTO.html) [[10]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)：数据包抵达 `-200` 的 `conntrack` 钩子时见到免跟踪标记直接放行，跟踪条目数为 `0`（跳过跟踪），不占全局哈希桶、零自旋锁竞争、新增内存开销 `0 MiB`。
+1. **方案 ① 默认小表硬扛（必炸）**：64 GiB 级通用宿主机上，Linux 5.15+ 内核按内存推算的默认 `nf_conntrack_buckets` 与 `nf_conntrack_max` 均为 `262,144`（默认桶比 `1:1`；早期 5.14 及以前内核默认 `buckets` 为 `65,536`、桶比 `4:1`，满表约占 `80.0 MiB` 内存）[[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。面对每秒 `50,000` 条新建洪峰，仅需 $`262,144 / 50,000 \approx \mathbf{5.24\text{ 秒}}`$ 整张状态表即被满，后续新建连接无差别随机超时。
+2. **方案 ② 等比扩表与哈希桶（有状态 NAT / K8s 节点标准解法）**：若节点确实承担有状态 SNAT/DNAT（如 Kubernetes `kube-proxy` 节点或 VPC NAT 网关，见 [NET-15](./15-k8s-service-ebpf.md)），为承载 `6,000,000` 条稳态流并预留突发缓冲，需将 `net.netfilter.nf_conntrack_max` 上调至 `8,388,608`（$`2^{23}`$，稳态 `6,000,000` 条占用约 `1,831.1 MiB`），同时将已断连等待回收的超时收紧（如将 `tcp_timeout_established` 从 5 天收敛至 `1200–3600 s`、`tcp_timeout_time_wait` 降至 `30–60 s`）。最关键的红线是哈希桶比（$`\text{nf\_conntrack\_max} / \text{nf\_conntrack\_buckets}`$）绝不能超过 `4`：上调 `max` 至 `8,388,608` 时，必须同步把 `nf_conntrack_buckets`（或 `/sys/module/nf_conntrack/parameters/hashsize`）调大至 `2,097,152`（维持 `4:1` 桶比） [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。线上常见失误是只调大 `nf_conntrack_max = 8388608` 却漏改 `nf_conntrack_buckets`（Linux 4.8 起该 sysctl 在初始命名空间已可写，早期内核需通过模块参数 `hashsize` 调整）：由于每条连接要按正向和反向两次插入哈希表 [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)，`8,388,608` 条连接挤在默认的 `262,144` 个桶（或旧内核 `65,536` 个桶）里，平均每桶节点数分别高达 `64`（或 `256`）个，软中断链表遍历开销与 `search_restart` 飙升，Linux 5.15+ 更会在单桶链长触顶时直接拒插丢包（`chaintoolong`）。
+3. **方案 ③ `raw` 表 `NOTRACK` 旁路（无状态前端首选）**：对于四层/七层反向代理（Nginx / Envoy）、静态 CDN 边缘节点、权威 DNS 服务器或 BGP 路由器，服务本身完全不需要内核替它做 NAT 或状态防火墙。最彻底的解法是在优先级 `-300` 的 `raw` 表对业务端口双向上打 `NOTRACK` 标记 [[10]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)：数据包抵达 `-200` 的 `conntrack` 钩子时见到免跟踪标记直接放行，跟踪条目数为 `0`（跳过跟踪），不占全局哈希桶、零自旋锁竞争、新增内存开销 `0 MiB`。
 
 ![无状态前端用 NOTRACK 旁路，有状态节点桶比不超 4](assets/05-linux-netstack/fig-06.svg)
 
@@ -204,7 +204,7 @@ cpu=0   found=94810220 invalid=412 ignore=81920112 insert=0 insert_failed=0 drop
 cpu=1   found=91029384 invalid=389 ignore=79812004 insert=0 insert_failed=14 drop=2810 early_drop=402 error=0 search_restart=84210
 ```
 
-注意两条运维保命铁律：第一，排查状态表水位只敲 `conntrack -C`（瞬间读原子计数）与 `conntrack -S`（按核读统计），不要在数百万条连接的生产机上直接敲 `conntrack -L` 导出全表，持锁序列化几百万条连接会让软中断瞬间卡顿数百毫秒引发全机断流；第二，观察 `conntrack -S` 中若 `drop` 大于 `0` 是表容量不足，`search_restart` 高速增长是桶比过大或锁冲突，而 `insert_failed` 增长则代表并发 UDP（如容器同源端口并发发 A 与 AAAA DNS 请求）在 `confirm` 阶段撞上 SNAT 映射竞态被丢弃 [[10]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)（云原生场景根治方案见 [NET-17](./17-netpol-ebpf-observability.md)）。
+注意两条运维保命铁律：第一，排查状态表水位只敲 `conntrack -C`（瞬间读原子计数）与 `conntrack -S`（按核读统计），不要在数百万条连接的生产机上直接敲 `conntrack -L` 导出全表，持锁序列化几百万条连接会让软中断瞬间卡顿数百毫秒引发全机断流；第二，观察 `conntrack -S` 中若 `drop` 大于 `0` 是表容量不足，`search_restart` 高速增长是桶比过大或锁冲突，而 `insert_failed` 增长则代表并发 UDP（如容器同源端口并发发 A 与 AAAA DNS 请求）在 `confirm` 阶段撞上 SNAT 映射竞态被丢弃（云原生场景根治方案见 [NET-17](./17-netpol-ebpf-observability.md)）。
 
 ## 第 4 章 · Socket 握手双队列与发包 Qdisc/BQL 控制应用边界排队
 
@@ -218,7 +218,7 @@ cpu=1   found=91029384 invalid=389 ignore=79812004 insert=0 insert_failed=14 dro
 
 沿着上图 6 步握手入队时序逐帧拆解内核源码路径：
 
-1. **客户端发 `SYN` 入半连接队列（第 1–2 步）**：服务端 `tcp_conn_request()` 收到 `SYN`，分配一个仅占约 `304 B` 的轻量级 `struct request_sock` 挂入 SYN 半连接队列（`icsk_accept_queue.syn_table`），回传 `SYN+ACK`。半连接队列的有效深度受 `net.ipv4.tcp_max_syn_backlog`、`net.core.somaxconn` 与应用 `backlog` 共同制约 [[5]](https://docs.kernel.org/networking/ip-sysctl.html) [[11]](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/)。若突发洪峰塞满半连接队列：开启 `net.ipv4.tcp_syncookies = 1`（生产默认必开）时，内核无需分配内存入队，直接用密码学哈希把 MSS 等参数编码进初始序列号返回 Cookie（触发 `TcpExtSyncookiesSent` 计数）；若人为关掉了 `tcp_syncookies`，内核则直接丢弃 `SYN` 并累加 `TcpExtListenDrops` [[11]](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/)。
+1. **客户端发 `SYN` 入半连接队列（第 1–2 步）**：服务端 `tcp_conn_request()` 收到 `SYN`，分配一个轻量级 `struct request_sock` 插入全局 TCP 哈希表（`ehash`）并由监听套接字 `icsk_accept_queue.qlen` 计数（Linux 4.4 起已移除每套接字 `syn_table`），回传 `SYN+ACK`。半连接队列的有效深度受 `net.ipv4.tcp_max_syn_backlog`、`net.core.somaxconn` 与应用 `backlog` 共同制约 [[5]](https://docs.kernel.org/networking/ip-sysctl.html) [[11]](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/)。若突发洪峰塞满半连接队列：开启 `net.ipv4.tcp_syncookies = 1`（生产默认必开）时，内核无需分配内存入队，直接用密码学哈希把 MSS 等参数编码进初始序列号返回 Cookie（触发 `TcpExtSyncookiesSent` 计数）；若人为关掉了 `tcp_syncookies`，内核则直接丢弃 `SYN` 并累加 `TcpExtListenDrops` [[11]](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/)。
 2. **客户端回 `ACK` 晋升全连接队列（第 3–4 步）**：客户端第三步 `ACK` 到达后，服务端 `tcp_v4_syn_recv_sock()` 校验通过，从半连接队列摘除 `request_sock`，分配完整的重量级 `struct sock` 控制块，将其挂入 Accept 全连接队列尾部，唤醒阻塞在 `epoll_wait()` / `accept()` 上的用户态工作线程。
 3. **全连接队列满溢静默丢 `ACK`（第 5–6 步）**：Accept 全连接队列的真实硬上限严格遵循木桶短板公式：
 
@@ -239,9 +239,9 @@ $$\text{AcceptQueue}_{\max} = \min\big(\text{listen}(\text{backlog}),\ \text{net
 
 把视角切到反向发包路径：应用调用 `send()` / `write()` 后，TCP 层封装分段（或构造 `64,240 B` TSO 超级包），穿过 `ip_local_out()` 路由查找与 `POSTROUTING` 钩子，最终调用 `dev_queue_xmit()` 进入网卡驱动前的最后一道软件调度关卡——Linux 流量控制层（Traffic Control，Qdisc） [[18]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-sending-data/)。
 
-如果发包不经公平调度而全部塞进单一先进先出队列（早期默认的 `pfifo_fast`，深度受网卡 `txqueuelen` 控制，默认 `1000` 包），就会引发经典的本机队头阻塞与缓冲膨胀（Bufferbloat）：后台一个备份进程发起单流大文件传输，瞬间把 `1000` 个满载包（若含 TSO 更可达数十兆字节）塞满发送队列，此时同一台机器上的在线微服务发出的一个 `200 B` RPC 响应或 SSH 敲键包只能排在第 `1001` 位干等十几毫秒。现代生产环境按场景精确匹配三类 Qdisc [[5]](https://docs.kernel.org/networking/ip-sysctl.html) [[14]](https://datatracker.ietf.org/doc/html/rfc8290)：
+如果发包不经公平调度而全部塞进单一先进先出队列（早期默认的 `pfifo_fast`，深度受网卡 `txqueuelen` 控制，默认 `1000` 包），就会引发经典的本机队头阻塞与缓冲膨胀（Bufferbloat）：后台一个备份进程发起单流大文件传输，瞬间把 `1000` 个满载包（若含 TSO 更可达数十兆字节）塞满发送队列，此时同一台机器上的在线微服务发出的一个 `200 B` RPC 响应或 SSH 敲键包只能排在第 `1001` 位干等十几毫秒。现代生产环境按场景精确匹配三类 Qdisc [[14]](https://datatracker.ietf.org/doc/html/rfc8290)：
 
-- **`fq_codel`（Flow Queue CoDel，RFC 8290，主流发行版物理网卡默认）**：先按报文五元组哈希随机分流到 `1024` 个独立子队列做随机公平轮询（Stochastic Fair Queueing），让稀疏小包流（RPC、DNS、心跳、SSH）天然绕开大象流队列零等待插队发出；再对每个子队列独立运行 CoDel 主动队列管理算法，跟踪包在队列中的驻留时长（默认目标 `target = 5 ms`，观察窗口 `interval = 100 ms`），一旦某条大象流持续驻留超时即精准标记 ECN 或早丢包通知发送端降窗 [[14]](https://datatracker.ietf.org/doc/html/rfc8290)。
+- **`fq_codel`（Flow Queue CoDel，RFC 8290，主流发行版物理网卡默认）**：先按报文哈希分流到 `1024` 个独立子队列，使用改进版赤字轮询（modified Deficit Round Robin, DRR）配合新流优先调度，让稀疏小包流（RPC、DNS、心跳、SSH）绕开大象流队列优先发出；再对每个子队列独立运行 CoDel 主动队列管理算法，跟踪包在队列中的驻留时长（默认目标 `target = 5 ms`，观察窗口 `interval = 100 ms`），一旦某条大象流持续驻留超时即精准标记 ECN 或早丢包通知发送端降窗 [[14]](https://datatracker.ietf.org/doc/html/rfc8290)。
 - **`fq`（Fair Queue with Pacing，启用 BBR 节点必配）**：专为 TCP 协议栈层面的高精度步调发包（Earliest Departure Time，`EDT` 时间戳模型）打造，维护每条 TCP 流红黑树定时器，把原本微秒级扎堆喷射的突发窗口均匀摊平到整个 RTT 周期内平滑送出，从源头消除下游浅缓冲交换机微突发丢包（详见 [NET-03](./03-tcp-congestion.md) 与 [NET-09](./09-microburst-kernel-bypass.md)）。
 - **`noqueue`（纯软件虚拟接口默认）**：`lo` 回环口、容器 `veth pair`、VLAN 子接口与 Bond/Bridge 逻辑口本身没有底层物理波特率瓶颈，直接采用 `noqueue` 零排队直通底层物理网卡 Qdisc，省去无谓的二次入队锁开销 [[18]](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-sending-data/)。
 
@@ -281,9 +281,9 @@ $ head -n 1 /sys/class/net/eth0/queues/tx-0/byte_queue_limits/{inflight,limit,li
 
 ![收发栈五层一一对应观测探针与丢包计数器](assets/05-linux-netstack/fig-08.svg)
 
-在 Linux 5.17 之前，定位「网卡与 `softnet_stat` 均无丢包，但 `tcpdump` 抓到的入向包没有进入 Socket」是一件极其痛苦的苦差事：整个内核网络栈有上千个异常检查分支（校验和错误、反向路径过滤 `rp_filter`、头长度非法、无匹配路由、Netfilter `DROP`、时间戳 PAWS 拒绝、Socket 缓冲满），但它们最终全都调用同一个销毁函数 `kfree_skb(skb)` [[15]](https://lwn.net/Articles/884104/)。即便运维人员动用 `dropwatch -l kas` 或挂载 `kprobe:kfree_skb` 拿到调用栈指令偏移（例如 `tcp_v4_rcv+0x21c`），往往还要拉取同版本 `vmlinux` 调试符号逐行反汇编，才能搞明白究竟命中了该函数里的哪一个 `goto discard_it` 分支。
+在 Linux 5.17 之前，定位「网卡与 `softnet_stat` 均无丢包，但 `tcpdump` 抓到的入向包没有进入 Socket」是一件极其痛苦的苦差事：整个内核网络栈有上千个异常检查分支（校验和错误、反向路径过滤 `rp_filter`、头长度非法、无匹配路由、Netfilter `DROP`、时间戳 PAWS 拒绝、Socket 缓冲满），但它们最终全都调用同一个销毁函数 `kfree_skb(skb)` [[15]](https://github.com/torvalds/linux/commit/c504e5c2f964)。即便运维人员动用 `dropwatch -l kas` 或挂载 `kprobe:kfree_skb` 拿到调用栈指令偏移（例如 `tcp_v4_rcv+0x21c`），往往还要拉取同版本 `vmlinux` 调试符号逐行反汇编，才能搞明白究竟命中了该函数里的哪一个 `goto discard_it` 分支。
 
-2022 年随 Linux 5.17+ 合入主线的 `SKB_DROP_REASON` 机制（见 LWN 884104 报道）终结了黑盒猜谜 [[15]](https://lwn.net/Articles/884104/)：内核开发者将原本无差别的 `kfree_skb(skb)` 全面重构为 `kfree_skb_reason(skb, reason)`，维护了一套语义极其精确的枚举类型 `enum skb_drop_reason`（在 Linux 6.x 中已细化超过 80 种具体原因，正常消费释放标记为 `SKB_CONSUMED` 不触发丢包告警）。在 Linux 5.17+（如 Ubuntu 22.04 HWE / 24.04、Debian 12、RHEL 9 新内核）生产节点上，无需安装任何第三方内核模块，直接用 `perf`、`dropwatch` 或一行 `bpftrace` 即可秒级抓获静默丢包真凶：
+2022 年随 Linux 5.17 合入主线的 `SKB_DROP_REASON` 机制（Commit `c504e5c2f964`）终结了黑盒猜谜 [[15]](https://github.com/torvalds/linux/commit/c504e5c2f964)：内核开发者将原本无差别的 `kfree_skb(skb)` 全面重构为 `kfree_skb_reason(skb, reason)`，维护了一套语义极其精确的枚举类型 `enum skb_drop_reason`（在 Linux 6.x 中已细化超过 80 种具体原因，正常消费释放标记为 `SKB_CONSUMED` 不触发丢包告警）。在 Linux 5.17+（如 Ubuntu 22.04 HWE / 24.04、Debian 12、RHEL 9 新内核）生产节点上，无需安装任何第三方内核模块，直接用 `perf`、`dropwatch` 或一行 `bpftrace` 即可秒级抓获静默丢包真凶：
 
 ```bash
 # 方法 1：用 perf trace 实时打印内核丢包函数与原因枚举名（过滤掉正常释放）
@@ -299,26 +299,24 @@ $ nstat > /dev/null && sleep 5 && nstat -z | grep -E 'Drop|Over|Err|Fail|Prune|F
  TcpExtListenOverflows           64                 0.0
  TcpExtListenDrops               64                 0.0
  TcpExtIPReversePathFilter       312                0.0
- TcpExtTCPRcvPruned              0                  0.0
+ TcpExtRcvPruned                 0                  0.0
 ```
 
-常见高频枚举码一眼即懂：`IP_RPFILTER` 代表被 `rp_filter` 反向路径校验丢弃；`NETFILTER_DROP` 代表被 `iptables`/`nftables` 规则或 `conntrack` 拦截；`SOCKET_RCVBUFF` 代表套接字接收缓冲区超限；`TCP_CSUM` / `UDP_CSUM` 代表四层校验和损坏；`PKT_TOO_SMALL` 或 `IP_INHDR` 代表二三层畸形包 [[15]](https://lwn.net/Articles/884104/)（进入容器多命名空间与 CNI 复杂转发后，还可叠加基于 eBPF 的 `pwru` 追踪跨网桥/veth 全轨迹，详见 [NET-17](./17-netpol-ebpf-observability.md)）。
+常见高频枚举码一眼即懂：`IP_RPFILTER` 代表被 `rp_filter` 反向路径校验丢弃；`NETFILTER_DROP` 代表被 `iptables`/`nftables` 规则或 `conntrack` 拦截；`SOCKET_RCVBUFF` 代表套接字接收缓冲区超限；`TCP_CSUM` / `UDP_CSUM` 代表四层校验和损坏；`PKT_TOO_SMALL` 或 `IP_INHDR` 代表二三层畸形包 [[15]](https://github.com/torvalds/linux/commit/c504e5c2f964)（进入容器多命名空间与 CNI 复杂转发后，还可叠加基于 eBPF 的 `pwru` 追踪跨网桥/veth 全轨迹，详见 [NET-17](./17-netpol-ebpf-observability.md)）。
 
 ### 5.2 五大网传 `sysctl` 盲抄反模式（Cargo-Cult Tuning Traps）
 
-线上至少一半离奇的单机网络故障，源自工程师未经核算直接从十几年前的博客复制粘贴一整段「Linux 高并发内核调优模板」。以下五条反模式必须从生产基线配置库中删除：
+线上不少难以定位的单机网络故障，源自工程师未经核算直接从陈旧博客复制粘贴一整段「Linux 高并发内核调优模板」。以下五条反模式必须从生产基线配置库中删除：
 
 1. **盲抄已死参数 `tcp_tw_recycle = 1` 或乱关 `tcp_timestamps = 0`**：早期网传模板习惯同时开启 `tcp_tw_recycle = 1` 与 `tcp_timestamps = 1` 来快速回收 `TIME_WAIT`。其致命缺陷在于开启后内核会按「源 IP」缓存最近一次 TCP 时间戳并启动严格 PAWS 校验——当成百上千名办公网员工或 4G/5G 手机用户经过同一个运营商 CGNAT 公网 IP 访问服务端时，不同设备时钟启动偏移各异，时间戳偏小的用户发来的 `SYN` 包会被服务端静默丢弃（计入 `PAWSPassive`），造成大面积随机连不上网（Linux 4.12 已从源码删除 `tcp_tw_recycle`）[[17]](https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux)。反过来，另一些人为了规避该问题而粗暴设置 `net.ipv4.tcp_timestamps = 0`，结果直接连带废掉了安全的出向端口复用 `tcp_tw_reuse = 1`、10G/100G 防序列号回绕保护以及精确 RTT 采样 [[5]](https://docs.kernel.org/networking/ip-sysctl.html)。正确基线：保持 `tcp_timestamps = 1`，并在高并发出向节点配对开启 `tcp_tw_reuse = 1`。
 2. **多网卡或非对称路由节点开启严格反向路径校验 `rp_filter = 1`**：`net.ipv4.conf.*.rp_filter` 用于校验「如果本机给这个入向包的源 IP 回包，选出的出口网卡是否就是刚才收到它的这张网卡」[[5]](https://docs.kernel.org/networking/ip-sysctl.html)。许多安全加固脚本无脑刷入 `rp_filter = 1`（严格模式），注意内核实际生效值取 `max(conf.all.rp_filter, conf.<iface>.rp_filter)`。一旦服务器拥有管理口 + 业务口双网卡、跑 BGP ECMP 非对称选路（见 [NET-02](./02-ip-routing-ecmp.md)）或运行容器跨节点直接路由，入包从 `eth1` 进、默认路由指向 `eth0` 时，严格模式会直接静默吞掉所有合法入包。正确基线：多宿主与云原生节点统一将 `all` 与对应接口的 `rp_filter` 设为 `2`（松散模式：只要源 IP 在任意路由表可达即放行）。
 3. **混淆 `tcp_mem`（页单位）与 `tcp_rmem`（字节单位），或乱改 `rmem_default`**：`net.ipv4.tcp_rmem` 的三个数字单位是字节（Bytes），用于单条 TCP 连接自调优；而全局协议栈内存水线 `net.ipv4.tcp_mem` 的单位是系统内存页（`PAGE_SIZE = 4 KiB`） [[5]](https://docs.kernel.org/networking/ip-sysctl.html)。把字节数值抄进 `tcp_mem` 要么大出 4096 倍形同虚设，要么小了 4096 倍导致整机几百兆流量就触发 `TCPMemoryPressures` 全局抑流丢包。同样，切勿把 `net.core.rmem_default` 盲调到 `16 MiB`——它会关掉或垫高每条空闲连接的初始内存占用，一台维持 50 万条空闲长连接的推送网关会因此白白多耗几十 GiB 物理内存。
-4. **只调大 `nf_conntrack_max` 却不碰哈希桶 `buckets`**：前文第 3 章已算过，在 `/etc/sysctl.conf` 单改 `nf_conntrack_max = 8388608` 而不通过 `/sys/module/nf_conntrack/parameters/hashsize`（或启动参数）同步把 `buckets` 扩到 `2097152`，会让哈希桶平均链长突破百级，直接把软中断锁死在链表指针遍历上 [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。
+4. **只调大 `nf_conntrack_max` 却不碰哈希桶 `buckets`**：前文第 3 章已算过，单改 `nf_conntrack_max = 8388608` 而不通过 `net.netfilter.nf_conntrack_buckets`（或在旧内核通过 `/sys/module/nf_conntrack/parameters/hashsize`）同步把 `buckets` 扩到 `2097152`，会让哈希桶平均链长成倍膨胀，推高软中断遍历开销并在 Linux 5.15+ 触发 `chaintoolong` 拒插丢包 [[9]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。
 5. **短连接反向代理耗尽 `ip_local_port_range` 临时端口池**：Linux 默认 `net.ipv4.ip_local_port_range = 32768 60999` 仅提供 `28,232` 个临时源端口。当反向代理或网关未配后端 HTTP Keep-Alive / gRPC 连接池，每秒向同一个后端 `IP:8080` 发起上千次短连接时，`28,232` 个五元组在 `60 s` `TIME_WAIT` 周期内（约 `470 QPS`）即告枯竭，新 `connect()` 抛出 `EADDRNOTAVAIL`（`Cannot assign requested address`）[[16]](https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/)。正确基线：第一优先级永远是改为后端长连接复用；同时将 `ip_local_port_range` 扩至 `10240 65535`（避开业务监听端口段），开启 `tcp_tw_reuse = 1`，若代理需先 `bind()` 源 IP 再 `connect()`，务必开启套接字选项 `IP_BIND_ADDRESS_NO_PORT` 允许不同目标 IP 共享同一本地源端口 [[16]](https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/)。
 
 ### 5.3 三起典型单机网络栈故障复盘
 
-> 说明：本节案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-#### 案例一：促销零点无状态接入层 `5.24 秒` 打满默认 `conntrack` 引发雪崩
+#### 【示意】案例一：促销零点无状态接入层 `5.24 秒` 打满默认 `conntrack` 引发雪崩
 
 现象：某电商大促零点峰值刚起 6 秒，边缘四层 LVS/Nginx 接入集群监控出现诡异背离：宿主机 25G 网卡带宽不到 `4 Gbps`，CPU 总利用率不到 `25%`，交换机端口零丢包，但公网拨测建连失败率瞬间升至 `45%`。
 
@@ -326,7 +324,7 @@ $ nstat > /dev/null && sleep 5 && nstat -z | grep -E 'Drop|Over|Err|Fail|Prune|F
 
 处置：由于接入层 Nginx 纯属无状态代理（无需宿主机做 NAT），立即通过 `nftables` 在 `-300` 优先级 `raw` 钩子对 `80/443` 双向流量下发 `notrack` 旁路规则，并在 `filter` 链放行 `ct state untracked`。下发后 10 秒内活跃跟踪条目回落至不足 `200` 条（仅剩运维管理流量），建连成功率瞬间恢复 `100%`。
 
-#### 案例二：应用层硬编码 `backlog=128` 叠加上 GC 停顿导致每秒重传毛刺
+#### 【示意】案例二：应用层硬编码 `backlog=128` 叠加上 GC 停顿导致每秒重传毛刺
 
 现象：某核心支付查询服务完成容器宿主机 Linux 6.1 升级后（宿主机与容器 `net.core.somaxconn` 均已设为 `4096`），上游网关每天高峰期仍周期性报出 `1,002 ms` 左右的耗时毛刺，每分钟出现数十笔。
 
@@ -334,7 +332,7 @@ $ nstat > /dev/null && sleep 5 && nstat -z | grep -E 'Drop|Over|Err|Fail|Prune|F
 
 处置：将应用框架 `accept-count` 显式上调至 `4096` 与容器 `somaxconn` 对齐（复查 `ss -lnt` 确认 `Send-Q` 变为 `4096`），同时推进上游网关启用连接池复用减少高频短连握手，发布后 `ListenOverflows` 归零，`1 s` 毛刺消失。
 
-#### 案例三：双上联 ToR 路由割接撞上 `rp_filter=1` 静默吞包，靠 `SKB_DROP_REASON` 三分钟破案
+#### 【示意】案例三：双上联 ToR 路由割接撞上 `rp_filter=1` 静默吞包，靠 `SKB_DROP_REASON` 三分钟破案
 
 现象：网络团队对机柜双上联 Leaf 交换机做热维护切流后，机柜内一批存储节点突然无法被跨机房备份客户端访问，`ping` 与 `telnet` 全部超时，同机柜互访却完全正常。
 
@@ -357,12 +355,12 @@ swapper/4/0 skb:kfree_skb(... location: ip_rcv_finish_core+0x1a8, protocol: 2048
 - [ ] **1. 核查网卡硬件漏包与物理层 FCS 错包**：间隔 5 秒执行两次 `ethtool -S eth0 | grep -E 'missed|over|drop|out_of_buffer|no_dma|crc|fcs'`。判据：`rx_crc_errors > 0` 查光模块与跳线物理层（见 [NET-01](./01-l2-l3-mtu.md)）；`rx_missed_errors`（或 `rx_out_of_buffer`）增量 `> 0` 说明主机内核来不及从 `rx_ring` 取包导致板载 FIFO 溢出。
 - [ ] **2. 审计多队列 RSS 分流与 MSI-X 硬中断绑核均衡度**：执行 `ethtool -l eth0` 看生效队列数，对比 `/proc/interrupts | grep eth0` 各队列中断增量与 `mpstat -P ALL 1 3` 的 `%soft` 列。判据：严禁所有队列硬中断挤在 `CPU0`；应将各队列 IRQ 均匀绑定在网卡所属 PCIe NUMA 节点的独立物理核上。
 - [ ] **3. 按需阶梯式调整网卡 Ring Buffer 深度**：执行 `ethtool -g eth0` 对比 `Current hardware settings` 与 `Pre-set maximums`。判据：若多核负载均衡后微突发仍引发 `rx_missed_errors`，按 `1024 → 2048 → 4096` 阶梯执行 `ethtool -G eth0 rx <N>`，避免无故拉满冲刷 CPU L3 Cache（DDIO）。
-- [ ] **4. 核对 `/proc/net/softnet_stat` 软中断丢包与预算耗尽**：间隔 5 秒采集 `/proc/net/softnet_stat` 各核十六进制列差值。判据：第 2 列 `dropped` 增长代表入队超过 `netdev_max_backlog`（默认 `1000`），调大 `net.core.netdev_max_backlog=16384`；第 3 列 `time_squeeze` 激增且伴随网卡漏包时，将 `net.core.netdev_budget` 从默认 `300` 上调至 `600`，`netdev_budget_usecs` 调至 `4000–8000`；物理网卡已具备硬件多队列 RSS 时，检查第 10 列 `received_rps` 避免开启多余的全核软件 RPS。
+- [ ] **4. 核对 `/proc/net/softnet_stat` 软中断丢包与预算耗尽**：间隔 5 秒采集 `/proc/net/softnet_stat` 各核十六进制列差值。判据：第 2 列 `dropped` 增长代表入队超过 `netdev_max_backlog`（默认 `1000`），调大 `net.core.netdev_max_backlog=16384`；第 3 列 `time_squeeze` 激增且伴随网卡漏包时，将 `net.core.netdev_budget` 从默认 `300` 上调至 `600`，并结合当前 `HZ` 默认值适度上调 `netdev_budget_usecs`（`HZ=1000` 默认 `2000`，`HZ=250` 默认 `8000`）；物理网卡已具备硬件多队列 RSS 时，检查第 10 列 `received_rps` 避免开启多余的全核软件 RPS。
 - [ ] **5. 保护 25G/100G 节点分段与聚包卸载开关**：执行 `ethtool -k eth0 | grep -E 'tcp-segmentation|generic-segmentation|generic-receive'`。判据：生产环境 `generic-receive-offload`（GRO）与 `generic-segmentation-offload`（GSO）必须为 `on`（将穿栈包率压低 `97.7%`），严禁在高速节点盲目敲 `gro off`。
 - [ ] **6. 检查 `nf_conntrack` 水位与实时丢包竞态计数**：执行 `conntrack -C`、`sysctl net.netfilter.nf_conntrack_max` 与 `conntrack -S`（严禁高负载敲 `conntrack -L`）。判据：`conntrack -S` 中 `drop` 增量必须为 `0`；使用率超过 `70%` 时立即介入扩容或旁路，`insert_failed > 0` 排查并发 UDP SNAT 端口竞态。
 - [ ] **7. 利特尔法则容量复算与哈希桶比（`≤ 4`）护栏校验**：执行 `python3 tools/arith.py conntrack <new_fps> <timeout_s> 320` 核定并发条目与 Slab 内存，并对比 `nf_conntrack_max / nf_conntrack_buckets`。判据：无状态反向代理/Web 入口优先在 `-300` 优先级 `raw` 表配双向 `NOTRACK`；必须开启跟踪的有状态节点，扩容 `nf_conntrack_max` 时必须同步调大 `hashsize`（`buckets`），确保桶比 `≤ 4` 且 `search_restart` 不异常上升。
 - [ ] **8. 核查监听套接字 Accept 全连接队列与双端 `backlog` 对齐**：执行 `ss -lnt` 检查各监听端口 `Recv-Q / Send-Q` 与 `nstat -az | grep -E 'ListenOverflows|ListenDrops'`。判据：`TcpExtListenOverflows` 增量必须为 `0`，且 `Send-Q` 应等于预期上限（如 `4096`）；若 `Send-Q` 卡在 `128`，同步调大容器 Namespace 内 `net.core.somaxconn` 与业务框架 `listen backlog` 参数，并排查进程 GC / 线程阻塞。
-- [ ] **9. 排查 Socket 接收缓冲区 `truesize` 坍缩与全局内存压力**：执行 `nstat -az | grep -E 'TCPRcvPruned|TCPMemoryPressures|PruneCalled'` 与 `ss -tm`。判据：增量必须为 `0`；校验 `net.ipv4.tcp_mem` 确按 `4 KiB` 页为单位配置，且未因海量微小包放大 `truesize` 触顶 `tcp_rmem` 上限。
+- [ ] **9. 排查 Socket 接收缓冲区 `truesize` 坍缩与全局内存压力**：执行 `nstat -az | grep -E 'RcvPruned|TCPMemoryPressures|PruneCalled'` 与 `ss -tm`。判据：增量必须为 `0`；校验 `net.ipv4.tcp_mem` 确按 `4 KiB` 页为单位配置，且未因海量微小包放大 `truesize` 触顶 `tcp_rmem` 上限。
 - [ ] **10. 检查发包侧 Qdisc 队列丢弃与 BQL 水位**：执行 `tc -s qdisc show dev eth0` 与检查 `/sys/class/net/eth0/queues/tx-0/byte_queue_limits/`。判据：物理网卡应采用 `fq_codel`（或配对 BBR 采用 `fq`）防大象流队头阻塞；`dropped` 与 `drop_overlimit` 持续增长时排查出口带宽打满或 `txqueuelen` 过小。
 - [ ] **11. 审计本地临时端口池与出向连接复用**：在反向代理或高频客户端节点执行 `ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c` 与 `sysctl net.ipv4.ip_local_port_range net.ipv4.tcp_tw_reuse net.ipv4.tcp_timestamps`。判据：首选启用后端长连接池；端口范围设为 `10240 65535`，保持 `tcp_timestamps=1` 并开启 `tcp_tw_reuse=1`。
 - [ ] **12. 校验多网卡与非对称路由节点的 `rp_filter` 模式**：执行 `sysctl -a 2>/dev/null | grep '\.rp_filter'` 与 `nstat -az | grep IPReversePathFilter`。判据：凡存在双上联 ECMP、多业务子接口或容器路由的节点，确保 `conf.all.rp_filter` 与对应接口均设为 `2`（松散模式），杜绝非对称回包被静默黑洞。
@@ -401,15 +399,15 @@ swapper/4/0 skb:kfree_skb(... location: ip_rcv_finish_core+0x1a8, protocol: 2048
 
 [11] Marek Majkowski. SYN Packet Handling in the Wild (Cloudflare Blog, 2018) [https://blog.cloudflare.com/syn-packet-handling-in-the-wild/](https://blog.cloudflare.com/syn-packet-handling-in-the-wild/)
 
-[12] Eric Dumazet. net: increase somaxconn default value from 128 to 4096 (Linux 5.4 Commit 19f92a030ca6, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=19f92a030ca6](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=19f92a030ca6)
+[12] Eric Dumazet. net: increase SOMAXCONN to 4096 (Linux 5.4 Commit 19f92a030ca6, 2019) [https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=19f92a030ca6](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=19f92a030ca6)
 
-[13] Jonathan Corbet. Byte Queue Limits (LWN.net, 2011) [https://lwn.net/Articles/454390/](https://lwn.net/Articles/454390/)
+[13] Jonathan Corbet. Network transmit queue limits (LWN.net, 2011) [https://lwn.net/Articles/454390/](https://lwn.net/Articles/454390/)
 
-[14] Toke Høiland-Jørgensen, Paul McKenney, Dave Taht, John Gettys & Eric Dumazet. The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm. RFC 8290 (2018) [https://datatracker.ietf.org/doc/html/rfc8290](https://datatracker.ietf.org/doc/html/rfc8290)
+[14] Toke Høiland-Jørgensen, Paul McKenney, Dave Taht, Jim Gettys & Eric Dumazet. The Flow Queue CoDel Packet Scheduler and Active Queue Management Algorithm. RFC 8290 (2018) [https://datatracker.ietf.org/doc/html/rfc8290](https://datatracker.ietf.org/doc/html/rfc8290)
 
-[15] Jonathan Corbet. Reasons for Dropping Packets (SKB_DROP_REASON in Linux 5.17) (LWN.net, 2022) [https://lwn.net/Articles/884104/](https://lwn.net/Articles/884104/)
+[15] Menglong Dong. net: skb: introduce kfree_skb_reason() (Linux 5.17 Commit c504e5c2f964, 2022) [https://github.com/torvalds/linux/commit/c504e5c2f964](https://github.com/torvalds/linux/commit/c504e5c2f964)
 
-[16] Jakub Sitnicki & Marek Majkowski. How to Stop Running Out of Ephemeral Ports and Start to Love Long-Lived Connections (Cloudflare Blog, 2022) [https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/](https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/)
+[16] Marek Majkowski. How to Stop Running Out of Ephemeral Ports and Start to Love Long-Lived Connections (Cloudflare Blog, 2022) [https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/](https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/)
 
 [17] Vincent Bernat. Coping with the TCP TIME-WAIT State on Busy Linux Servers (2014) [https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux](https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux)
 

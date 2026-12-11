@@ -35,6 +35,6 @@
 <text x="752" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">IPI 分发，默认上限 1000</text>
 <rect x="952" y="219.7" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GRO / IP / TCP</text>
-<text x="1056" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">单轮上限 300 包或 2000 μs</text>
+<text x="1056" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">单轮上限 300 包或 2 jiffies</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Scaling Documentation (RSS / RPS / NAPI)</text>
 </svg>

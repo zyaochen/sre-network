@@ -13,7 +13,7 @@
 <text x="377.3" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">262,144</text>
 <line x1="60" y1="273" x2="377.3" y2="273" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="297" font-size="14" fill="#646A73">哈希桶数</text>
-<text x="377.3" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">65,536（4:1）</text>
+<text x="377.3" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">262,144（1:1，5.15+）</text>
 <line x1="60" y1="311" x2="377.3" y2="311" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="335" font-size="14" fill="#646A73">峰值表现</text>
 <text x="377.3" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">5.24 秒撑满丢包</text>

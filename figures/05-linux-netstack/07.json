@@ -10,7 +10,7 @@
     },
     {
       "name": "SYN 半连接队列",
-      "sub": "上限 tcp_max_syn_backlog",
+      "sub": "受 somaxconn 与 syn_backlog 制约",
       "tone": "contrast"
     },
     {
