@@ -10,7 +10,7 @@
 
 - **五元组静态 ECMP 在低熵 RDMA 大象流下失效，`16` 条上联跑 `8` 条流即有 `87.92%` 碰撞率，唯有「逐包喷洒 + 硬件乱序重排」才能吃满 `95%` 有效带宽**。从扩 `4–8` 个 QP 凑源端口熵，到交换机按 `50–250 μs` 间隙切分 Flowlet，最终演进至 NVIDIA Spectrum-X 逐包选路与 UEC 1.0 / AWS SRD 原生乱序窗口 + 选择性重传，免全网 PFC 即可将有效利用率从约 `60%` 拉升至 `90%–95%+` [[5]](https://doi.org/10.1109/MM.2020.3016891) [[6]](https://ultraethernet.org/specification/) [[8]](https://resources.nvidia.com/en-us-spectrum-x/spectrum-x-networking-platform-whitepaper)。
 - **推理 PD 分离把瞬态显存变成高频跨机流量，`4096` 词元的 `80` 层 GQA 模型单次须搬运 `1280.00 MiB`（`1.25 GiB`）KV Cache，必须走 `400 Gbps` GPUDirect RDMA 专网**。走 `25 Gbps` 容器 TCP 网理想线速耗时达 `429.50 ms`；切至单口 `400 Gbps` RDMA 压至 `26.84 ms`，叠加 `8×400 Gbps` 条带化（`3.36 ms`）或 `61` 层 MLA 压缩（`274.50 MiB`、`5.76 ms`），并由 Multus + SR-IOV 物理隔离 `eth0` 与数据面 [[11]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin) [[12]](https://www.usenix.org/conference/fast25/presentation/qin) [[14]](https://arxiv.org/abs/2412.19437) [[15]](https://github.com/k8snetworkplumbingwg/multus-cni)。
-- **万卡规模下 `400G`/`800G` 光模块是头号高频故障源：日均 `3–5` 次闪断冲击路由，越过 `2.4e-4` 的 KP4 FEC 悬崖更会制造「端口 Up 却静默丢包」的灰故障**。有源光模块功耗达 `9–18 W`、壳温 `55–70 °C`，失效率比 NVL72 机内 `≤ 2–3 m` 无源铜缆（DAC，`< 0.1 W`）高一个数量级；突发误码一旦超出 `RS(544,514)` 单码字 `15` 符号上限，便会静默丢弃 RoCE 帧 [[1]](https://arxiv.org/abs/2407.21783) [[3]](https://dl.acm.org/doi/10.1145/3651890.3672265) [[16]](https://standards.ieee.org/ieee/802.3df/10891/)。
+- **万卡规模下 `400G`/`800G` 光模块是头号高频故障源：日均 `3–5` 次闪断冲击路由，越过 `2.4e-4` 的 KP4 FEC 悬崖更会制造「端口 Up 却静默丢包」的灰故障**。有源光模块功耗达 `9–18 W`、壳温 `55–70 °C`，失效率比 NVL72 机内 `≤ 2–3 m` 无源铜缆（DAC，`< 0.1 W`）高一个数量级；突发误码一旦超出 `RS(544,514)` 单码字 `15` 符号上限，便会静默丢弃 RoCE 帧 [[1]](https://arxiv.org/abs/2407.21783) [[3]](https://dl.acm.org/doi/10.1145/3651890.3672265) [[16]](https://standards.ieee.org/ieee/802.3df/11107/)。
 - **同步屏障决定了 `16,384` 卡受制于最慢单卡，必须靠「飞行记录仪 + 二分压测 + 硬件门禁 + 热备顶替」在 `3 分钟`内自动自愈**。注入 `TORCH_NCCL_TRACE_BUFFER_SIZE` 在 `600 s` 超时前转储卡死序号，对 `2,048` 节点并发二分压测（`< 90 s` 定界），核验 `Pre-FEC BER`、PCIe `Gen5 x16` 与 RNIC 计数后自动 `cordon` 并切入热备续训 [[2]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[18]](https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。
 
 从全书四个核心维度切入：连通与寻址从五元组单路哈希走向逐包多路喷洒，并通过 Multus 为 Pod 挂载 `eth0` 控制网与 `net1..net8` 直通 RDMA 专网；容量与排队消除 ECMP 碰撞浪费，核算每请求 `1.25 GiB` KV 在数十毫秒预算内的线速带宽；故障域与收敛对比 NVL72 铜缆与跨柜光模块失效率，用闪断抑制、双平面冗余与免 PFC 传输阻断抖动扩散；可观测与护栏将光功率 DOM、`KP4 FEC` 直方图、PCIe 速率与飞行记录仪纳入 `180 s` 自愈闭环。
@@ -170,11 +170,11 @@ spec:
 ![跨机架光模块功耗与失效率高出机内无源铜缆一个数量级](assets/20-gpu-fabric-sre/fig-07.svg)
 
 1. **无源铜缆 DAC（`≤ 2–3 m`）与有源铜缆 ACC / AEC（`3–7 m`）**：机内 NVL72 背板或同柜 ToR 采用 DAC，零激光器与零 DSP，单端功耗 `< 0.1 W`、壳温 `30–40 °C`，近乎零失效；跨相邻柜采用 ACC / AEC，单端功耗也仅 `1.5–3.5 W`（壳温 `40–50 °C`）。
-2. **跨机架 `400G`（`50–500 m`）与 `800G`（`100 m–2 km`）有源光模块**：`400G` SR4/DR4 单端功耗 `9–12 W`（壳温 `55–68 °C`），`800G` OSFP / QSFP-DD 功耗升至 `14–18 W`（`64` 口交换机仅面板光模块发热逾 `1,000 W`），壳温长期处于 `60–70 °C` [[16]](https://standards.ieee.org/ieee/802.3df/10891/)。高温加速激光器偏置漂移与 PAM4 DSP 失锁，诱发 `10–200 ms` 重训闪断；同时 MPO-12 / MPO-16 多芯端面（单模纤芯仅 `9 μm`）一旦沾染微米级灰尘，便会造成 `2–5 dB` 光衰甚至烧结镀膜。
+2. **跨机架 `400G`（`50–500 m`）与 `800G`（`100 m–2 km`）有源光模块**：`400G` SR4/DR4 单端功耗 `9–12 W`（壳温 `55–68 °C`），`800G` OSFP / QSFP-DD 功耗升至 `14–18 W`（`64` 口交换机仅面板光模块发热逾 `1,000 W`），壳温长期处于 `60–70 °C` [[16]](https://standards.ieee.org/ieee/802.3df/11107/)。高温加速激光器偏置漂移与 PAM4 DSP 失锁，诱发 `10–200 ms` 重训闪断；同时 MPO-12 / MPO-16 多芯端面（单模纤芯仅 `9 μm`）一旦沾染微米级灰尘，便会造成 `2–5 dB` 光衰甚至烧结镀膜。
 
 ### 3.3 最凶险的灰故障：`RS(544, 514)` KP4 FEC 纠错悬崖与「不断连静默丢包」
 
-光模块彻底断光（`LOS`）会由 BFD 毫秒级切走；真正凶险的是端口保持 `Link Up`、却持续静默丢帧的光层灰故障，源于 IEEE 802.3df `RS(544, 514)` KP4 FEC 悬崖效应 [[16]](https://standards.ieee.org/ieee/802.3df/10891/) [[19]](https://networking-docs.nvidia.com/mftswum/4.38.0/mlxlink-utility)：
+光模块彻底断光（`LOS`）会由 BFD 毫秒级切走；真正凶险的是端口保持 `Link Up`、却持续静默丢帧的光层灰故障，源于 IEEE 802.3df `RS(544, 514)` KP4 FEC 悬崖效应 [[16]](https://standards.ieee.org/ieee/802.3df/11107/) [[19]](https://networking-docs.nvidia.com/mftswum/4.38.0/mlxlink-utility)：
 - 每个码字含 `544` 个 `10-bit` 符号（`514` 负载 + `30` 校验），硬件单码字最多无损纠正 `15` 个错误符号（`Bin 1`..`Bin 15`），设计安全上限为 `Pre-FEC BER ≤ 2.4e-4`。
 - **掩盖期与坠崖期**：当 `Pre-FEC BER` 从 `1e-7` 退化千倍至 `1e-4` 时，错符号数仍 `≤ 15`，全被 FEC 掩盖，MAC 层零丢包；一旦退化越过 `2.4e-4` 逼近 `5e-4`–`1e-3` 或遇 PAM4 连发簇误码使单码字错 `≥ 16` 个符号，`fec_uncorrectable_blocks` 瞬间上升，报文因 FCS CRC 错误（`rx_crc_errors_phy` / `rx_discards_phy`）被丢弃，但因光信号与块同步未断，端口绝不 `Link Down`，直接把 RoCEv2 拖入重传坍缩。
 
@@ -229,7 +229,7 @@ export TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=600     # 守护线程心跳超时阈值
 当万卡训练作业触发 `NCCL WATCHDOG Timeout`、整体 MFU 莫名下跌超过 `10%`，或 PD 分离推理集群出现 TTFT p99 毛刺上升时，按以下 13 项可量化操作清单由光层、总线层、RDMA 层至调度层逐项核验止损：
 
 - [ ] **1. 采集光模块数字诊断（DOM）收发光功率与壳温红线**：在主机执行 `sudo mlxlink -d mlx5_0 -m` [[19]](https://networking-docs.nvidia.com/mftswum/4.38.0/mlxlink-utility) 或 `sudo ethtool -m <netdev>`。判据：模块温度 `Module Temperature` 须 `< 68 °C`（超 `70 °C` 触发高温告警查机柜风道或液冷背门）；多模/硅光各通道接收光功率 `Rx Power` 须 `> -8.0 dBm` 且 `4`/`8` 条通道间极差 `< 2.5 dB`（若单通道下降超 `3 dB`，优先用光纤端面显微镜排查 MPO-12 灰尘污染并用一键清洁笔处理）。
-- [ ] **2. 审计 KP4 FEC 纠错悬崖与高阶符号错误直方图（防静默丢包）**：执行 `sudo mlxlink -d mlx5_0 -c -e` 查看物理误码率与 `RS(544,514)` 错误分布 [[16]](https://standards.ieee.org/ieee/802.3df/10891/) [[19]](https://networking-docs.nvidia.com/mftswum/4.38.0/mlxlink-utility)。判据：`Effective Physical Errors`（Post-FEC）必须恒为 `0`；原始 `Raw Physical BER`（Pre-FEC BER）健康基线须 `< 1e-5`，一旦逼近或越过 `2.4e-4` 悬崖线，或直方图中高阶 `Bin 12`..`Bin 15` 出现持续增长、交换机 `fec_uncorrectable_blocks > 0`，立即判定为亚健康灰故障模块并预约摘除。
+- [ ] **2. 审计 KP4 FEC 纠错悬崖与高阶符号错误直方图（防静默丢包）**：执行 `sudo mlxlink -d mlx5_0 -c -e` 查看物理误码率与 `RS(544,514)` 错误分布 [[16]](https://standards.ieee.org/ieee/802.3df/11107/) [[19]](https://networking-docs.nvidia.com/mftswum/4.38.0/mlxlink-utility)。判据：`Effective Physical Errors`（Post-FEC）必须恒为 `0`；原始 `Raw Physical BER`（Pre-FEC BER）健康基线须 `< 1e-5`，一旦逼近或越过 `2.4e-4` 悬崖线，或直方图中高阶 `Bin 12`..`Bin 15` 出现持续增长、交换机 `fec_uncorrectable_blocks > 0`，立即判定为亚健康灰故障模块并预约摘除。
 - [ ] **3. 排查光模块秒级闪断（Link Flap）计数并启用交换机自动封禁**：执行 `ip -s link show <netdev>`（检查 `carrier_changes`）及 `mlxlink -d mlx5_0 --show_counters`，并在交换机侧检查端口 `flap` 历史。判据：运行期 `24 h` 内端口 `carrier_changes` 增量须为 `0`；若某口在 `60 s` 内连续闪断 `≥ 3` 次，交换机闪断抑制策略必须自动将其置为 `errdisable` 关停，严禁放任脏模块在环内反复冲刷 BGP 路由表 [[3]](https://dl.acm.org/doi/10.1145/3651890.3672265)。
 - [ ] **4. 核验 GPU 与 RNIC PCIe `Gen5 x16` 链路协商速率与宽度（防静默降级）**：遍历全部设备执行 `sudo lspci -vv -s <BDF> | grep -E 'LnkCap:|LnkSta:'`。判据：`LnkSta` 实际协商速率与宽度必须与 `LnkCap` 完全一致——H100/B200 与 `400G`/`800G` 网卡须跑满 `Speed 32GT/s (ok), Width x16 (ok)`（`PCIe Gen5 x16`）；一旦抓到 `Downgraded` 字样（如跌至 `Gen3 x4` `Speed 8GT/s, Width x4`），立即下线整机重插或报修主板。
 - [ ] **5. 核查 RNIC 物理层 CRC 丢帧与传输层乱序/重传计数**：间隔 `10 s` 采集 `ethtool -S <netdev> | grep -E 'rx_crc_errors_phy|rx_discards_phy|tx_discards_phy'` 与 `rdma statistic show link mlx5_0/1` [[4]](https://dl.acm.org/doi/10.1145/3651890.3672233)。判据：`rx_crc_errors_phy` 增量 `> 0` 直指本段光纤/光模块越过 FEC 悬崖；传统无包喷洒 RoCEv2 下 `out_of_sequence`、`packet_seq_err` 与 `local_ack_timeout_err` 稳态增量须为 `0`（若开启包喷洒，则重点监控硬件乱序窗口溢出计数而非普通乱序包计数）。
@@ -292,7 +292,7 @@ export TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=600     # 守护线程心跳超时阈值
 
 [15] Kubernetes Network Plumbing Working Group. Multus CNI & SR-IOV/RDMA Secondary Network Attachment Specification (2024) [https://github.com/k8snetworkplumbingwg/multus-cni](https://github.com/k8snetworkplumbingwg/multus-cni)
 
-[16] IEEE Standards Association. IEEE Std 802.3df-2024: Ethernet Standard for 400 Gb/s and 800 Gb/s Operation & RS(544,514) KP4 FEC (2024) [https://standards.ieee.org/ieee/802.3df/10891/](https://standards.ieee.org/ieee/802.3df/10891/)
+[16] IEEE Standards Association. IEEE Std 802.3df-2024: Ethernet Standard for 400 Gb/s and 800 Gb/s Operation & RS(544,514) KP4 FEC (2024) [https://standards.ieee.org/ieee/802.3df/11107/](https://standards.ieee.org/ieee/802.3df/11107/)
 
 [17] NVIDIA Corporation. NVIDIA GB200 NVL72 Rack-Scale Copper Backplane & NVLink Switch System Architecture (2024) [https://www.nvidia.com/en-us/data-center/gb200-nvl72/](https://www.nvidia.com/en-us/data-center/gb200-nvl72/)
 

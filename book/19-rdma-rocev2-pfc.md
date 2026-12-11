@@ -10,7 +10,7 @@
 
 - **RDMA 靠「内核全旁路 + 硬件传输卸载 + 远端零拷贝 DMA」，把单跳软件开销压至 `1.5 μs` 量级**。应用通过 `ibv_reg_mr()` 锁页建硬件页表，数据面直接敲用户态门铃（MMIO Doorbell），单边 `RDMA Write` / `Read` 由对端 RNIC 硬件校验 `32 位` `rkey` 并经 PCIe / GPUDirect BAR1 直读写远端显存，全程对端 CPU 零参与 [[1]](https://www.infinibandta.org/ibta-specification/) [[11]](https://www.usenix.org/conference/atc16/technical-sessions/presentation/kalia)。
 - **传输层固化进 ASIC 的代价是片上状态极浅，经典 Go-Back-N 在 `400 Gbps` 下遇 `0.01%` 丢包损毁逾三成吞吐，`0.1%` 丢包降至 `15.7%`**。传统 RNIC 每个 QP 仅按序校验 PSN，丢 1 包即丢弃后续数百个乱序完好包，遇突发尾丢包更需干等毫秒级硬件超时 [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908) [[10]](https://dl.acm.org/doi/10.1145/3230543.3230557)。尽管新一代网卡引入选择性重传，经典 RoCEv2 生产网仍以零拥塞丢包（Lossless Fabric）为基线。
-- **InfiniBand 用「先领信用证再发包」物理杜绝溢出，RoCEv2 用「先线速发包、快满喊暂停（PFC）」换多厂商以太网生态**。InfiniBand 逐跳维护虚拟通道（VL）空闲缓冲信用，单跳芯片时延仅 `130–200 ns`，但受限于单厂商封闭生态与集中式 Subnet Manager（SM）故障半径 [[1]](https://www.infinibandta.org/ibta-specification/)；RoCEv2 将 IB 传输头装入 `UDP 4791` 跑在标准 eBGP Clos 上，靠 IEEE `802.1Qbb` PFC 模拟无损 [[2]](https://www.infinibandta.org/roce/) [[3]](https://standards.ieee.org/ieee/802.1Qbb/4723/)。
+- **InfiniBand 用「先领信用证再发包」物理杜绝溢出，RoCEv2 用「先线速发包、快满喊暂停（PFC）」换多厂商以太网生态**。InfiniBand 逐跳维护虚拟通道（VL）空闲缓冲信用，单跳芯片时延仅 `130–200 ns`，但受限于单厂商封闭生态与集中式 Subnet Manager（SM）故障半径 [[1]](https://www.infinibandta.org/ibta-specification/)；RoCEv2 将 IB 传输头装入 `UDP 4791` 跑在标准 eBGP Clos 上，靠 IEEE `802.1Qbb` PFC 模拟无损 [[2]](https://www.infinibandta.org/roce/) [[3]](https://standards.ieee.org/ieee/802.1Qbb/4361/)。
 - **黄金水线铁律是 `K_min < K_max < PFC_XOFF < Port_Headroom`，且 CNP 与 BGP 必须关进免暂停的 `Priority 6` 严格高优队列**。`400 Gbps`、`100 m` 光纤单无损优先级每口须预留 `117,415 B`（`114.7 KiB`） XOFF 缓冲（`800G` + `500 m` 涨至 `603.6 KiB`）；日常靠 DCQCN 在 `K_min` 打 ECN 标记、经 `Priority 6` 回发 CNP 降速，并强制开启交换机 PFC Watchdog（`100–200 ms` 熔断切丢包）斩断死卡风暴与死锁 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787484) [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908) [[6]](https://dl.acm.org/doi/10.1145/3005745.3005760)。
 - **8 卡 GPU 节点采用轨道优化（Rail-Optimized）拓扑 + NCCL PXN，实现同轨 `32–64` 节点同号卡一跳互通并消除跨轨 Spine 绕行**。将第 `i` 号网卡接入专属 `Rail-i Leaf`，配合机内 `900 GB/s` NVSwitch 运行 PXN 跨卡代发，压缩跨层跳数与 ECMP 碰撞 [[7]](https://dl.acm.org/doi/10.1145/3651890.3672233) [[15]](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) [[16]](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)。
 
@@ -100,7 +100,7 @@ InfiniBand（NDR `400 Gbps` / XDR `800 Gbps`）从链路层根除了缓冲溢出
 
 ### 2.3 以太网怎样补齐「无损」：IEEE 802.1Qbb PFC 与三层 DSCP 队列隔离铁律
 
-IEEE `802.1Qbb` 优先级流控（PFC）把物理链路分为 `0`–`7` 八个独立优先级 [[3]](https://standards.ieee.org/ieee/802.1Qbb/4723/)：当下游某优先级（如 `Priority 3`）入向缓冲越过 `XOFF` 阈值时，立即向上游回发目的 MAC `01:80:C2:00:00:01`、`EtherType = 0x8808`、`OpCode = 0x0101` 的 PFC PAUSE 帧（携带 `512 bit time` 单位的 `quanta` 暂停时长，`65535` 为最大暂停，水线回落后发 `quanta = 0` 的 `XON` 恢复），仅冻结上游该优先级发送而放行其余优先级 [[3]](https://standards.ieee.org/ieee/802.1Qbb/4723/)。
+IEEE `802.1Qbb` 优先级流控（PFC）把物理链路分为 `0`–`7` 八个独立优先级 [[3]](https://standards.ieee.org/ieee/802.1Qbb/4361/)：当下游某优先级（如 `Priority 3`）入向缓冲越过 `XOFF` 阈值时，立即向上游回发目的 MAC `01:80:C2:00:00:01`、`EtherType = 0x8808`、`OpCode = 0x0101` 的 PFC PAUSE 帧（携带 `512 bit time` 单位的 `quanta` 暂停时长，`65535` 为最大暂停，水线回落后发 `quanta = 0` 的 `XON` 恢复），仅冻结上游该优先级发送而放行其余优先级 [[3]](https://standards.ieee.org/ieee/802.1Qbb/4361/)。
 
 三层 Clos 路由会剥离二层 VLAN `PCP` 标签，因此大规模生产 RoCEv2 必须严守微软 SIGCOMM 2016 验证的四条队列隔离基线——全网统一 `Trust DSCP`，最多给 `1–2` 个业务优先级开 PFC，严禁把 CNP 与 BGP 混入无损暂停队列 [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908) [[17]](https://networking-docs.nvidia.com/mlnxofedswum/585112lts/quality-of-service-qos)：
 
@@ -119,10 +119,10 @@ IEEE `802.1Qbb` 优先级流控（PFC）把物理链路分为 `0`–`7` 八个�
 
 ### 3.1 PFC XOFF Headroom 缓冲算术：为「喊停之后仍在路上的比特」留足跑道
 
-PFC 是事后反压（Reactive Backpressure）机制：从下游端口入向水位触及 `XOFF` 决定发送 `PAUSE` 帧，到上游端口真正停止向光纤发包，存在物理不可消除的响应空窗期 [[3]](https://standards.ieee.org/ieee/802.1Qbb/4723/) [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908)。下游必须在 `XOFF` 水线之上预留独占 Headroom 缓冲 吸收三部分在途数据：
+PFC 是事后反压（Reactive Backpressure）机制：从下游端口入向水位触及 `XOFF` 决定发送 `PAUSE` 帧，到上游端口真正停止向光纤发包，存在物理不可消除的响应空窗期 [[3]](https://standards.ieee.org/ieee/802.1Qbb/4361/) [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908)。下游必须在 `XOFF` 水线之上预留独占 Headroom 缓冲 吸收三部分在途数据：
 1. **双程光纤传播时延在途字节（$`\text{RTT}_{\text{cable}}`$）**：覆盖正向已在光纤内的飞行比特加上反向 `PAUSE` 帧飞抵上游期间继续灌入的线速比特（单模石英光纤群速度 $`v = c / 1.468 \approx 204,218\text{ km/s}`$，约 `4.897 ns/m`）；
 2. **双端 MAC / PHY / RS-FEC / PFC 芯片反应延迟（$`T_{\text{dev}}`$）**：涵盖越限检测、生成控制帧、PAM4 FEC 编解码及上游冻结调度器耗时，工程实测典型值 `1200 ns`；
-3. **尾帧串行化余量（$`2 \times \text{MTU}`$）**：上游收到暂停指令时不能腰斩截断正在拍发的最大帧（RoCE 物理帧长取 `4224 B`），叠加反向发送控制帧等待余量，统一预留 `2 × MTU` [[3]](https://standards.ieee.org/ieee/802.1Qbb/4723/)。
+3. **尾帧串行化余量（$`2 \times \text{MTU}`$）**：上游收到暂停指令时不能腰斩截断正在拍发的最大帧（RoCE 物理帧长取 `4224 B`），叠加反向发送控制帧等待余量，统一预留 `2 × MTU` [[3]](https://standards.ieee.org/ieee/802.1Qbb/4361/)。
 
 设链路速率 $`R`$（`Gbps`），光纤长度 $`L`$（`m`），芯片反应延迟 $`T_{\text{dev}}`$（`ns`），最大物理帧长 $`\text{MTU}`$（`B`），单端口单无损优先级最小 `XOFF Headroom` 公式为：
 
@@ -247,7 +247,7 @@ $$K_{\min} < K_{\max} \ll \text{PFC\_XOFF\_Threshold} < \text{Port\_Max\_Buffer\
 
 [2] InfiniBand Trade Association (IBTA). Supplement to InfiniBand Architecture Specification Volume 1 Release 1.2.1 — Annex A17: RoCEv2 (IP Routable RoCE) (2014) [https://www.infinibandta.org/roce/](https://www.infinibandta.org/roce/)
 
-[3] IEEE Standards Association. IEEE Std 802.1Qbb-2011: Media Access Control (MAC) Bridges and Virtual Bridged Local Area Networks — Priority-based Flow Control (2011) [https://standards.ieee.org/ieee/802.1Qbb/4723/](https://standards.ieee.org/ieee/802.1Qbb/4723/)
+[3] IEEE Standards Association. IEEE Std 802.1Qbb-2011: Media Access Control (MAC) Bridges and Virtual Bridged Local Area Networks — Priority-based Flow Control (2011) [https://standards.ieee.org/ieee/802.1Qbb/4361/](https://standards.ieee.org/ieee/802.1Qbb/4361/)
 
 [4] Yibo Zhu, Haggai Eran, Daniel Firestone, Chuanxiong Guo, Marina Lipshteyn, Yehonatan Liron, Jitendra Padhye, Shachar Raindel, Mohamad Haj Yahia & Ming Zhang. Congestion Control for Large-Scale RDMA Deployments (DCQCN) (ACM SIGCOMM, 2015) [https://dl.acm.org/doi/10.1145/2785956.2787484](https://dl.acm.org/doi/10.1145/2785956.2787484)
 

@@ -73,7 +73,7 @@ one-way 44.07 ms, RTT 88.14 ms
 ![百 G 以上跨城互联优选裸纤配 400ZR+ 彩光直驱](assets/10-dci-backbone-srv6/fig-03.svg)
 
 结合上表厘清五种 DCI 形态的选型边界：
-1. **裸光纤 + 传统 DWDM 传输平台**：租纯纤芯自建 ROADM 与光放，单纤达 `96 波 × 400 Gbps (38.4 Tbps)`，附加时延 `< 5 μs`，KMZ 路由 `100%` 透明可控，支持 L1 OTNsec 或 L2 MACsec（`32 B`）[[17]](https://standards.ieee.org/ieee/802.1AE/6768/)；固定投入高，适合 `≥ 1.6 Tbps` 主干。
+1. **裸光纤 + 传统 DWDM 传输平台**：租纯纤芯自建 ROADM 与光放，单纤达 `96 波 × 400 Gbps (38.4 Tbps)`，附加时延 `< 5 μs`，KMZ 路由 `100%` 透明可控，支持 L1 OTNsec 或 L2 MACsec（`32 B`）[[17]](https://standards.ieee.org/ieee/802.1AE/7154/)；固定投入高，适合 `≥ 1.6 Tbps` 主干。
 2. **裸光纤 + `400ZR/ZR+` 彩光直插（IPoDWDM，推荐）**：免去独立电交叉传输盒，边界路由器直插彩光模块配无源合分波器，单波 `400 Gbps`、附加时延 `< 5 μs`、端口硬件线速 MACsec（`32 B`）[[2]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。在 `100 Gbps`–`1.6 Tbps` 跨城带宽区间，免除独立传输机框与按带宽阶梯付费通常可显著降低多年总拥有成本（具体降幅取决于当地裸纤与专线报价）。
 3. **运营商 OTN / 波长专线**：跨省无裸纤时租用 `10 Gbps`–`400 Gbps` ODUk 硬管道，电交叉附加时延 `10`–`100 μs` 且无统计复用抖动；须要求关闭静默重路由并签 SRLG 异路由协议。
 4. **运营商 MPLS VPN 三层专线**：规格 `100 Mbps`–`10 Gbps`，多跳共享排队引入 `1`–`15 ms` 抖动，内部重路由完全黑盒，且须由客户网关叠加 IPsec ESP（`56`–`72 B`），仅适用 `< 10 Gbps` 分支互联。
@@ -214,7 +214,7 @@ $ sudo ip -6 route add local 2001:db8:a2::d004/128 encap seg6local \
 ### 4.4 跨机房链路加密选型与 MTU 开销复算：MACsec vs IPsec vs WireGuard
 
 光缆出机房入市政管井后存在弯曲漏光分光窃听风险，DCI 流量须强制加密：
-1. **IEEE 802.1AE MACsec（二层逐跳线速加密，裸纤与波长专线首选）** [[17]](https://standards.ieee.org/ieee/802.1AE/6768/)：插入 `16 B` SecTAG 与 `16 B` AES-GCM ICV，固定开销仅 `32 B`；交换芯片与 `400ZR+` 模块内置硬件流水线，可跑满 `400 Gbps` 线速且时延 `< 1 μs`，但无法穿透三层 MPLS 路由网络。
+1. **IEEE 802.1AE MACsec（二层逐跳线速加密，裸纤与波长专线首选）** [[17]](https://standards.ieee.org/ieee/802.1AE/7154/)：插入 `16 B` SecTAG 与 `16 B` AES-GCM ICV，固定开销仅 `32 B`；交换芯片与 `400ZR+` 模块内置硬件流水线，可跑满 `400 Gbps` 线速且时延 `< 1 μs`，但无法穿透三层 MPLS 路由网络。
 2. **IPsec ESP 隧道与 WireGuard（三层端到端加密，跨 MPLS/公网必选）**：IPsec ESP 开销 `56`–`72 B`，WireGuard（IPv6）固定 `80 B`。若无网卡硬件卸载（`esp-hw-offload`），单条软件 IPsec SA 因序列号锁与单核 AES 限制常卡在 `3`–`10 Gbps`，跑满百 G 须配置 Per-CPU 多流 SA。
 
 叠加封装与加密后必须复算内层 MTU 与 TCP MSS（防 PMTUD 黑洞，见 [NET-01](./01-l2-l3-mtu.md)）：
@@ -344,7 +344,7 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 
 [16] Weiqiang Cheng (Ed.), Clarence Filsfils, Zhenbin Li, Bruno Decraene & Francois Clad (Ed.). Compressed SRv6 Segment List Encoding. RFC 9800 (2025) [https://datatracker.ietf.org/doc/html/rfc9800](https://datatracker.ietf.org/doc/html/rfc9800)
 
-[17] IEEE Computer Society. IEEE Standard for Local and Metropolitan Area Networks — Media Access Control (MAC) Security (IEEE Std 802.1AE-2018) [https://standards.ieee.org/ieee/802.1AE/6768/](https://standards.ieee.org/ieee/802.1AE/6768/)
+[17] IEEE Computer Society. IEEE Standard for Local and Metropolitan Area Networks — Media Access Control (MAC) Security (IEEE Std 802.1AE-2018) [https://standards.ieee.org/ieee/802.1AE/7154/](https://standards.ieee.org/ieee/802.1AE/7154/)
 
 [18] Matthew Mathis, Jeffrey Semke, Jamshid Mahdavi & Teunis Ott. The Macroscopic Behavior of the TCP Congestion Avoidance Algorithm (ACM SIGCOMM CCR, 1997) [https://dl.acm.org/doi/10.1145/263932.264023](https://dl.acm.org/doi/10.1145/263932.264023)
 

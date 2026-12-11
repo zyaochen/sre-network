@@ -12,7 +12,7 @@
 - **Clos 幂律撑起万口无阻塞规模，静态 ECMP 却困于生日悖论**。端口基数 $`k = 64`$ 在两级提供 `2,048` 口、三级提供 `65,536` 口[[10]](https://ieeexplore.ieee.org/document/6770468)；但 `16` 条等价路径跑 `8` 条大象流时碰撞概率高达 `87.92%`。
 - **存活域日常水位决定能否切得动，最慢环节决定多久切干净**。3-AZ 静态稳定上限为 $`(3-1)/3 = 66.7\%`$[[12]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)；机房内 BFD（`50 ms × 3`）在 `150 ms` 内检出断链，远快于默认 BGP `180 s` Hold Timer；公网 DNS（`30 s × 3 + 60 s` TTL）合规切换下限仍需 `150 s`。
 - **云原生节点受子网保留扣减与内核状态表内存双重夹击**。`/24` 子网按 RFC 可用 `254` IP、云 VPC 留 4 个剩 `252` IP，`/28` 前缀委派每块 `16` IP；按 Little 定律[[15]](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)，`50,000 flows/s × 120 s` 常驻 `6,000,000` 条 `conntrack`，按 `320 B` 计耗费 `1831.1 MiB` Slab 内存。
-- **AI 网络算术不要混用比特线速（Gbps）与总线字节带宽（GB/s）**。`400 Gbps` 端口在 `100 m` 光纤上单优先级 PFC XOFF 水线需 `114.7 KiB`[[17]](https://standards.ieee.org/ieee/802.1Qbb/4667/)；8 卡 `1 GiB` Ring AllReduce 搬运 `1.750 GiB`，在 `400 GB/s` 互联上耗时 `4.77 ms`；同在 `400 Gbps` 网卡上，MoE `EP = 64` 双向分发（`441.00 MiB`）需 `9.25 ms`，单序列 `4096` Token KV 搬运（`1280.00 MiB`）需 `26.84 ms`。
+- **AI 网络算术不要混用比特线速（Gbps）与总线字节带宽（GB/s）**。`400 Gbps` 端口在 `100 m` 光纤上单优先级 PFC XOFF 水线需 `114.7 KiB`[[17]](https://standards.ieee.org/ieee/802.1Qbb/4361/)；8 卡 `1 GiB` Ring AllReduce 搬运 `1.750 GiB`，在 `400 GB/s` 互联上耗时 `4.77 ms`；同在 `400 Gbps` 网卡上，MoE `EP = 64` 双向分发（`441.00 MiB`）需 `9.25 ms`，单序列 `4096` Token KV 搬运（`1280.00 MiB`）需 `26.84 ms`。
 
 ![网络工程算术分七组，每组对应一类高频误算](assets/22-network-arithmetic/fig-01.svg)
 
@@ -258,7 +258,7 @@ AI 集群算术需把光纤往返纳秒、集合通信环路系数与注意力�
 
 $$B_{\text{headroom}} = \frac{B_{\text{line}} \times \left(\text{RTT}_{\text{cable}} + T_{\text{device}}\right)}{8} + 2 \times \text{MTU}$$
 
-入端口触发 IEEE 802.1Qbb `XOFF` 后[[17]](https://standards.ieee.org/ieee/802.1Qbb/4667/)，上游彻底停发前仍在涌入的字节包括：双程光纤传播时延 $`\text{RTT}_{\text{cable}}`$ 内的飞行数据、两端 MAC/PHY 反应延迟 $`T_{\text{device}}`$ 内的飞行数据，以及两端正在串行化的 `2 × MTU` 滑行帧。
+入端口触发 IEEE 802.1Qbb `XOFF` 后[[17]](https://standards.ieee.org/ieee/802.1Qbb/4361/)，上游彻底停发前仍在涌入的字节包括：双程光纤传播时延 $`\text{RTT}_{\text{cable}}`$ 内的飞行数据、两端 MAC/PHY 反应延迟 $`T_{\text{device}}`$ 内的飞行数据，以及两端正在串行化的 `2 × MTU` 滑行帧。
 
 书中算例：[NET-19](./19-rdma-rocev2-pfc.md) 按 `400 Gbps`、`100 m` 光纤（`979.3 ns`）、`T_device = 1,200 ns`、`MTU = 4,224 B` 算出飞行字节 `108,967 B` 加 `8,448 B`，单口单优先级需预留 `117,415 B`（`114.7 KiB`），64 口共锁走约 `7.17 MiB`（`0.01%` 丢包即可让早期 Go-Back-N 吞吐腰斩）。失效边界：`10 km` 城域光纤单口水线升至 `4.80 MiB` 撑爆交换 ASIC；无损优先级宜限制在 1–2 个。
 
@@ -444,7 +444,7 @@ KV cache 1280.00 MiB, wire transfer 26.84 ms
 
 [16] Linux Kernel Documentation. Netfilter Conntrack Sysfs Variables (nf_conntrack-sysctl) (2024) [https://docs.kernel.org/networking/nf_conntrack-sysctl.html](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
 
-[17] IEEE. IEEE Std 802.1Qbb-2011: Priority-based Flow Control (2011) [https://standards.ieee.org/ieee/802.1Qbb/4667/](https://standards.ieee.org/ieee/802.1Qbb/4667/)
+[17] IEEE. IEEE Std 802.1Qbb-2011: Priority-based Flow Control (2011) [https://standards.ieee.org/ieee/802.1Qbb/4361/](https://standards.ieee.org/ieee/802.1Qbb/4361/)
 
 [18] Patarasuk, P.; Yuan, X. Bandwidth Optimal All-reduce Algorithms for Clusters of Workstations. Journal of Parallel and Distributed Computing 69(2) (2009) [https://www.cs.fsu.edu/~xyuan/paper/09jpdc.pdf](https://www.cs.fsu.edu/~xyuan/paper/09jpdc.pdf)
 
