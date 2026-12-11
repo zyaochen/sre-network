@@ -109,7 +109,7 @@ IEEE `802.1Qbb` 优先级流控（PFC）把物理链路分为 `0`–`7` 八个�
 1. **常规 TCP / 监控日志（`DSCP 0` / `CS0` → `Priority 0`）**：有损尾丢包（Lossy），物理隔离共享缓冲池，TCP 突发丢包不影响 RDMA。
 2. **RoCEv2 业务数据（`UDP 4791`，`DSCP 26` / `AF31` → `Priority 3`）**：开启 PFC + ECN，配 DWRR 大权重与单口 `114.7 KiB`（`400G`/`100 m`）XOFF 预留 [[17]](https://networking-docs.nvidia.com/mlnxofedswum/585112lts/quality-of-service-qos)。
 3. **DCQCN 拥塞通知包 CNP（`DSCP 48` / `CS6` → `Priority 6`）**：免暂停（No-PFC）+ `Strict Priority` 严格高优。一旦误将 CNP 放入开 PFC 的队列，反向暂停会把通知降速的刹车包自己堵死在半路，瞬间把微突发锁死成风暴 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787484) [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908)。
-4. **BGP / BFD 控制面（`DSCP 48` / **`56`，即 `CS6/CS7` → `Priority 6` / `7`）：免暂停严格高优保底，防止底层 PFC 风暴憋死路由心跳引发全网邻居震荡 [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908)。
+4. **BGP / BFD 控制面（`DSCP 48` / `56`，即 `CS6/CS7` → `Priority 6` / `7`）**：免暂停严格高优保底，防止底层 PFC 风暴憋死路由心跳引发全网邻居震荡 [[5]](https://dl.acm.org/doi/10.1145/2934872.2934908)。
 
 ---
 
