@@ -40,5 +40,5 @@
 <text x="760" y="310.5" font-size="12" fill="#646A73">丢弃</text>
 <text x="899" y="242" font-size="12" fill="#646A73" text-anchor="middle">GRE 回注</text>
 <text x="600" y="421.5" font-size="12" fill="#646A73" text-anchor="middle">公网直连回包</text>
-<text x="40" y="498.5" font-size="12" fill="#646A73" data-role="source">来源：GitHub 2018-02-28 攻击复盘（Akamai Prolexic 10 min 切流止损）与 RFC 2784</text>
+<text x="40" y="498.5" font-size="12" fill="#646A73" data-role="source">来源：RFC 2784 与常见 /24 BGP 清洗牵引架构（峰值参考 GitHub 2018-02-28 1.35 Tbps 攻击；GitHub 实际采用撤回转接商通告并经 Akamai 链路宣告）</text>
 </svg>

@@ -92,5 +92,5 @@
       "dashed": true
     }
   ],
-  "source": "来源：GitHub 2018-02-28 攻击复盘（Akamai Prolexic 10 min 切流止损）与 RFC 2784"
+  "source": "来源：RFC 2784 与常见 /24 BGP 清洗牵引架构（峰值参考 GitHub 2018-02-28 1.35 Tbps 攻击；GitHub 实际采用撤回转接商通告并经 Akamai 链路宣告）"
 }

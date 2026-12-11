@@ -41,5 +41,5 @@
       "tone": "risk"
     }
   ],
-  "source": "来源：SIGCOMM 2015 Batfish 论文、JUNOS/FRR 运维规范与大厂 NRE 实践"
+  "source": "来源：USENIX NSDI 2015 Batfish 论文、JUNOS 运维规范与网络工程实践"
 }

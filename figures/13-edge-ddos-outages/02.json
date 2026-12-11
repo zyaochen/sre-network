@@ -19,15 +19,15 @@
     },
     {
       "label": "CLDAP (UDP 389)",
-      "value": 56.8,
+      "value": 70,
       "tone": "base",
-      "note": "目录属性查询响应膨胀"
+      "note": "CISA 统计范围 56–70x（取上限）"
     },
     {
       "label": "DNS (UDP 53 ANY+DNSSEC)",
       "value": 54,
       "tone": "base",
-      "note": "携带 RRSIG 签名与长记录集"
+      "note": "CISA 统计范围 28–54x（取上限）"
     },
     {
       "label": "SSDP (UDP 1900)",
@@ -40,5 +40,5 @@
     "text": "若接入运营商全部落地 BCP 38（RFC 2827）源地址校验，反射放大攻击将在第一跳路由器被直接丢弃",
     "tone": "main"
   },
-  "source": "来源：CISA / US-CERT Alert TA14-017A、TA18-045A 与 Cloudflare 实测统计"
+  "source": "来源：CISA / US-CERT Alert TA14-017A（2018 年增补）与 Cloudflare 统计"
 }

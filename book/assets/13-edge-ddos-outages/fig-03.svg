@@ -14,9 +14,9 @@
 <rect x="873.3" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
 <text x="973.3" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">内核与后端服务</text>
 <text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">SYN Backlog 零冲击</text>
-<rect x="40" y="204" width="333.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="206.8" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：百万级 Mpps 伪造源 IP 洪峰（分配 0 B 内存）</text>
-<line x1="381.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="204" width="321.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="200.9" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：百万级 pps 伪造源 IP 洪峰（分配 0 B 内存）</text>
+<line x1="369.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
 <text x="236.7" y="254.6" font-size="13" fill="#1F2329">伪造源 IP 发送 TCP SYN</text>
 <polyline points="226.7,263 588,263" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="588,257 598,263 588,269" fill="#8F959E"/>

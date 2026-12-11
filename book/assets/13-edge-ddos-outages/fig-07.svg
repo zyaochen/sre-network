@@ -15,57 +15,55 @@
 <line x1="41" y1="420" x2="1159" y2="420" stroke="#F98E8B" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="354" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">事故与发生日期</text>
-<text x="313.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">时长与影响面</text>
-<text x="496" y="155" font-size="14" fill="#1F2329" font-weight="bold">直接触发动作</text>
-<text x="662.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">全局级联放大机制</text>
-<text x="926.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心护栏</text>
+<text x="287.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">时长与影响面</text>
+<text x="527.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">直接触发动作</text>
+<text x="676.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">全局级联放大机制</text>
+<text x="952.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心护栏</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">Cloudflare</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">(2020-07-17)</text>
-<text x="313.8" y="196.9" font-size="14" fill="#1F2329">27 min / 流量跌</text>
-<text x="313.8" y="218.9" font-size="14" fill="#1F2329">50%</text>
-<text x="496" y="196.9" font-size="14" fill="#1F2329">亚特兰大删错策</text>
-<text x="496" y="218.9" font-size="14" fill="#1F2329">略行</text>
-<text x="662.6" y="196.9" font-size="14" fill="#1F2329">全骨干路由经单城泄露吸干</text>
-<text x="662.6" y="218.9" font-size="14" fill="#1F2329">CPU</text>
-<text x="926.5" y="196.9" font-size="14" fill="#1F2329">路由策略离线仿真与最大前</text>
-<text x="926.5" y="218.9" font-size="14" fill="#1F2329">缀锁</text>
+<text x="287.8" y="207.9" font-size="14" fill="#1F2329">27 min / 流量跌 50%</text>
+<text x="527.2" y="196.9" font-size="14" fill="#1F2329">亚特兰大删错</text>
+<text x="527.2" y="218.9" font-size="14" fill="#1F2329">策略行</text>
+<text x="676.8" y="196.9" font-size="14" fill="#1F2329">全骨干路由经单城泄露吸干</text>
+<text x="676.8" y="218.9" font-size="14" fill="#1F2329">CPU</text>
+<text x="952.1" y="196.9" font-size="14" fill="#1F2329">路由策略离线仿真与最大</text>
+<text x="952.1" y="218.9" font-size="14" fill="#1F2329">前缀锁</text>
 <text x="58" y="258.9" font-size="14" fill="#1F2329">CenturyLink</text>
 <text x="58" y="280.9" font-size="14" fill="#1F2329">(2020-08-30)</text>
-<text x="313.8" y="258.9" font-size="14" fill="#1F2329">4.5 h / 全球跌</text>
-<text x="313.8" y="280.9" font-size="14" fill="#1F2329">3.5%</text>
-<text x="496" y="258.9" font-size="14" fill="#1F2329">下发畸形</text>
-<text x="496" y="280.9" font-size="14" fill="#1F2329">Flowspec</text>
-<text x="662.6" y="258.9" font-size="14" fill="#1F2329">通配规则触发递归环路冲垮控</text>
-<text x="662.6" y="280.9" font-size="14" fill="#1F2329">制面</text>
-<text x="926.5" y="258.9" font-size="14" fill="#1F2329">Flowspec 掩码门禁与金丝</text>
-<text x="926.5" y="280.9" font-size="14" fill="#1F2329">雀灰度</text>
+<text x="287.8" y="269.9" font-size="14" fill="#1F2329">约 4.5 h / 全球跌 3.5%</text>
+<text x="527.2" y="258.9" font-size="14" fill="#1F2329">下发异常</text>
+<text x="527.2" y="280.9" font-size="14" fill="#1F2329">Flowspec</text>
+<text x="676.8" y="258.9" font-size="14" fill="#1F2329">规则阻断 BGP 通告（外部推测</text>
+<text x="676.8" y="280.9" font-size="14" fill="#1F2329">循环震荡）</text>
+<text x="952.1" y="258.9" font-size="14" fill="#1F2329">Flowspec 规则校验与</text>
+<text x="952.1" y="280.9" font-size="14" fill="#1F2329">金丝雀灰度</text>
 <text x="58" y="331.9" font-size="14" fill="#1F2329">Fastly (2021-06-08)</text>
-<text x="313.8" y="320.9" font-size="14" fill="#1F2329">49 min / 85%</text>
-<text x="313.8" y="342.9" font-size="14" fill="#1F2329">报错</text>
-<text x="496" y="320.9" font-size="14" fill="#1F2329">客户合法推送</text>
-<text x="496" y="342.9" font-size="14" fill="#1F2329">配置</text>
-<text x="662.6" y="320.9" font-size="14" fill="#1F2329">配置快通道秒级引爆全网编译</text>
-<text x="662.6" y="342.9" font-size="14" fill="#1F2329">器缺陷</text>
-<text x="926.5" y="320.9" font-size="14" fill="#1F2329">配置与规则推全网前分波次</text>
-<text x="926.5" y="342.9" font-size="14" fill="#1F2329">灰度</text>
+<text x="287.8" y="320.9" font-size="14" fill="#1F2329">49 min 恢复 95% /</text>
+<text x="287.8" y="342.9" font-size="14" fill="#1F2329">85% 网络报错</text>
+<text x="527.2" y="320.9" font-size="14" fill="#1F2329">客户合法推送</text>
+<text x="527.2" y="342.9" font-size="14" fill="#1F2329">配置</text>
+<text x="676.8" y="320.9" font-size="14" fill="#1F2329">合法配置触发 5 月部署引入的</text>
+<text x="676.8" y="342.9" font-size="14" fill="#1F2329">潜伏软件缺陷</text>
+<text x="952.1" y="320.9" font-size="14" fill="#1F2329">配置与软件变更隔离及更</text>
+<text x="952.1" y="342.9" font-size="14" fill="#1F2329">充分测试</text>
 <text x="58" y="393.9" font-size="14" fill="#D83931" font-weight="bold">Meta (2021-10-04)</text>
-<text x="313.8" y="382.9" font-size="14" fill="#D83931" font-weight="bold">6 h / 全球 100%</text>
-<text x="313.8" y="404.9" font-size="14" fill="#D83931" font-weight="bold">失联</text>
-<text x="496" y="382.9" font-size="14" fill="#D83931" font-weight="bold">骨干网维护评估</text>
-<text x="496" y="404.9" font-size="14" fill="#D83931" font-weight="bold">指令</text>
-<text x="662.6" y="382.9" font-size="14" fill="#D83931" font-weight="bold">骨干全断致权威 DNS 同步撤</text>
-<text x="662.6" y="404.9" font-size="14" fill="#D83931" font-weight="bold">空 BGP</text>
-<text x="926.5" y="382.9" font-size="14" fill="#D83931" font-weight="bold">最少活跃 PoP 底线与独立</text>
-<text x="926.5" y="404.9" font-size="14" fill="#D83931" font-weight="bold">带外网</text>
+<text x="287.8" y="382.9" font-size="14" fill="#D83931" font-weight="bold">外部观测约 6 h / 全球</text>
+<text x="287.8" y="404.9" font-size="14" fill="#D83931" font-weight="bold">失联</text>
+<text x="527.2" y="382.9" font-size="14" fill="#D83931" font-weight="bold">骨干网维护评</text>
+<text x="527.2" y="404.9" font-size="14" fill="#D83931" font-weight="bold">估指令</text>
+<text x="676.8" y="382.9" font-size="14" fill="#D83931" font-weight="bold">骨干全断致权威 DNS 同步撤空</text>
+<text x="676.8" y="404.9" font-size="14" fill="#D83931" font-weight="bold">BGP</text>
+<text x="952.1" y="382.9" font-size="14" fill="#D83931" font-weight="bold">最少活跃 PoP 底线与独</text>
+<text x="952.1" y="404.9" font-size="14" fill="#D83931" font-weight="bold">立带外网</text>
 <text x="58" y="444.9" font-size="14" fill="#1F2329">AWS us-east-1</text>
 <text x="58" y="466.9" font-size="14" fill="#1F2329">(2021-12-07)</text>
-<text x="313.8" y="444.9" font-size="14" fill="#1F2329">7 h / 核心云服务</text>
-<text x="313.8" y="466.9" font-size="14" fill="#1F2329">中断</text>
-<text x="496" y="444.9" font-size="14" fill="#1F2329">内部服务自动扩</text>
-<text x="496" y="466.9" font-size="14" fill="#1F2329">缩容</text>
-<text x="662.6" y="444.9" font-size="14" fill="#1F2329">异常连接潮挤爆管理与 DNS</text>
-<text x="662.6" y="466.9" font-size="14" fill="#1F2329">承载网</text>
-<text x="926.5" y="444.9" font-size="14" fill="#1F2329">管控面与业务面网络严格带</text>
-<text x="926.5" y="466.9" font-size="14" fill="#1F2329">宽隔离</text>
-<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare、ThousandEyes/CenturyLink、Fastly、Meta 与 AWS 官方公开故障复盘报告</text>
+<text x="287.8" y="444.9" font-size="14" fill="#1F2329">约 7 h / 多项云服务受</text>
+<text x="287.8" y="466.9" font-size="14" fill="#1F2329">影响</text>
+<text x="527.2" y="444.9" font-size="14" fill="#1F2329">主网服务自动</text>
+<text x="527.2" y="466.9" font-size="14" fill="#1F2329">扩容</text>
+<text x="676.8" y="444.9" font-size="14" fill="#1F2329">异常连接潮挤爆主网与内部网互</text>
+<text x="676.8" y="466.9" font-size="14" fill="#1F2329">联设备</text>
+<text x="952.1" y="444.9" font-size="14" fill="#1F2329">管控面与业务面网络严格</text>
+<text x="952.1" y="466.9" font-size="14" fill="#1F2329">隔离</text>
+<text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare（含对 CenturyLink 外部观察）、Fastly、Meta 与 AWS 公开故障报告</text>
 </svg>
