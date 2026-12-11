@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
 <rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">43 秒光纤闪断触发脑裂，导致 GitHub 降级 24 小时</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">43 秒断连触发跨机房切主，导致 GitHub 降级 24 小时</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">复盘 2018-10-21 美东网络枢纽与主机房断连 43 秒演变为 24 小时 11 分钟全站降级的因果链</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>

@@ -2,14 +2,14 @@
 
 > **一句话**：多数据中心高可用的第一性原理写死在石英光纤群速度（$`v \approx 204,218\text{ km/s}`$，每 `1000 km` 单向 `4.90 ms`、往返 `9.79 ms`）与故障爆炸半径的耦合边界上：含 `20` 次串行 RPC/SQL 的请求在同可用区（`0.5 ms` RTT）仅耗费 `10 ms` 网络时间，跨 `1500 km` 异地专线（约 `15 ms` RTT）却涨至 `300 ms` 并拖垮连接池；同城多可用区靠 `< 2 ms` RTT 跑通 Raft 多数派与 `66.7%` 静态稳定水位，跨地域异地多活必须构建单元化（Cell-Based）本机房闭环，并在整机房逃逸时严守「核容 → 锁旧主 → 切归属 → 七层网关 `1–2 RTT` 秒级代转 → GSLB `150 s` 排空」的顺序。
 >
-> 🎯 **这篇文档解决什么问题**：推进双活与异地多活常见五类问题：一是应用无状态双中心部署、底层却跨 `15 ms` 专线读写远端单主库，平时尾延迟翻十倍，专线一抖连接池瞬间雪崩；二是同城 3 可用区稳态跑到 `80%` 水位，或任由负载均衡与 Kubernetes Service 默认跨可用区随机转发，既浪费跨区流量费，又在单可用区断电时因剩余两区过载连环崩溃；三是遭遇类似 GitHub 2018 年 `43 s` 光纤闪断或单向丢包灰障时，盲目自动切主酿成双主脑裂；四是整机房逃逸上来先改 DNS，忽视 `150 s` 缓存滞后与目标区冷启动引发二次雪崩；五是混合云双专线回退公网 IPsec 时败在去回程非对称丢包、MTU 黑洞或 `10.0.0.0/8` 地址冲突。本篇贯通光速算术、同城 Multi-AZ、异地单元化闭环、整机房有序逃逸与混合云双专线设计，给出可复算的多中心高可用手册。
+> 🎯 **这篇文档解决什么问题**：推进双活与异地多活常见五类问题：一是应用无状态双中心部署、底层却跨 `15 ms` 专线读写远端单主库，平时尾延迟翻十倍，专线一抖连接池瞬间雪崩；二是同城 3 可用区稳态跑到 `80%` 水位，或任由负载均衡与 Kubernetes Service 默认跨可用区随机转发，既浪费跨区流量费，又在单可用区断电时因剩余两区过载连环崩溃；三是遭遇类似 GitHub 2018 年 `43 s` 网络断连或单向丢包灰障时，盲目自动跨机房切主导致两地写入分叉；四是整机房逃逸上来先改 DNS，忽视 `150 s` 缓存滞后与目标区冷启动引发二次雪崩；五是混合云双专线回退公网 IPsec 时败在去回程非对称丢包、MTU 黑洞或 `10.0.0.0/8` 地址冲突。本篇贯通光速算术、同城 Multi-AZ、异地单元化闭环、整机房有序逃逸与混合云双专线设计，给出可复算的多中心高可用手册。
 >
-> 使用方式：第 1 章从光纤折射率推演串行调用链放大效应，划清同步多数派、Spanner TrueTime 与异地单元化分界；第 2 章拆解同城 Multi-AZ、`66.7%` 静态稳定水位、跨 AZ 绕行及 GitHub `43 s` 闪断复盘；第 3 章落地单元化三层路由一致性与 W3C `baggage` 染色；第 4 章给出整机房逃逸五步时序与控制面零自依赖准则；第 5 章设计混合云双专线 + IPsec IKEv2 + BFD 回退与重叠私网解耦。演练或排障可直接翻至第 6 章执行 12 项 Runbook 清单。文中公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章从光纤折射率推演串行调用链放大效应，划清同步多数派、Spanner TrueTime 与异地单元化分界；第 2 章拆解同城 Multi-AZ、`66.7%` 静态稳定水位、跨 AZ 绕行及 GitHub `43 s` 断连复盘；第 3 章落地单元化三层路由一致性与 W3C `baggage` 染色；第 4 章给出整机房逃逸五步时序与控制面零自依赖准则；第 5 章设计混合云双专线 + IPsec IKEv2 + BFD 回退与重叠私网解耦。演练或排障可直接翻至第 6 章执行 12 项 Runbook 清单。文中公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
 - **光纤群速度锁死了 `4.90 μs/km` 单向传播下限，「接入双活 + 异地单主库」在串行调用链面前必败**。遵循 ITU-T G.652 标准 [[1]](https://www.itu.int/rec/T-REC-G.652) 的商用单模石英光纤典型群折射率约 `1.468`，`1500 km` 光纤往返物理下限达 `14.69 ms`（骨干实测约 `15 ms`）。含 `20` 次串行调用的接口在同可用区（`0.5 ms` RTT）仅耗 `10 ms`，跨 `15 ms` 专线查远端主库则涨至 `300 ms`，叠加 Little 定律将连接池占用放大十余倍；跨地域多活严禁跨区串行查库 [[6]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html) [[12]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)。
-- **同城 3 可用区（Multi-AZ）稳态水位上限是 `66.7%`，且须防范单边灰障与跨区隐形绕行**。AWS 静态稳定性要求 `N` 个故障域稳态负载不超过 $`(N-1)/N`$，3-AZ 集群严禁高于 `66.7%` [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)；服务发现须开启同 AZ 拓扑亲和消除 `2/3` 跨区流量浪费 [[8]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)。GitHub 2018 年 `43 s` 光纤闪断触发无隔离切主、耗费 `24 小时 11 分钟` 恢复的事故证明：未锁死旧主前严禁跨区晋升新主 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
+- **同城 3 可用区（Multi-AZ）稳态水位上限是 `66.7%`，且须防范单边灰障与跨区隐形绕行**。AWS 静态稳定性要求 `N` 个故障域稳态负载不超过 $`(N-1)/N`$，3-AZ 集群严禁高于 `66.7%` [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)；服务发现须开启同 AZ 拓扑亲和消除 `2/3` 跨区流量浪费 [[8]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)。GitHub 2018 年 `43 s` 网络断连触发跨机房切主、耗费 `24 小时 11 分钟` 恢复的事故证明：未锁死旧主前严禁跨区晋升新主 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
 - **异地多活的标准工程解是单元化（Cell-Based）本机房闭环，靠三层路由对齐与 `baggage` 染色防穿回**。按 `uid_hash → cell_id` 切分用户与存储 [[6]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)，漫游跑偏请求在七层单元网关花 `1–2 RTT`（单次 `14.69 ms`）跨区代转归位，下游全程透传 W3C `baggage` 强制本机房 `0.5 ms` 闭环读写 [[9]](https://www.w3.org/TR/trace-context/) [[10]](https://www.w3.org/TR/baggage/)。
 - **整机房逃逸（Region Drain）严禁先切 DNS，须按「核容 → 锁旧主 → 切归属 → 网关代转 → GSLB 排空」推进**。权威 DNS 合规排空需 `30 s × 3 + 60 s TTL =` `150 s`（违例客户端达 `600 s`），Anycast 撤回约 `15 s`；逃逸主力是存活七层网关在 `0.5 s` 内生效 `1–2 RTT` 反向代转，且切流开关绝不能依赖故障 Region 内的控制面 API [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/) [[11]](https://aws.amazon.com/message/12721/)。
 - **混合云互联需「异局向双专线 + 公网 IPsec IKEv2」，靠硬件 BFD 在 `150 ms` 内对称回退**。双云专线绑定 eBGP 与 BFD（`50 ms × 3 =` `150 ms`）[[15]](https://datatracker.ietf.org/doc/html/rfc5880)，全断时以 `Local_Preference` 配 `AS_PATH Prepend` 双向同步切入 IPsec VTI 并钳制 `TCP MSS` 至 `1360 B` [[14]](https://datatracker.ietf.org/doc/html/rfc7296) [[18]](https://aws.amazon.com/directconnect/resiliency-recommendation/)；重叠 `10.0.0.0/8` 私网由 PrivateLink 或 IPv6 ULA 解耦 [[16]](https://datatracker.ietf.org/doc/html/rfc1918) [[17]](https://datatracker.ietf.org/doc/html/rfc4193)。
@@ -21,7 +21,7 @@
 | 章节 | 回答的线上问题 | 核心机制与算术模型 | 首选观测与配置工具 |
 |---|---|---|---|
 | 第 1 章 · 光速边界与复制半径 | 为什么接入层双活配远端单主库一上线接口延迟就翻十倍？ | 光纤群速度 `204,218 km/s`、`20 × RTT` 串行放大、Raft 多数派与 TrueTime | `arith.py fiber`、`ss -ti`、分布式 Trace 瀑布图 |
-| 第 2 章 · 同城 Multi-AZ 与灰障 | 3 个可用区平时最多跑多少水位？为什么 `43 s` 闪断会让全站降级一天？ | 静态稳定性 `66.7%`、跨 AZ 绕行损耗、单向灰障与双主脑裂 Fencing | `arith.py headroom`、K8s `topology-mode`、`mtr` |
+| 第 2 章 · 同城 Multi-AZ 与灰障 | 3 个可用区平时最多跑多少水位？为什么 `43 s` 断连会让全站降级一天？ | 静态稳定性 `66.7%`、跨 AZ 绕行损耗、单向灰障与双主脑裂 Fencing | `arith.py headroom`、K8s `topology-mode`、`mtr` |
 | 第 3 章 · 异地单元化流量闭环 | 怎样让跨地域双活里的每一次数据库读写都留在 `0.5 ms` 本机房？ | `uid_hash` 单元分片、三层路由对齐、L7 网关代转、W3C `baggage` 染色 | Envoy Lua/Wasm 路由表、OpenTelemetry `baggage` |
 | 第 4 章 · 整机房有序流量逃逸 | 整机房断网演练为什么绝对不能第一步先切 DNS？切流平台挂在同一区怎么办？ | 五步逃逸序、`dnswait 150 s` vs L7 代转 `0.5 s`、控制面独立与数据面静态稳定 | `arith.py dnswait`、`dig +trace`、全局独立开关 |
 | 第 5–6 章 · 混合云双专线与 Runbook | 双云专线全断怎样 `150 ms` 无感回退公网 VPN？演练前必查哪 12 项？ | 异局向 DX + IPsec IKEv2 VTI、BFD `150 ms`、对称选路、PrivateLink | `vtysh show bfd`、`ip xfrm state`、12 项 Runbook |
@@ -119,7 +119,7 @@ max steady utilization 75.0%
 
 如果在没有完备旧主隔离锁（Fencing / STONITH）的前提下配置激进的跨机房自动故障切换，几十秒的短暂网络抖动就能酿成灾难级数据污染。2018 年 10 月 21 日 GitHub 持续 `24 小时 11 分钟` 的全球服务降级事故 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/) 就是多中心网络灰障引发脑裂的经典教科书案例：
 
-![43 秒光纤闪断触发脑裂，导致 GitHub 降级 24 小时](assets/12-multi-dc-ha/fig-04.svg)
+![43 秒断连触发跨机房切主，导致 GitHub 降级 24 小时](assets/12-multi-dc-ha/fig-04.svg)
 
 对照官方复盘报告还原这条因果链 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)：
 1. **`2018-10-21 22:52 UTC`（`43 s` 链路断连）**：更换故障 `100G` 光设备的例行维护导致美东网络枢纽与美东主机房之间中断连通 `43 s`（`43 秒`）。断连前美东主库中已有一小段尚未异步复制到美西的元数据写入。
