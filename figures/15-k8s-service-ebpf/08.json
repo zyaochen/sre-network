@@ -72,5 +72,5 @@
       "dashed": true
     }
   ],
-  "source": "来源：Kubernetes Blog (gRPC Load Balancing on Kubernetes without Tears)"
+  "source": "来源：示意算例；机制见 Kubernetes Blog (gRPC Load Balancing on Kubernetes without Tears)"
 }

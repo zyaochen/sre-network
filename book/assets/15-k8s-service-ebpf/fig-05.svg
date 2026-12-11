@@ -1,44 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 592" width="1200" height="592">
-<rect x="0" y="0" width="1200" height="592" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 612" width="1200" height="612">
+<rect x="0" y="0" width="1200" height="612" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Cilium 在 connect 阶段改地址，线缆全程零 NAT</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">挂载于根 cgroup v2 的 connect4 钩子直接覆写 sockaddr_in，彻底省去 ClusterIP 连接跟踪</text>
-<line x1="180" y1="186" x2="180" y2="528" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="180" y1="186" x2="180" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端进程</text>
 <text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">connect(10.96.0.10:80)</text>
-<line x1="460" y1="186" x2="460" y2="528" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="460" y1="186" x2="460" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
 <text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">cgroup/connect4</text>
 <text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">Socket 层 eBPF 钩子</text>
-<line x1="740" y1="186" x2="740" y2="528" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="740" y1="186" x2="740" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
 <text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">BPF Service Map</text>
 <text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">O(1) 哈希查后端</text>
-<line x1="1020" y1="186" x2="1020" y2="528" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1020" y1="186" x2="1020" y2="548" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">后端 Pod</text>
 <text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">10.244.2.8:8080</text>
 <text x="190" y="220.6" font-size="13" fill="#1F2329">1. 系统调用传入虚地址 10.96.0.10:80</text>
 <polyline points="180,229 448,229" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="448,223 458,229 448,235" fill="#8F959E"/>
-<text x="470" y="261.6" font-size="13" fill="#1F2329">2. 查 lb4_services_v2 哈希表选定后端</text>
-<polyline points="460,270 728,270" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="728,264 738,270 728,276" fill="#8F959E"/>
-<text x="730" y="302.6" font-size="13" fill="#1F2329" text-anchor="end">3. 返回 10.244.2.8:8080（UDP 另写逆向</text>
-<text x="730" y="322.6" font-size="13" fill="#1F2329" text-anchor="end">表）</text>
-<polyline points="740,331 472,331" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="472,325 462,331 472,337" fill="#8F959E"/>
-<text x="450" y="363.6" font-size="13" fill="#1F2329" text-anchor="end">4. 原地改写 user_ip4/user_port 绑定真</text>
-<text x="450" y="383.6" font-size="13" fill="#1F2329" text-anchor="end">实后端</text>
-<polyline points="460,392 192,392" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="192,386 182,392 192,398" fill="#8F959E"/>
-<text x="190" y="424.6" font-size="13" fill="#1F2329">5. 发出原生 TCP SYN（目的即</text>
-<text x="190" y="444.6" font-size="13" fill="#1F2329">10.244.2.8:8080）</text>
-<polyline points="180,453 1008,453" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="1008,447 1018,453 1008,459" fill="#8F959E"/>
-<text x="1010" y="485.6" font-size="13" fill="#1F2329" text-anchor="end">6. 原生回包 SYN+ACK，全程零数据包地</text>
-<text x="1010" y="505.6" font-size="13" fill="#1F2329" text-anchor="end">址翻译</text>
-<polyline points="1020,514 192,514" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="192,508 182,514 192,520" fill="#8F959E"/>
-<text x="40" y="568" font-size="12" fill="#646A73" data-role="source">来源：Cilium kube-proxy Replacement 与 Linux bpf_sock_addr 架构</text>
+<text x="470" y="261.6" font-size="13" fill="#1F2329">2. 查 cilium_lb4_services_v2 哈希表选</text>
+<text x="470" y="281.6" font-size="13" fill="#1F2329">定后端</text>
+<polyline points="460,290 728,290" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,284 738,290 728,296" fill="#8F959E"/>
+<text x="730" y="322.6" font-size="13" fill="#1F2329" text-anchor="end">3. 返回 10.244.2.8:8080（写逆向表供还</text>
+<text x="730" y="342.6" font-size="13" fill="#1F2329" text-anchor="end">原）</text>
+<polyline points="740,351 472,351" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,345 462,351 472,357" fill="#8F959E"/>
+<text x="450" y="383.6" font-size="13" fill="#1F2329" text-anchor="end">4. 原地改写 user_ip4/user_port 绑定真</text>
+<text x="450" y="403.6" font-size="13" fill="#1F2329" text-anchor="end">实后端</text>
+<polyline points="460,412 192,412" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,406 182,412 192,418" fill="#8F959E"/>
+<text x="190" y="444.6" font-size="13" fill="#1F2329">5. 发出原生 TCP SYN（目的即</text>
+<text x="190" y="464.6" font-size="13" fill="#1F2329">10.244.2.8:8080）</text>
+<polyline points="180,473 1008,473" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,467 1018,473 1008,479" fill="#8F959E"/>
+<text x="1010" y="505.6" font-size="13" fill="#1F2329" text-anchor="end">6. 原生回包 SYN+ACK，全程零数据包地</text>
+<text x="1010" y="525.5" font-size="13" fill="#1F2329" text-anchor="end">址翻译</text>
+<polyline points="1020,534 192,534" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,528 182,534 192,540" fill="#8F959E"/>
+<text x="40" y="588" font-size="12" fill="#646A73" data-role="source">来源：Cilium kube-proxy Replacement 与 Linux bpf_sock_addr 架构</text>
 </svg>
