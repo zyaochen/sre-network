@@ -23,7 +23,7 @@
 | 第 1 章 · 老鼠流与大象流反差 | 为何平均带宽未满却频繁拥塞，且 `1` 条慢链路能卡住上万张 GPU？ | 低熵大象流、`87.92%` ECMP 碰撞、全员同步屏障木桶效应 | `python3 tools/arith.py ecmp 16 8`、交换机端口水位 |
 | 第 2 章 · 原语与并行映射 | `TP`/`PP`/`DP`/`EP` 各自发什么包、多大流量、该跑在哪张网上？ | Ring $`2\frac{N-1}{N}D`$、双二叉树 $`O(\log_2 N)`$、MoE `All-to-All` `441.00 MiB/GPU` | `python3 tools/arith.py allreduce`、`alltoall` |
 | 第 3 章 · 三网分离硬件拓扑 | 为何一台 `8` 卡服务器要插 `10` 张网卡，且网卡不能乱插槽位？ | `NVSwitch` `900–1800 GB/s`、`PIX` 同级 P2P、`GPUDirect RDMA`、存储网隔离 | `nvidia-smi topo -m`、`nvidia-smi nvlink -s` |
-| 第 4 章 · `nccl-tests` 验收与排障 | 单卡测速正常，跨机集合通信 `busbw` 掉到 `18 GB/s` 怎么定位？ | 四级阶梯压测、`GDRDMA`/`PXN` 日志、`PCIe ACS` 弹跳缓冲回退 | `all_reduce_perf`、`lspci -vvv \| grep ACSCtl` |
+| 第 4 章 · `nccl-tests` 验收与排障 | 单卡测速正常，跨机集合通信 `busbw` 掉到 `18 GB/s` 怎么定位？ | 四级阶梯压测、`GDRDMA`/`PXN` 日志、`PCIe ACS` 把 P2P 折返 Root Complex | `all_reduce_perf`、`lspci -vvv \| grep ACSCtl` |
 | 第 5 章 · 节点交付 Runbook | 新批次 GPU 节点上架入池前，哪 12 项硬件与带宽门禁必须全绿？ | PCIe 协商速率、`nvidia_peermem`、NUMA 亲和与集合原语基线 | 12 项带刚性阈值的核验清单 |
 
 ## 第 1 章 · 云微服务流量与 AI 集合通信的根本反差：老鼠流统计复用 vs 大象流全员同步
