@@ -48,5 +48,5 @@
 <text x="750" y="627.5" font-size="13" fill="#1F2329">解封装入云，长连接免断流降级</text>
 <polyline points="740,636 1008,636" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1008,630 1018,636 1008,642" fill="#8F959E"/>
-<text x="40" y="690" font-size="12" fill="#646A73" data-role="source">来源：AWS Direct Connect / Cloud Interconnect 混合云高可用规范</text>
+<text x="40" y="690" font-size="12" fill="#646A73" data-role="source">来源：RFC 5880 BFD 与混合云专线回退通用模型（云专线最小 BFD 间隔更高）</text>
 </svg>

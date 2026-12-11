@@ -1,49 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
 <rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">43 秒光纤闪断触发脑裂，导致 GitHub 降级 24 小时</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">复盘 2018-10-21 跨美东美西数据中心光纤闪断演变为 24 小时 11 分钟全站降级的因果链</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">复盘 2018-10-21 美东网络枢纽与主机房断连 43 秒演变为 24 小时 11 分钟全站降级的因果链</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="40" y="128" width="222.5" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="40" y="128" width="223" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="133.3" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
 <text x="56" y="156.6" font-size="13" fill="#D83931" font-weight="bold">22:52 UTC</text>
-<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">跨区光纤闪断 43 s</text>
-<text x="56" y="205.6" font-size="13" fill="#646A73">运营商维护致 100G 骨干瞬断</text>
-<text x="56" y="225.6" font-size="13" fill="#646A73">美东与美西私网心跳失联</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">美东链路断连 43 s</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">更换 100G 光设备维护致断连</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">美东网络枢纽与主机房失联</text>
 <line x1="320" y1="285" x2="320" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="208.8" y="305" width="222.5" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<rect x="208.5" y="305" width="223" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
 <circle cx="320" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
-<text x="224.8" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">22:53 UTC</text>
-<text x="224.8" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">跨区自动切主</text>
-<text x="224.8" y="382.6" font-size="13" fill="#646A73">Orchestrator 判定美东失联</text>
-<text x="224.8" y="402.6" font-size="13" fill="#646A73">美西 MySQL 晋升接管新写入</text>
+<text x="224.5" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">22:52 窗口</text>
+<text x="224.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">跨区仲裁自动切主</text>
+<text x="224.5" y="382.6" font-size="13" fill="#646A73">美西与美东公有云组多数派</text>
+<text x="224.5" y="402.6" font-size="13" fill="#646A73">将美西 MySQL 晋升为新主</text>
 <line x1="506.7" y1="269" x2="506.7" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="395.4" y="128" width="222.5" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<rect x="395.2" y="128" width="223" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="506.7" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
-<text x="411.4" y="156.6" font-size="13" fill="#D83931" font-weight="bold">22:54 UTC</text>
-<text x="411.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">光纤恢复陷双主脑裂</text>
-<text x="411.4" y="205.6" font-size="13" fill="#646A73">美东旧主在 43 s 内仍收写入</text>
-<text x="411.4" y="225.6" font-size="13" fill="#646A73">东西两侧均含独占事务</text>
+<text x="411.2" y="156.6" font-size="13" fill="#D83931" font-weight="bold">22:54 UTC</text>
+<text x="411.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">数据分叉与告警爆发</text>
+<text x="411.2" y="205.6" font-size="13" fill="#646A73">43 s 恢复后写入导向美西</text>
+<text x="411.2" y="225.6" font-size="13" fill="#646A73">东西两侧各有缺失无法切回</text>
 <line x1="693.3" y1="285" x2="693.3" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="582.1" y="305" width="222.5" height="121" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
+<rect x="581.8" y="305" width="223" height="121" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
 <circle cx="693.3" cy="277" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
-<text x="598.1" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">23:07 UTC</text>
-<text x="598.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">人工锁站冻结状态</text>
-<text x="598.1" y="382.6" font-size="13" fill="#646A73">工程师拦截 Webhook 与构建</text>
-<text x="598.1" y="402.6" font-size="13" fill="#646A73">牺牲可用性保数据一致性</text>
+<text x="597.8" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">23:07 / 23:19</text>
+<text x="597.8" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">锁部署并暂停队列</text>
+<text x="597.8" y="382.6" font-size="13" fill="#646A73">23:07 锁部署 23:19 停队列</text>
+<text x="597.8" y="402.6" font-size="13" fill="#646A73">暂停 Webhook 与 Pages 构建</text>
 <line x1="880" y1="269" x2="880" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="768.8" y="128" width="222.5" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<rect x="768.5" y="128" width="223" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
 <circle cx="880" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
-<text x="784.8" y="156.6" font-size="13" fill="#646A73" font-weight="bold">06:51 +1d</text>
-<text x="784.8" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">跨洋重建美东集群</text>
-<text x="784.8" y="205.6" font-size="13" fill="#646A73">从云端备份全量恢复副本</text>
-<text x="784.8" y="225.6" font-size="13" fill="#646A73">跨区追平积压 Binlog</text>
+<text x="784.5" y="156.6" font-size="13" fill="#646A73" font-weight="bold">00:41–06:51</text>
+<text x="784.5" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">从备份恢复美东集群</text>
+<text x="784.5" y="205.6" font-size="13" fill="#646A73">云端备份全量恢复并追复制</text>
+<text x="784.5" y="225.6" font-size="13" fill="#646A73">06:51 部分美东集群完成恢复</text>
 <line x1="1066.7" y1="285" x2="1066.7" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
-<rect x="937.5" y="305" width="222.5" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<rect x="937" y="305" width="223" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
 <circle cx="1066.7" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
-<text x="953.5" y="333.6" font-size="13" fill="#2EA121" font-weight="bold">23:03 +1d</text>
-<text x="953.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">恢复一致性与切回</text>
-<text x="953.5" y="382.6" font-size="13" fill="#646A73">总降级达 24 小时 11 分钟</text>
-<text x="953.5" y="402.6" font-size="13" fill="#646A73">逐条核对脑裂期冲突写入</text>
+<text x="953" y="333.6" font-size="13" fill="#2EA121" font-weight="bold">16:24–23:03</text>
+<text x="953" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">切回原拓扑并转绿</text>
+<text x="953" y="382.6" font-size="13" fill="#646A73">16:24 切回 23:03 队列清空</text>
+<text x="953" y="402.6" font-size="13" fill="#646A73">总降级达 24 小时 11 分钟</text>
 <text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：GitHub 2018-10-21 官方故障复盘报告</text>
 </svg>

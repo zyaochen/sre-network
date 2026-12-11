@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "光速划定复制半径，单元闭环与有序逃逸守住多活",
   "subtitle": "自顶向下为公网请求进入多中心架构的四道防线；右侧对应全书四个核心维度",
-  "source": "来源：AWS Builders' Library 单元化架构与本文工程模型",
+  "source": "来源：AWS Well-Architected 单元化架构指南与本文工程模型",
   "arrows": true,
   "layers": [
     {

@@ -2,7 +2,7 @@
   "type": "sequence",
   "title": "双专线中断 150ms 内由 BFD 触发 BGP 回退公网 IPsec",
   "subtitle": "双向同步调整 Local_Preference 与 AS_PATH Prepend，消除混合云防火墙非对称丢包",
-  "source": "来源：AWS Direct Connect / Cloud Interconnect 混合云高可用规范",
+  "source": "来源：RFC 5880 BFD 与混合云专线回退通用模型（云专线最小 BFD 间隔更高）",
   "actors": [
     {
       "name": "自建机房路由",

@@ -66,5 +66,5 @@
 <text x="1035.9" y="319" font-size="14" fill="#1F2329" text-anchor="middle">故障域与收敛：单元隔离逃逸</text>
 <rect x="927.9" y="346" width="216.1" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1035.9" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测与护栏：演练前核查单</text>
-<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：AWS Builders' Library 单元化架构与本文工程模型</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：AWS Well-Architected 单元化架构指南与本文工程模型</text>
 </svg>
