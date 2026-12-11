@@ -4,7 +4,7 @@
   "subtitle": "违背 RFC 7908 无谷原则叠加拆解细化前缀，在缺乏 IRR/RPKI 过滤的 Tier-1 骨干网引发全球黑洞",
   "actors": [
     { "name": "Cloudflare AS13335", "sub": "合法源站 (/20)", "tone": "main" },
-    { "name": "DQE/客户 AS33154", "sub": "BGP 优化器泄露源", "tone": "risk" },
+    { "name": "DQE AS33154 → 客户 AS396531", "sub": "拆 /21 后经客户泄露", "tone": "risk" },
     { "name": "Verizon AS701", "sub": "Tier-1 漏配入站过滤", "tone": "contrast" },
     { "name": "全球访客 ISP", "sub": "DFZ 最长前缀选路", "tone": "base" }
   ],
@@ -14,14 +14,14 @@
   ],
   "messages": [
     { "from": "Cloudflare AS13335", "to": "全球访客 ISP", "text": "宣告合法汇总前缀（如 104.20.0.0/20）" },
-    { "from": "Cloudflare AS13335", "to": "DQE/客户 AS33154", "text": "经区域路径传递 /20 正常路由" },
-    { "from": "DQE/客户 AS33154", "to": "Verizon AS701", "text": "私自拆成 /21 明细向转售商 AS701 宣告" },
+    { "from": "Cloudflare AS13335", "to": "DQE AS33154 → 客户 AS396531", "text": "DQE 经优化器将 /20 拆为 /21 传给客户 AS396531" },
+    { "from": "DQE AS33154 → 客户 AS396531", "to": "Verizon AS701", "text": "AS396531 将 /21 明细泄露给另一转接商 AS701" },
     { "from": "Verizon AS701", "to": "全球访客 ISP", "text": "未校验 IRR 白名单与 RPKI，向全球广播 /21" },
-    { "from": "全球访客 ISP", "to": "Verizon AS701", "text": "LPM 最长前缀匹配：/21 绝对压制合法 /20" },
-    { "from": "Verizon AS701", "to": "DQE/客户 AS33154", "text": "海量入流涌入小带宽企业链路，全球掉流 15%" }
+    { "from": "全球访客 ISP", "to": "Verizon AS701", "text": "LPM 最长前缀匹配：/21 压制合法 /20" },
+    { "from": "Verizon AS701", "to": "DQE AS33154 → 客户 AS396531", "text": "海量流量涌入低容量路径，Cloudflare 峰值掉流约 15%" }
   ],
   "callout": {
-    "text": "根因：AS33154 把从一个上游学到的路由拆成 /21（2,048 个 IP）转卖给另一上游 AS701，彻底击穿无谷路由法则",
+    "text": "根因：DQE(AS33154) 优化器拆出的 /21 经客户 Allegheny(AS396531) 泄露给另一转接商 Verizon(AS701)，击穿无谷路由法则",
     "tone": "risk"
   },
   "source": "来源：Cloudflare 2019-06-24 BGP Route Leak 故障复盘报告与 RFC 7908"
