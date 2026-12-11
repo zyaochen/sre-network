@@ -191,7 +191,7 @@ Segment Routing 通过扩展 IS-IS / OSPF 一次性泛洪两类段标识，废�
 - **eBGP + 硬件 BFD（`50ms×3`）**：`150 ms` 检出超时 [[7]](https://datatracker.ietf.org/doc/html/rfc5880)，刷新 FIB 合计 `220 ms`；
 - **SR TI-LFA 本地切流**：光口 `LOS`（示意 `5 ms`）触发硬件直切预装备份 SID [[13]](https://datatracker.ietf.org/doc/html/rfc9855)，工程实测常在 `35 ms` 左右恢复，满足电信级 `50 ms` 保护目标。
 
-### 4.3 SRv6 网络编程（RFC 8754 / RFC 8986）与 uSID 微段压缩（RFC 9603）
+### 4.3 SRv6 网络编程（RFC 8754 / RFC 8986）与 uSID 微段压缩（RFC 9800）
 
 SRv6 直接用原生 IPv6 头统一数据中心、公有云与骨干网转发面 [[14]](https://datatracker.ietf.org/doc/html/rfc8754) [[15]](https://datatracker.ietf.org/doc/html/rfc8986)。RFC 8754 段路由扩展头（SRH）携带 `128 bit` 段列表与剩余段指针 `SL`（Segments Left）；RFC 8986 将每个 `128 bit` SID 编码为 `Locator : Function : Arguments`：高 `/48`（或 `/64`）`Locator` 供不支持 SRv6 的核心 Transit 节点按普通 IPv6 最长前缀线速转发，中间 `Function` 触发本地指令——`End`（`SL` 减 `1` 换目的地址）、`End.X`（`SL` 减 `1` 强制走指定邻接）、`End.DT4`（`SL = 0` 剥离外层头并按租户 VRF 查内层 IPv4 表交付）。
 
