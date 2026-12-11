@@ -4,7 +4,7 @@
 >
 > 🎯 **这篇文档解决什么问题**：线上常见的异常慢请求现象（首字节延迟尖刺）——服务端监控显示业务处理稳定 `< 5 ms`，客户端却频繁报出 `120 ms`、`1 s`、`5 s` 乃至 `10 s` 的首字节延迟（TTFB）尖刺；或网关刚开启 `TLS 1.3 0-RTT` 与 `HTTP/3`，突现非幂等请求重复执行、切网批量断流、宿主机 CPU 翻倍上升。本篇沿「域名解析 → 加密握手 → 多路复用流」报文路径，拆解 UDP 报头契约、DNS 全链路缓存韧性、TLS 1.3 协商与装订、QUIC/HTTP/3 架构及生产护栏。
 >
-> 使用方式：第 1 章拆解 UDP `8 B` 报头、`resolv.conf` `5 s` 超时陷阱、EDNS0 `1232 B` 上限及负缓存 / Serve-Stale；第 2 章对比 TLS 1.2（`2 RTT`）与 TLS 1.3（`1 RTT` / `0-RTT`）握手、重放边界及 OCSP Stapling；第 3 章剖析 QUIC 独立流复用、QPACK 与单调递增包号；第 4 章给出 UDP GSO/GRO、`3` 倍防放大、`8 B` CID 路由与 `Alt-Svc` 回退护栏；第 5 章演示 `curl -w`、`dig +trace`、`openssl s_client` 排障与三起故障复盘。正在排查慢请求可直接翻第 6 章 12 条 Runbook。文中公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章拆解 UDP `8 B` 报头、`resolv.conf` `5 s` 超时陷阱、EDNS0 `1232 B` 上限及负缓存 / Serve-Stale；第 2 章对比 TLS 1.2（`2 RTT`）与 TLS 1.3（`1 RTT` / `0-RTT`）握手、重放边界及 OCSP Stapling；第 3 章剖析 QUIC 独立流复用、QPACK 与单调递增包号；第 4 章给出 UDP GSO/GRO、`3` 倍防放大、CID 感知路由与 `Alt-Svc` 回退护栏；第 5 章演示 `curl -w`、`dig +trace`、`openssl s_client` 排障与三起故障复盘。正在排查慢请求可直接翻第 6 章 12 条 Runbook。文中公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
