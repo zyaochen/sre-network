@@ -33,7 +33,7 @@
 <text x="190" y="396.6" font-size="13" fill="#1F2329">checkout-v2</text>
 <polyline points="180,405 448,405" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="448,399 458,405 448,411" fill="#8F959E"/>
-<text x="450" y="437.6" font-size="13" fill="#1F2329" text-anchor="end">4. 查无活跃集群或端点，瞬回 503 NR</text>
+<text x="450" y="437.6" font-size="13" fill="#1F2329" text-anchor="end">4. 查无活跃集群或端点，瞬回 503 NC</text>
 <text x="450" y="457.6" font-size="13" fill="#1F2329" text-anchor="end">/ UH</text>
 <polyline points="460,466 192,466" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,460 182,466 192,472" fill="#8F959E"/>

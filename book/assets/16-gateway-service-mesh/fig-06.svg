@@ -42,5 +42,5 @@
 <rect x="173.2" y="454" width="986.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="173.2" y="454" width="4" height="20" rx="4" fill="#34C724" data-role="bar"/>
 <text x="185.2" y="468.5" font-size="13" fill="#646A73">50 MiB</text>
-<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：Istio Performance and Scalability 官方文档与本文规模算例</text>
+<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：本文高配置规模示意算例（参考 Istio 1.24 官方 1,000 RPS 基准：单 Sidecar 约 60 MB、单 ztunnel 约 12 MB）</text>
 </svg>

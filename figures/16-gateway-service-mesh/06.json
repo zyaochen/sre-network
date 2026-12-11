@@ -48,5 +48,5 @@
     "text": "按 100 节点 × 50 Pods（共 5,000 Pods）核算：未裁剪 Sidecar 合计消耗 600,000 MiB，而节点级 ztunnel 仅需 4,500 MiB",
     "tone": "main"
   },
-  "source": "来源：Istio Performance and Scalability 官方文档与本文规模算例"
+  "source": "来源：本文高配置规模示意算例（参考 Istio 1.24 官方 1,000 RPS 基准：单 Sidecar 约 60 MB、单 ztunnel 约 12 MB）"
 }
