@@ -231,7 +231,7 @@ AWS VPC CNI（Nitro 机型）通过 `/28` 前缀委派（`ENABLE_PREFIX_DELEGATI
 
 #### 陷阱三：热备池（`WARM_IP_TARGET`）与 `500` 副本扩容云 API 限流
 
-若每次启动 Pod 都同步调云侧 `CreateNetworkInterface` / `AssignPrivateIpAddresses`，单次耗时 `1–5 s` 且 HPA 瞬时弹出 `500` 个副本必撞云账户 API 令牌桶限流（`RequestLimitExceeded`）。各节点热备池调优准则[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)：子网吃紧时禁开整卡预热 `WARM_ENI_TARGET=1`（`100` 台 `m5.4xlarge` 空载即锁死 `100×29 = 2,900` 个 IP），改配 `MINIMUM_IP_TARGET=15` 加 `WARM_IP_TARGET=5` 兼顾毫秒级本地出沙箱与低闲置损耗；前缀模式下设 `WARM_PREFIX_TARGET=1`，单次 API 批取 `16` 个 IP，将云控制面调用频次直降为 `1/16`。
+若每次启动 Pod 都同步调云侧 `CreateNetworkInterface` / `AssignPrivateIpAddresses`，单次耗时常在秒级（经验量级），且 HPA 瞬时弹出 `500` 个副本必撞云账户 API 令牌桶限流（`RequestLimitExceeded`）。各节点热备池调优准则[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)：子网吃紧时禁开整卡预热 `WARM_ENI_TARGET=1`（`100` 台 `m5.4xlarge` 空载即锁死 `100×29 = 2,900` 个 IP），改配 `MINIMUM_IP_TARGET=15` 加 `WARM_IP_TARGET=5` 兼顾毫秒级本地出沙箱与低闲置损耗；前缀模式下设 `WARM_PREFIX_TARGET=1`，单次 API 批取 `16` 个 IP，将云控制面调用频次直降为 `1/16`。
 
 ## 第 4 章 · CNI 插件生命周期与 IPAM 地址泄漏/耗尽事故
 
@@ -256,7 +256,7 @@ AWS VPC CNI（Nitro 机型）通过 `/28` 前缀委派（`ENABLE_PREFIX_DELEGATI
 CNI 将“建网卡连通路”与“管地址池（IPAM，IP Address Management）”解耦，生产中常见的三类 IPAM 各自对应截然不同的故障模式：
 
 1. **`host-local` 本地文件锁 IPAM（Flannel、轻量 Bridge CNI 默认）**：
-   节点领固定 `/24`，每分配一个 IP 就在 `/var/lib/cni/networks/<net>/` 写一个同名文件（内容为沙箱 ID）。宿主机断电或运行时崩溃后若未启用 `CNI v1.1.0 GC`，常出现节点仅跑 `25` 个活跃 Pod 而目录塞满 `253` 个残留文件，新 Pod 报 `no IP addresses available`；需比对 `crictl pods -q` 清理孤儿文件。
+   节点领固定 `/24`，每分配一个 IP 就在 `/var/lib/cni/networks/<net>/` 写一个同名文件（内容为沙箱 ID）。宿主机断电或运行时崩溃后若未启用 `CNI v1.1.0 GC`，可能出现节点仅跑 `25` 个活跃 Pod 而 `/24` 的 `253` 个可分配地址全被残留文件占满的情形（示意），新 Pod 报 `no IP addresses available`；需比对 `crictl pods -q` 清理孤儿文件。
 2. **集群级 CRD 动态 IPAM（Calico `IPAMBlock` / Cilium `Multi-Pool`）**：
    控制器按 `/26` 或自定义掩码切块写入 CRD。当故障节点被强删（`kubectl delete node --force`）或驱逐期 API 超时致 `DEL` 未落盘，会遗留孤儿 `IPAMHandle`，需由 `calico-kube-controllers` 巡检或跑 `calicoctl ipam check --show-problem-ips` 审计释放（见 [calicoctl ipam check 文档](https://docs.tigera.io/calico/latest/reference/calicoctl/ipam/check)）。
 3. **云控制面联动 IPAM（AWS L-IPAMD / Azure CNS / Terway）**：
@@ -349,7 +349,7 @@ $ ip -d link show | grep -A 2 '^42:'
 - [ ] **6. 核验内层 MTU 根除 `1450 B` / `1480 B` 黑洞**：跑 `nsenter -t <pid> -n ip link show eth0` 与 `nsenter -t <pid> -n ping -M do -s 1422 <remote_pod_ip>`（VXLAN/GENEVE `50 B` 头测 `1450 B`；IPIP `20 B` 头改 `-s 1452` 测 `1480 B`；BGP/ENI `0 B` 改 `-s 1472` 测 `1500 B`）。判据：`0%` 丢包，内层 MTU `<= 底座 MTU - 封装头`。
 - [ ] **7. 放行 Overlay 协议端口并关闭云源校验**：核对安全组与宿主 `nft list ruleset` / `iptables -S`。判据：VXLAN 放行 `UDP 4789`（或 `8472`）、GENEVE 放行 `UDP 6081`、IPIP 放行协议号 `4`、BGP 放行 `TCP 179`；云同层直通节点网卡 `SourceDestCheck = false`。
 - [ ] **8. 核查宿主 `rp_filter` 反向路径校验**：跑 `sysctl -a 2>/dev/null | grep '\.rp_filter'` 与 `nstat -az IpExtInNoRoutes IpInAddrErrors`。判据：IPIP、eBPF Host-Routing 或 Multus 节点的 `all` 与对应网卡 `rp_filter` 须为 `0` 或 `2`（禁为 `1`）。
-- [ ] **9. 审计软中断积压与隧道硬件 TSO**：查 `/proc/net/softnet_stat` 第 `2` 列及 `ethtool -k <phys_nic> | grep udp_tnl`。判据：第 `2` 列零增长；Overlay 节点 `tx-udp_tnl-segmentation: on`（防 `25G` 口跌破 `5 Gbps`）；Linux `6.8+` 优先开启 Cilium `netkit`。
+- [ ] **9. 审计软中断积压与隧道硬件 TSO**：查 `/proc/net/softnet_stat` 第 `2` 列及 `ethtool -k <phys_nic> | grep udp_tnl`。判据：第 `2` 列零增长；Overlay 节点 `tx-udp_tnl-segmentation: on`（未开时内核软件分段会明显拉低单流吞吐，降幅以本机 `iperf3` 实测为准）；Linux `6.8+` 优先开启 Cilium `netkit`。
 - [ ] **10. 核查 BGP 会话规模与反射器状态**：执行 `calicoctl node status` 或 `cilium bgp peers`。判据：会话全 `Established`；节点 `> 100` 必须关 Full Mesh（防 `500` 节点涨至 `124,750` 会话），切双活 RR 或 ToR eBGP。
 - [ ] **11. 排查 `MACVLAN` 防欺骗与本机自互通**：跑 `ip -d link show` 查直通类型。判据：需绕开 `veth` 做二三层直通的云上或大集群场景优先用 `IPVLAN L3/L3S` 替代 `MACVLAN`（复用 `eth0` 单 MAC），并确认宿主机辅助口可免 NAT 探活本机 Pod。
 - [ ] **12. 用 `nsenter` + `@if` 无侵入双点抓包**：通过 `crictl inspectp` 取 `PID` -> `nsenter -t <pid> -n ip link` 读 `eth0@if<N>` -> 宿主 `ip link` 定位 `<N>: cali*`，双端同跑 `tcpdump -ni`。判据：`60 s` 内定界丢包层。
