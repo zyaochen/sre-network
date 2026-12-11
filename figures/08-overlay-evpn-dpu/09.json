@@ -1,6 +1,6 @@
 {
   "type": "tree",
-  "title": "Overlay 异常九成落在 MTU 黑洞、控制面震荡与卸载错配四类根因",
+  "title": "Overlay 常见异常多落在 MTU 黑洞、控制面震荡与卸载错配四类根因",
   "subtitle": "排障先按表象分流：大包挂起、双向死寂、间歇闪断还是单流吞吐暴跌",
   "root": {
     "label": "Overlay 隧道通信故障",

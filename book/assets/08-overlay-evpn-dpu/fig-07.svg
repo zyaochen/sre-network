@@ -44,5 +44,5 @@
 <text x="908" y="250.6" font-size="13" fill="#646A73">NVIDIA BlueField 规模落地</text>
 <text x="908" y="270.6" font-size="13" fill="#646A73">封装、加密、有状态安全组全下</text>
 <text x="908" y="290.6" font-size="13" fill="#646A73">沉，裸金属与虚机控制面统一</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pfaff et al. NSDI 2015、Linux Switchdev 文档与 AWS Nitro 公开资料</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pfaff et al. NSDI 2015、Linux Representors 文档与 AWS Nitro 白皮书（核数范围为工程示意）</text>
 </svg>
