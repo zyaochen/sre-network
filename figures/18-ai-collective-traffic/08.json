@@ -2,7 +2,7 @@
   "type": "bars",
   "title": "超节点与跨机网卡存在 18 倍单向带宽断层，ACS 误开再砍六成",
   "subtitle": "对数坐标对比各层互连单卡单向峰值/实测字节带宽（GB/s，1 GB/s = 10^9 B/s）",
-  "source": "来源：NVIDIA H100/B200 白皮书、ConnectX-7/8 规格书与 nccl-tests 实测",
+  "source": "来源：NVIDIA H100/B200 文档、ConnectX-7/8 规格与本文 §4.3 示意算例",
   "unit": " GB/s",
   "log": true,
   "rows": [
@@ -12,10 +12,10 @@
       "tone": "base"
     },
     {
-      "label": "400G RDMA · ACS 未关回退",
+      "label": "400G RDMA · ACS 未关绕行",
       "value": 18,
       "tone": "risk",
-      "note": "回退主机内存"
+      "note": "绕行 Root Complex"
     },
     {
       "label": "400G RDMA · GDRDMA 直通",
