@@ -2,7 +2,7 @@
   "type": "table",
   "title": "弹性下一跳组把 16 路单点摘除的流迁移比例压到 6.25%",
   "subtitle": "Linux 内核三种 ECMP 配置的哈希输入、散列粒度与 16 路摘除 1 路时的受影响流比例",
-  "source": "来源：Linux ip-sysctl 文档与内核 5.19 resilient nexthop 实现",
+  "source": "来源：Linux ip-sysctl 文档与内核 5.13+ resilient nexthop 实现",
   "columns": [
     "对比维度",
     "策略 0（纯三层）",
@@ -43,9 +43,9 @@
     ],
     [
       "最低内核与配置接口",
-      "早期旧内核默认",
-      "Linux 4.12+ sysctl",
-      "Linux 5.19+ ip nexthop"
+      "Linux 内核默认",
+      "Linux 4.12+（IPv6 为 4.17+）",
+      "Linux 5.13+ ip nexthop"
     ]
   ],
   "highlight_col": 3
