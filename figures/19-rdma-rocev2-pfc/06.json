@@ -31,7 +31,7 @@
     }
   ],
   "callout": {
-    "text": "64 口 800G 交换机在 500 m 光纤下单优先级静态预留即吞掉 37.73 MiB，占 132 MiB 片上 SRAM 的 28.6%"
+    "text": "64 口 800G 交换机在 500 m 光纤下单优先级静态预留即吞掉 39.56 MB (37.73 MiB)，占 165 MB 片上 SRAM 的 24.0%"
   },
   "source": "来源：tools/arith.py pfc 公式复算与 Tomahawk 5 MMU 容量对比"
 }
