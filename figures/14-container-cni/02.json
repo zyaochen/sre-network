@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "netkit 与 bpf_redirect_peer 绕开宿主机软中断二次排队",
-  "subtitle": "从左到右为容器出向发包路径；红色为传统 veth 软中断瓶颈，蓝色为 Linux 6.6+ 零入队快径",
+  "subtitle": "从左到右为容器出向发包路径；红色为传统 veth 软中断瓶颈，蓝色为 Linux 6.7+ netkit 零入队快径",
   "source": "来源：LWN 949960（netkit，Linux 6.7）与 Cilium eBPF Host-Routing",
   "stages": [
     {
@@ -27,7 +27,7 @@
         {
           "id": "netkit_fast",
           "title": "netkit / eBPF 直通",
-          "sub": "6.6+ bpf_redirect_peer",
+          "sub": "6.7+ 原地 eBPF 重定向",
           "tone": "main",
           "emph": true
         }

@@ -2,7 +2,7 @@
   "type": "graph",
   "title": "Multus 双网卡把控制面保活与百 G 数据面彻底物理隔离",
   "subtitle": "从左到右为多网卡编排与物理分流；eth0 走常规业务网，net1 独占 SR-IOV / RoCEv2 专网",
-  "source": "来源：CNCF Multus CNI 与 K8s Network Plumbing WG 架构规范",
+  "source": "来源：Multus CNI 与 K8s Network Plumbing WG 架构规范",
   "stages": [
     {
       "name": "沙箱编排",
