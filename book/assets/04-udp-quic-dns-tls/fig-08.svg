@@ -35,7 +35,7 @@
 <rect x="40" y="443" width="281" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="180.5" y="459.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：NAT 重绑定或切网时的 CID 无缝路由</text>
 <line x1="329" y1="455" x2="1160" y2="455" stroke="#EFF0F1" stroke-width="1"/>
-<text x="236.7" y="493.6" font-size="13" fill="#1F2329">切 5G 源 IP 变，但带同一 8 B CID</text>
+<text x="236.7" y="493.6" font-size="13" fill="#1F2329">切 5G 源 IP 变，换用预发新 CID（含同后端 ID）</text>
 <polyline points="226.7,502 588,502" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="588,496 598,502 588,508" fill="#8F959E"/>
 <text x="610" y="534.5" font-size="13" fill="#1F2329">按 CID 查路由送回原后端（PATH_CHALLENGE 验新</text>
