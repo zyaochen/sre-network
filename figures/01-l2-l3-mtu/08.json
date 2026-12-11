@@ -29,7 +29,7 @@
       "不依赖",
       "隧道入口 iptables/nft",
       {
-        "text": "对 UDP、QUIC、GRE 完全无效",
+        "text": "对 UDP、QUIC 及非 TCP/已封装外层包无效",
         "tone": "contrast"
       }
     ],
@@ -39,7 +39,7 @@
       "不依赖",
       "发包端内核或协议栈",
       {
-        "text": "首次超时后降包探测，多 1–2 次重传",
+        "text": "连续超时（默认 3 次 RTO）后降包探测",
         "tone": "good"
       }
     ],
