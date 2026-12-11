@@ -12,9 +12,9 @@
     },
     {
       "label": "集群长域名 svc.ns.svc.cluster.local (4 点)",
-      "value": 4,
+      "value": 10,
       "tone": "contrast",
-      "note": "首轮拼后缀 NXDOMAIN，第 2 轮裸查命中"
+      "note": "4 点 < ndots:5，同样遍历 4 条后缀后第 5 轮裸查"
     },
     {
       "label": "调优 ndots:2 解析外部域名 (2 点)",

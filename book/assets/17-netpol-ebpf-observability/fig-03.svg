@@ -23,8 +23,8 @@
 <text x="568" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">经 SNAT 后易丢失真实源身份</text>
 <line x1="60" y1="407" x2="568" y2="407" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="431" font-size="14" fill="#646A73">5,000 Pod 滚动更新</text>
-<rect x="377.4" y="416" width="190.6" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
-<text x="560" y="431" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">全节点刷表滞后 2–5 s</text>
+<rect x="329.6" y="416" width="238.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="431" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">全节点增量刷表存在滞后窗口</text>
 <rect x="612" y="128" width="548" height="333" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="624" y="127" width="524" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
 <circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
