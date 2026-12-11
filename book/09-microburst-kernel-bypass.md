@@ -1,6 +1,6 @@
 # NET-09｜数据中心｜微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP
 
-> **一句话**：数据中心东西向网络的尾延迟毛刺与高包率丢弃同时卡在两道物理边界上——机架顶（ToR）商用浅缓冲交换芯片仅靠 `32`–`132 MiB` 片上共享 SRAM 吸收微秒级多对一扇入（`16×25 Gbps` 同步突发 `50 μs` 即可瞬时堆出 `1.79 MiB` 队列冲破动态阈值并诱发 `200 ms` TCP 超时重传），而通用 Linux 内核协议栈逐包分配 `sk_buff` 的单核吞吐天花板停在 `1.2`–`2.0 Mpps`（远低于 `100 Gbps` 最小帧线速 `148.8 Mpps`）；用发端 EDT 步调与浅队列阈值 ECN（DCTCP）压平微突发，再按场景分层选用原生 XDP/AF_XDP 或 DPDK 全旁路，才能在不牺牲系统可观测性的前提下守住百微秒级确定性时延。
+> **一句话**：数据中心东西向网络的尾延迟毛刺与高包率丢弃同时卡在两道物理边界上——机架顶（ToR）商用浅缓冲交换芯片仅靠 `32`–`165 MB` 片上共享 SRAM 吸收微秒级多对一扇入（`16×25 Gbps` 同步突发 `50 μs` 即可瞬时堆出 `1.79 MiB` 队列冲破动态阈值并诱发 `200 ms` TCP 超时重传），而通用 Linux 内核协议栈逐包分配 `sk_buff` 的单核吞吐天花板停在 `1.2`–`2.0 Mpps`（远低于 `100 Gbps` 最小帧线速 `148.8 Mpps`）；用发端 EDT 步调与浅队列阈值 ECN（DCTCP）压平微突发，再按场景分层选用原生 XDP/AF_XDP 或 DPDK 全旁路，才能在不牺牲系统可观测性的前提下守住百微秒级确定性时延。
 >
 > 🎯 **这篇文档解决什么问题**：线上运维常遇到两类看似矛盾的故障：一是 Prometheus 上 `rate(ifOutOctets[1m])` 显示交换机端口平均带宽利用率只有 `15%`，但分布式存储、Redis MGET 或搜索聚合业务却频繁报出 `200 ms` 级的 P999 尾延迟尖刺，且端口 `tx_discards` 持续跳增；二是四层负载均衡器或边界清洗节点带宽尚未过半，CPU 软中断却全核打满至 `100%` 开始狂丢 `64 B` 小包。本篇从交换机片上 MMU 共享缓冲机制与排队论出发，算清微突发（Microburst）与 TCP Incast 的定量边界，拆解 ECN/DCTCP 与主机侧 Earliest Departure Time（EDT）步调发包的协同控制闭环，并横向评测 Linux 内核栈、XDP、`AF_XDP` 与 DPDK 的架构代价与选型准则。
 >
@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **分钟级 SNMP/Prometheus 监控会把 `50 μs` 线速突发平均稀释 $`1.2 \times 10^6`$ 倍，只看带宽均值永远抓不到微突发丢包**。在 `100 Gbps` 端口上，持续 `50 μs` 的满载突发足以灌入 `625,000 B`（`0.60 MiB`）报文，但摊入 `60 s` 采样窗口后仅拉高平均利用率约 `0.0083%` [[3]](https://dl.acm.org/doi/10.1145/3131365.3131375)。定界微突发必须直接读取交换机端口出向丢包计数（`ifOutDiscards` / `tx_discards`）与片上缓冲峰值水位寄存器（Broadcom BST）。
-- **商用交换芯片带宽每翻 16 倍片上 SRAM 仅涨约 4 倍，单口微秒级缓冲余量随速率升级持续收窄**。从 `3.2 Tbps` 的 Trident 3（`32 MiB`）演进至 `51.2 Tbps` 的 Tomahawk 5（`132 MiB`），折合每 `100G` 端口均摊缓冲从 `1.00 MiB`（满载排空时间 `83.9 μs`）缩水至 `0.26 MiB`（`21.6 μs`），与配备 `8 GiB` 片外 HBM 的广域边界路由器芯片（Jericho2 单口 `81.92 MiB`、`6.87 ms`）存在两个数量级的物理鸿沟 [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)。
+- **分钟级 SNMP/Prometheus 监控会把 `50 μs` 线速突发平均稀释 $`1.2 \times 10^6`$ 倍，只看带宽均值永远抓不到微突发丢包**。在 `100 Gbps` 端口上，持续 `50 μs` 的满载突发足以灌入 `625,000 B`（`0.60 MiB`）报文，但摊入 `60 s` 采样窗口后仅拉高平均利用率约 `0.000083%` [[3]](https://dl.acm.org/doi/10.1145/3131365.3131375)。定界微突发必须直接读取交换机端口出向丢包计数（`ifOutDiscards` / `tx_discards`）与片上缓冲峰值水位寄存器（Broadcom BST）。
+- **商用交换芯片带宽每翻 16 倍片上 SRAM 仅涨约 5 倍，单口微秒级缓冲余量随速率升级持续收窄**。从 `3.2 Tbps` 的 Trident 3（`32 MB`）演进至 `51.2 Tbps` 的 Tomahawk 5（`165 MB`），折合每 `100G` 端口均摊缓冲从 `1.00 MB`（满载排空时间 `80.0 μs`）缩水至 `0.32 MB`（`25.8 μs`），与配备 `8 GB` 片外 HBM 的广域边界路由器芯片（StrataDNX Jericho2 单芯片 `4.8 Tbps` 全双工，每 `100G` 口约 `166.7 MB`、`13.3 ms`）存在两个数量级的物理鸿沟 [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)。
 - **Partition/Aggregate 多对一同步扇入是浅缓冲首要原因，单次尾丢包会被 TCP `RTO_MIN` 放大成 `200 ms` 级请求停顿**。`16` 台 `25 Gbps` 存储或计算节点向同机架 `100 Gbps` 聚合节点同步回复 `50 μs`，瞬时汇聚 `400 Gbps` 入向流量，净积压速率达 `300 Gbps`，瞬间堆起 `1,875,000 B`（`1.79 MiB`）队列冲破端口动态阈值 $`\alpha`$，导致窗口尾部报文被丢弃且凑不够 3 个重复 ACK，迫使发送端苦等 Linux 默认 `200 ms` `TCP_RTO_MIN` [[5]](https://dl.acm.org/doi/10.1145/1592568.1592604) [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192)。
-- **化解东西向微突发靠「交换机浅阈值 ECN + DCTCP 比例缩窗 + 发端 EDT 步调」，绝不能靠换深缓冲硬扛**。DCTCP 在交换机队列刚越过极浅阈值 $`K`$（如 `100 Gbps` 口设为约 `65 包` / `100 KiB`）时立即改写 IP 头 `CE=11` 标志，发送端按标记字节占比 $`\alpha`$ 执行 $`\text{cwnd} \leftarrow \text{cwnd} \times (1 - \alpha / 2)`$ 平滑缩窗 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192) [[8]](https://datatracker.ietf.org/doc/html/rfc8257)；配合宿主机 `tc qdisc fq`（基于最早出发时间 EDT）把 `64 KiB` TSO 超级包按微秒级时间轴均匀发往线缆 [[10]](https://lpc.events/event/2/contributions/71/)，既保住满吞吐又将排队压在百微秒内。
-- **突破单核 `1.2`–`2.0 Mpps` 包率墙时，云原生节点与四层网关首选原生 XDP / `AF_XDP`，专有转发网元再选 DPDK**。`100 Gbps` 以太网最小 `64 B` 帧线速高达 `148.8 Mpps`；原生 XDP 在网卡驱动分配 `sk_buff` 之前挂载 eBPF 程序，单核即可跑出 `24.0 Mpps`（`XDP_DROP`/`XDP_TX`）或经 `AF_XDP` 零拷贝以 `16.0 Mpps` 直送用户态，同时完整保留 Linux 路由、BGP 与 SSH 控制面 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[14]](https://docs.kernel.org/networking/af_xdp.html) [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)；DPDK 全轮询旁路虽可达单核 `60.0 Mpps` 级，但必须付出独占物理核 `100%` 空转与标准内核观测工具全部失效的运维代价 [[13]](https://doc.dpdk.org/guides/prog_guide/)。
+- **化解东西向微突发靠「交换机浅阈值 ECN + DCTCP 比例缩窗 + 发端 EDT 步调」，绝不能靠换深缓冲硬扛**。DCTCP 在交换机队列刚越过极浅阈值 $`K`$（原论文与 Linux 文档给出的经验值为 `1 Gbps` 口 `20 包` / `30 KB`、`10 Gbps` 口 `65 包` / `100 KB`，高速端口按 $`(C \times \text{RTT})/7`$ 相应放大）时立即改写 IP 头 `CE=11` 标志，发送端按标记字节占比 $`\alpha`$ 执行 $`\text{cwnd} \leftarrow \text{cwnd} \times (1 - \alpha / 2)`$ 平滑缩窗 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192) [[8]](https://datatracker.ietf.org/doc/html/rfc8257)；配合宿主机 `tc qdisc fq`（基于最早出发时间 EDT）把 `64 KiB` TSO 超级包按微秒级时间轴均匀发往线缆 [[10]](https://netdevconf.info/0x14/session.html?talk-replacing-HTB-with-EDT-and-BPF)，既保住满吞吐又将排队压在百微秒内。
+- **突破单核 `1.2`–`2.0 Mpps` 包率墙时，云原生节点与四层网关首选原生 XDP / `AF_XDP`，专有转发网元再选 DPDK**。`100 Gbps` 以太网最小 `64 B` 帧线速高达 `148.8 Mpps`；原生 XDP 在网卡驱动分配 `sk_buff` 之前挂载 eBPF 程序，单核 `XDP_DROP` 即可跑出 `24.0 Mpps`（同口转发 `XDP_TX` 略低），也可经 `AF_XDP` 零拷贝直送用户态，同时完整保留 Linux 路由、BGP 与 SSH 控制面 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[14]](https://docs.kernel.org/networking/af_xdp.html) [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)；DPDK 全轮询旁路在同一测试平台上单核丢弃可达 `43.5 Mpps`（随硬件世代更高），但必须付出独占物理核 `100%` 空转与标准内核观测工具失效的运维代价 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[13]](https://doc.dpdk.org/guides/prog_guide/)。
 
 本篇将全书四个核心维度推进至微秒级队列与千万级包率战场：连通与寻址延伸至 IP 头 2 比特 ECN 编码透传、XDP 驱动层二/三层头原地改写封装（如 Katran IPIP/GUE）与 VFIO 用户态硬件地址映射；容量与排队聚焦片上共享 SRAM 动态阈值切分、Appenzeller 统计复用缓冲缩放、Incast 扇入积压算术与 M/M/1 高利用率发散；故障域与收敛揭示单一慢分片尾丢包如何拖垮整次分布式聚合请求，以及未隔离 CPU 的 DPDK 轮询线程被抢占后怎样引发全网口断流；可观测与护栏打通交换机微秒级峰值水位（BST）、丢包镜像（MoD）、内核 ECN 协商计数器与 `bpftool` 数据面审计。
 
@@ -40,9 +40,9 @@ $$\bar{R}_{[t-\Delta T, t]} = \frac{C(t) - C(t - \Delta T)}{\Delta T} \times 8$$
 
 设某台 `100 Gbps` ToR 下联口在 `60 s` 周期的前 `59.99995 s` 完全空闲，仅在某次分布式查询扇入的 `50 μs` 内涌入满载甚至超载流量（按 `0.05 ms` 持续时间调用 `python3 tools/arith.py bdp 100 0.05` 可知，`100 Gbps` 线速在 `50 μs` 内即可传输 `625,000 B`，约 `0.60 MiB`，折合 `416` 个标准 `1500 B` 帧）。如果这 `50 μs` 内同时有多个入向端口往该出向端口灌包，端口缓冲早已被撑爆并触发硬件尾丢包（Tail Drop）；但在 `60 s` 监控曲线上，这 `50 μs` 的满载尖峰被稀释了 $`60\text{ s} / 50\text{ }\mu\text{s} = \mathbf{1.2 \times 10^6}`$ 倍，贡献的平均速率增量只有：
 
-$$\Delta \bar{R} = 100\text{ Gbps} \times \frac{50 \times 10^{-6}\text{ s}}{60\text{ s}} \approx 0.00833\text{ Gbps} = 8.33\text{ Mbps}$$
+$$\Delta \bar{R} = 100\text{ Gbps} \times \frac{50 \times 10^{-6}\text{ s}}{60\text{ s}} \approx 0.0000833\text{ Gbps} = 0.0833\text{ Mbps} = 83.3\text{ kbps}$$
 
-即便每毫秒都爆发一次 `50 μs` 的 `100 Gbps` 满载突发，一分钟平均带宽也不过 `5 Gbps`（利用率 `5%`）。Zhang 等人在 ACM IMC 2017 对大型生产数据中心交换机以 `10`–`25 μs` 极高分辨率做硬件轮询实测表明：超过 `90%` 的拥塞丢包事件持续时间短于 `1 ms`，大量造成 TCP 重传的微突发峰值仅维持数十至数百微秒，在秒级与分钟级带宽图上在秒级与分钟级带宽图上隐形 [[3]](https://dl.acm.org/doi/10.1145/3131365.3131375)。因此，排查数据中心拥塞的首要规则是：永远不要用 `ifOutOctets` 的分钟均值证明「网络没满」，唯一可信的现场证据是单调递增的硬件丢包计数器（`ifOutDiscards` / `mmu_drop`）与微秒级硬件峰值水位。
+即便每毫秒都爆发一次 `50 μs` 的 `100 Gbps` 满载突发，一分钟平均带宽也不过 `5 Gbps`（利用率 `5%`）。Zhang 等人在 ACM IMC 2017 对大型生产数据中心交换机以数十微秒级（实际选用 `25 μs`）分辨率做硬件轮询实测表明：约 `90%` 的丢包发生在 ToR 至服务器方向，且短于 `1 ms` 的微突发涵盖了大多数拥塞事件——其测量机架上超过 `70%` 的突发仅持续数十微秒，P90 突发持续时间不超过 `200 μs`，在秒级与分钟级带宽图上几乎不可见 [[3]](https://dl.acm.org/doi/10.1145/3131365.3131375)。因此，排查数据中心拥塞的首要规则是：永远不要用 `ifOutOctets` 的分钟均值证明「网络没满」，唯一可信的现场证据是单调递增的硬件丢包计数器（`ifOutDiscards` / `mmu_drop`）与微秒级硬件峰值水位。
 
 ### 1.2 浅缓冲商用交换芯片（SRAM）与广域深缓冲路由器（HBM）的物理鸿沟
 
@@ -50,24 +50,24 @@ $$\Delta \bar{R} = 100\text{ Gbps} \times \frac{50 \times 10^{-6}\text{ s}}{60\t
 
 一台总交换容量为 `51.2 Tbps`（例如 `64 × 800 Gbps` 或 `512 × 100 Gbps`）的数据中心单芯片交换机，在最坏情况下所有端口同时收发满载报文，报文缓冲存储器需要提供的总读写内存带宽高达 $`2 \times 51.2\text{ Tbps} = 102.4\text{ Tbps}`$（即 `12.8 TB/s`，十进制 $`1.28 \times 10^{13}\text{ B/s}`$），且每 `64 B`–`256 B` 信元（Cell）的随机读写延迟必须压在十纳秒级：
 
-- **商用浅缓冲交换芯片（Shallow-Buffer Merchant Silicon，片上 SRAM）**：普通片外 DDR4/DDR5 内存条带宽仅几十 `GB/s`，差出两百倍以上；唯一能在单颗裸片（Die）上提供数十 `TB/s` 随机访问带宽且保持亚微秒转发时延（Cut-Through / Store-and-Forward 约 `400`–`800 ns`）的介质，是直接蚀刻在 ASIC 内部的片上静态随机存储器（On-Chip SRAM） [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)。然而 6 晶体管（6T）SRAM 单元极占晶圆面积——即便在 5 nm 制程下，百余 MiB 的 SRAM 也会吃掉近半颗芯片面积。因此主流数据中心 Clos 交换芯片（Broadcom StrataXGS Trident / Tomahawk 系列、NVIDIA Spectrum 系列、Cisco Silicon One 交换形态）全部采用片上共享浅缓冲架构，整颗芯片共享 `32`–`132 MiB` 缓冲池。
+- **商用浅缓冲交换芯片（Shallow-Buffer Merchant Silicon，片上 SRAM）**：普通片外 DDR4/DDR5 内存条带宽仅几十 `GB/s`，差出两百倍以上；唯一能在单颗裸片（Die）上提供数十 `TB/s` 随机访问带宽且保持亚微秒转发时延（Cut-Through / Store-and-Forward 约 `400`–`800 ns`）的介质，是直接蚀刻在 ASIC 内部的片上静态随机存储器（On-Chip SRAM） [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)。然而 6 晶体管（6T）SRAM 单元极占晶圆面积——即便在 5 nm 制程下，百余 MiB 的 SRAM 也会吃掉近半颗芯片面积。因此主流数据中心 Clos 交换芯片（Broadcom StrataXGS Trident / Tomahawk 系列、NVIDIA Spectrum 系列、Cisco Silicon One 交换形态）均采用片上共享浅缓冲架构，整颗芯片共享 `32`–`165 MB` 缓冲池。
 - **深缓冲路由器芯片（Deep-Buffer Silicon，片上 SRAM + 片外 HBM/GDDR）**：面向跨地域骨干网（WAN）与数据中心边界互联（DCI，详见 [NET-10](./10-dci-backbone-srv6.md)）的芯片（如 Broadcom StrataDNX Jericho2 / Jericho3），因跨洋链路 RTT 高达 `50`–`150 ms` 且存在 `100G → 10G` 大跨度降速汇聚，必须通过虚拟输出队列（VOQ）配合昂贵的 2.5D CoWoS 封装片外高带宽内存（HBM，容量 `4`–`16 GiB`）提供毫秒级缓冲。代价是单芯片功耗翻倍、采购成本高出数倍、转发流水线时延升至数微秒，且在微秒级东西向流量下大缓冲反而会引发严重的队头排队膨胀 [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs) [[18]](https://queue.acm.org/detail.cfm?id=2071893)。
 
-把近三代典型商用芯片的总带宽、缓冲介质与折算到每个 `100G` 等效端口的缓冲余量列在一起，可以看到一个严峻趋势：芯片总交换带宽翻了 16 倍（`3.2 Tbps` → `51.2 Tbps`），片上 SRAM 总量仅增长约 4 倍（`32 MiB` → `132 MiB`），单端口能扛住的满载排空时间从 `83.9 μs` 一路跌至 `21.6 μs`：
+把近三代典型商用芯片的总带宽、缓冲介质与折算到每个 `100G` 等效端口的缓冲余量列在一起，可以看到一个严峻趋势：芯片总交换带宽翻了 16 倍（`3.2 Tbps` → `51.2 Tbps`），片上 SRAM 总量仅增长约 5 倍（`32 MB` → `165 MB`），单端口能扛住的满载排空时间从 `80.0 μs` 一路跌至 `25.8 μs`：
 
-![商用浅缓冲芯片按端口摊薄仅数 MiB，远小于广域网深缓冲](assets/09-microburst-kernel-bypass/fig-02.svg)
+![商用浅缓冲芯片按 100G 口摊薄不足 1 MB，远小于广域网深缓冲](assets/09-microburst-kernel-bypass/fig-02.svg)
 
-对照上表逐行验证物理算式：
-- **Broadcom Trident 3（BCM56870，典型 `25G/100G` ToR）**：总容量 `3.2 Tbps`（等效 `32 × 100G` 口），片上共享 SRAM `32 MiB`，均摊每 `100G` 口 `1.00 MiB`，在 `100 Gbps` 线速下的满载排空时间为 $`1.00 \times 1048576 \times 8 / 10^{11} \approx \mathbf{83.9\text{ }\mu\text{s}}`$ [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)；
-- **Broadcom Tomahawk 3（BCM56980，主流 `100G/400G` Leaf/Spine）**：总容量 `12.8 Tbps`（等效 `128 × 100G` 口），片上共享 SRAM `64 MiB`，均摊每 `100G` 口降至 `0.50 MiB`，满载排空时间缩短一半至 `41.9 μs`；
-- **Broadcom Tomahawk 5（BCM78900，高密 `400G/800G` Spine）**：总容量高达 `51.2 Tbps`（等效 `512 × 100G` 口），片上共享 SRAM `132 MiB`，均摊每 `100G` 等效容量仅剩 `0.26 MiB`（约 `264 KiB`），满载排空时间仅 `21.6 μs`；
-- **Broadcom Jericho2（BCM88690，广域边界深缓冲路由）**：总容量 `10.0 Tbps`（`100 × 100G` 口），外挂 `8 GiB` HBM，均摊每 `100G` 口高达 `81.92 MiB`，满载可缓存 `6.87 ms`，是同速率浅缓冲芯片的 `160`–`300` 倍 [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)。
+对照上表逐行验证物理算式（均按全双工端口总容量与厂商十进制 `MB`/`GB` 口径折算）：
+- **Broadcom Trident 3（BCM56870，典型 `25G/100G` ToR）**：总容量 `3.2 Tbps`（等效 `32 × 100G` 口），片上共享 SRAM `32 MB`，均摊每 `100G` 口 `1.00 MB`，在 `100 Gbps` 线速下的满载排空时间为 $`1.00 \times 10^6 \times 8 / 10^{11} = \mathbf{80.0\text{ }\mu\text{s}}`$ [[4]](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)；
+- **Broadcom Tomahawk 3（BCM56980，主流 `100G/400G` Leaf/Spine）**：总容量 `12.8 Tbps`（等效 `128 × 100G` 口），片上共享 SRAM `64 MB`，均摊每 `100G` 口降至 `0.50 MB`，满载排空时间缩短一半至 `40.0 μs`；
+- **Broadcom Tomahawk 5（BCM78900，高密 `400G/800G` Spine）**：总容量高达 `51.2 Tbps`（等效 `512 × 100G` 口），片上共享 SRAM `165 MB`，均摊每 `100G` 等效容量仅剩 `0.32 MB`（约 `322 KB`），满载排空时间仅 `25.8 μs`；
+- **Broadcom StrataDNX Jericho2（BCM88690，广域边界深缓冲路由）**：单芯片全双工容量 `4.8 Tbps`（等效 `48 × 100G` 口；厂商按收发双向口径标称 `9.6`/`10 Tbps`），外挂 `8 GB` HBM，均摊每 `100G` 口高达 `166.7 MB`，满载可缓存 `13.3 ms`，是同速率浅缓冲芯片的 `160`–`500` 倍。
 
 ### 1.3 MMU 共享缓冲池动态阈值（Dynamic Threshold $`\alpha`$）与 Appenzeller 法则
 
-既然浅缓冲芯片整机只有 `32`–`132 MiB` 片上 SRAM，交换机内存管理单元（MMU，Memory Management Unit）绝不会傻到把 `64 MiB` 死板地静态平分给 `128` 个端口（静态切分下哪怕全机只有 1 个端口拥塞，也只能用 `0.50 MiB`，其余 `63.5 MiB` 白白闲置；反之若完全先到先得不设上限，1 个被打爆的端口又会把整颗芯片 `64 MiB` 吃光，导致同芯片其余 `127` 个正常端口连控制面 BGP 心跳包都发不出去）。
+既然浅缓冲芯片整机只有 `32`–`165 MB` 片上 SRAM，交换机内存管理单元（MMU，Memory Management Unit）绝不会傻到把 `64 MB` 死板地静态平分给 `128` 个端口（静态切分下哪怕全机只有 1 个端口拥塞，也只能用 `0.50 MiB`，其余 `63.5 MiB` 白白闲置；反之若完全先到先得不设上限，1 个被打爆的端口又会把整颗芯片 `64 MiB` 吃光，导致同芯片其余 `127` 个正常端口连控制面 BGP 心跳包都发不出去）。
 
-所有现代商用交换 ASIC 的 MMU 均采用 Choudhury 与 Hahne 在 1998 年提出的动态阈值算法（Dynamic Queue Length Thresholds，简称 DT 或 $`\alpha`$ 切分） [[2]](https://doi.org/10.1109/90.664262)：除为每个端口/队列保留极小的一块保底私有缓冲（Min Guarantee，仅数 KiB 至十余 KiB）外，将绝大部分 SRAM 划入全局共享池（Shared Pool，总容量记为 $`B_{\text{shared}}`$）。任意时刻 $`t`$，设全局共享池当前的剩余空闲字节数为 $`B_{\text{rem}}(t)`$，则任意单条输出队列 $`i`$ 允许占用的最大缓冲上限 $`T_i(t)`$ 动态正比于当前剩余空闲池：
+主流浅缓冲商用交换芯片的 MMU 广泛采用 Choudhury 与 Hahne 在 1998 年提出的动态阈值算法（Dynamic Queue Length Thresholds，简称 DT 或 $`\alpha`$ 切分） [[2]](https://doi.org/10.1109/90.664262)：除为每个端口/队列保留极小的一块保底私有缓冲（Min Guarantee，仅数 KiB 至十余 KiB）外，将绝大部分 SRAM 划入全局共享池（Shared Pool，总容量记为 $`B_{\text{shared}}`$）。任意时刻 $`t`$，设全局共享池当前的剩余空闲字节数为 $`B_{\text{rem}}(t)`$，则任意单条输出队列 $`i`$ 允许占用的最大缓冲上限 $`T_i(t)`$ 动态正比于当前剩余空闲池：
 
 $$T_i(t) = \alpha \cdot B_{\text{rem}}(t)$$
 
@@ -102,7 +102,7 @@ full BDP 59.60 MiB, BDP/sqrt(N) 610.4 KiB
 只要一次高层业务请求需要把子任务拆给 $`F`$ 台后端节点并行读取，且必须等全部 $`F`$ 台节点都返回数据（Barrier 同步屏障）才能拼出最终结果，就会在汇聚节点（Aggregator）所连的 ToR 下联出向端口上形成多对一 Incast（向内齐射） [[5]](https://dl.acm.org/doi/10.1145/1592568.1592604)：
 
 1. **分布式搜索与推荐召回引擎**：检索网关收到一条用户查询，在同一微秒向 `16`–`64` 个倒排索引分片（Shard）广播 RPC 请求；各分片内存命中后几乎在同一百微秒窗口内将几十至几百 KiB 候选集打回网关网卡 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192)。
-2. **分布式块/文件存储（Ceph RADOS / HDFS 条带化读）**：客户端读取一个条带化（Striped）大块对象时，并行向多个 OSD / DataNode 拉取各 `64 KiB`–`256 KiB` 数据片；这正是 Vasudevan 等人在 SIGCOMM 2009 首次命名并系统量化 TCP Incast 吞吐坍缩的原始场景 [[5]](https://dl.acm.org/doi/10.1145/1592568.1592604)。
+2. **分布式块/文件存储（Ceph RADOS / HDFS 条带化读）**：客户端读取一个条带化（Striped）大块对象时，并行向多个 OSD / DataNode 拉取各 `64 KiB`–`256 KiB` 数据片；Nagle 等人于 2004 年在并行文件系统场景中首次命名了 TCP Incast，随后 Phanishayee 等人与 Vasudevan 等人（SIGCOMM 2009）系统量化了其吞吐坍缩并提出微秒级 `RTO_MIN` 缓解方案 [[5]](https://dl.acm.org/doi/10.1145/1592568.1592604)。
 3. **分布式内存缓存批量聚合（Redis Cluster Pipeline / MGET）**：业务 Pod 发起跨多槽位批量热点键拉取，数十个 Redis 分片实例在亚毫秒内同步吐出响应帧。
 4. **AI 训练 DataLoader 与推理 KV Cache 拉取**：训练节点每个 Step 开始前并发从远端分布式对象缓存拉取多路预处理样本，或 Prefill-Decode 分离架构下 Decode 节点并发从多个存储分片汇聚历史 KV 块（详见 [NET-18](./18-ai-collective-traffic.md) 与 [NET-20](./20-gpu-fabric-sre.md)）。
 
@@ -110,7 +110,7 @@ full BDP 59.60 MiB, BDP/sqrt(N) 610.4 KiB
 
 ### 2.2 微突发队列积压算例与 `200 ms` `RTO_MIN` 尾延迟放大
 
-我们用确定性算术把上图的微秒级灾难精确复现出来。假设同机架（或跨 Leaf-Spine 汇聚至目标 ToR）有 $`F = 16`$ 台 Worker 节点（每台配 `25 Gbps` 网卡，开启默认初始拥塞窗口 `initcwnd = 10` 或处于已建连稳态窗口），同时向一台连接在 `100 Gbps` 下联口上的 Aggregator 节点返回各约 `156 KiB` 的分片结果，线速齐射仅持续 $`\Delta t = \mathbf{50\text{ }\mu\text{s}}`$：
+我们用确定性算术把上图的微秒级灾难精确复现出来。假设同机架（或跨 Leaf-Spine 汇聚至目标 ToR）有 $`F = 16`$ 台 Worker 节点（每台配 `25 Gbps` 网卡，开启默认初始拥塞窗口 `initcwnd = 10` 或处于已建连稳态窗口），同时向一台连接在 `100 Gbps` 下联口上的 Aggregator 节点返回各约 `156 KB`（`152.6 KiB`）的分片结果，线速齐射仅持续 $`\Delta t = \mathbf{50\text{ }\mu\text{s}}`$：
 
 - **瞬时入向汇聚总速率**：$`R_{\text{in}} = 16 \times 25\text{ Gbps} = \mathbf{400\text{ Gbps}}`$；
 - **Aggregator 下联口最大排空速率**：$`R_{\text{out}} = \mathbf{100\text{ Gbps}}`$；
@@ -183,7 +183,7 @@ Alizadeh 等人在 SIGCOMM 2010 提出的 DCTCP（后标准化为 IETF RFC 8257�
 
 ![DCTCP 在浅队列阈值 K 提前打标，维持百微秒级近空队列](assets/09-microburst-kernel-bypass/fig-05.svg)
 
-1. **交换机侧：极浅的瞬时队列阶跃阈值 $`K`$**。抛弃传统 RED 复杂的平均队列长度滤波与随机概率曲线，交换机出口队列只看当前瞬时队列长度 $`Q_{\text{inst}}`$：只要新包入队时 $`Q_{\text{inst}} > K`$，100% 立即改写 `CE=11`；否则原样放行 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192)。理论推导给出维持单流锯齿不断流的下限为 $`K > (C \times \text{RTT}) / 7`$：在机房内部典型 `100 μs` RTT 下，`10 Gbps` 端口仅需设 $`K \approx 20\text{–}30`$ 个包（约 `30`–`45 KiB`），`100 Gbps` 端口也只需设 $`K \approx \mathbf{65\text{ 包}}`$（约 `100 KiB`）。交换机因此才刚攒出 `8`–`10 μs` 的极浅队列，所有参与扇入的发送端就已经收到了早期预警，剩余上兆字节的动态共享缓冲全部留作吸收瞬时突发的纯安全垫 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192)。
+1. **交换机侧：极浅的瞬时队列阶跃阈值 $`K`$**。抛弃传统 RED 复杂的平均队列长度滤波与随机概率曲线，交换机出口队列只看当前瞬时队列长度 $`Q_{\text{inst}}`$：只要新包入队时 $`Q_{\text{inst}} > K`$，100% 立即改写 `CE=11`；否则原样放行 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192)。理论推导给出维持单流锯齿不断流的下限为 $`K > (C \times \text{RTT}) / 7`$：按 SIGCOMM 2010 原论文与 Linux `dctcp` 文档的经典经验值（机房 `100`–`300 μs` RTT），`1 Gbps` 端口设 $`K = 20`$ 个包（约 `30 KB`），`10 Gbps` 端口设 $`K = \mathbf{65\text{ 包}}`$（约 `100 KB`，在 `10 Gbps` 口仅对应约 `80 μs` 排队）；推广到 `100 Gbps` 端口与 `100 μs` RTT 时，仅理论下限 $`(C \times \text{RTT}) / 7`$ 就已达 `179 KB`（约 `119 包`），仍只占 `100 Gbps` 链路约 `14 μs` 排空时间，剩余上兆字节的动态共享缓冲留作吸收瞬时突发的安全垫 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192)。
 2. **接收端侧：逐状态跳变精确回显**。不同于 RFC 3168 持续置位 `ECE` 直到收到 `CWR`，DCTCP 接收端跟踪每个到达包的 `CE` 状态并在状态翻转时立刻刷新延迟确认（Delayed ACK），让发送端精确统计出过去一个 RTT 内到底有多少字节被交换机打上了 `CE` 标 [[8]](https://datatracker.ietf.org/doc/html/rfc8257)。
 3. **发送端侧：按拥塞程度 $`\alpha`$ 成比例微调窗口**。每个 RTT 结束时，发送端算出本轮被标记 `CE` 的已确认字节占比 $`F = \text{Bytes}_{\text{ECN}} / \text{Bytes}_{\text{Total}} \in [0, 1]`$，用指数加权移动平均更新拥塞估计因子 $`\alpha`$（Linux 内核参数 `dctcp_shift_g = 4`，即权重 $`g = 1/16`$）：
 
@@ -193,14 +193,13 @@ $$\alpha \leftarrow (1 - g) \cdot \alpha + g \cdot F$$
 
 $$\text{cwnd} \leftarrow \text{cwnd} \times \left(1 - \frac{\alpha}{2}\right)$$
 
-看清这个公式的威力：当队列刚刚擦边越过 `65 包` 阈值、只有 `10%` 报文被打标（$`\alpha \approx 0.1`$）时，窗口只轻柔下调 `5%`（$`1 - 0.1/2 = 0.95`$），链路丝毫不会掉速；而当 `16` 路 Incast 齐射猛烈砸向端口、几乎 `100%` 报文越过阈值被打标（$`\alpha \to 1.0`$）时，公式自动退化为最大力度缩窗 `50%`（$`1 - 1/2 = 0.5`$），迅速刹住扇入洪峰。在 Linux 生产节点启用 DCTCP 并收紧机房内部路由级 `rto_min` 兜底只需三步 [[9]](https://docs.kernel.org/networking/dctcp.html)：
+看清这个公式的威力：当队列刚刚擦边越过阈值 $`K`$（如 `10 Gbps` 口 `65 包`）、只有 `10%` 报文被打标（$`\alpha \approx 0.1`$）时，窗口只轻柔下调 `5%`（$`1 - 0.1/2 = 0.95`$），链路丝毫不会掉速；而当 `16` 路 Incast 齐射猛烈砸向端口、几乎 `100%` 报文越过阈值被打标（$`\alpha \to 1.0`$）时，公式自动退化为最大力度缩窗 `50%`（$`1 - 1/2 = 0.5`$），迅速刹住扇入洪峰。在 Linux 生产节点启用 DCTCP 并收紧机房内部路由级 `rto_min` 兜底只需三步 [[9]](https://docs.kernel.org/networking/dctcp.html)：
 
 ```bash
-# 1. 加载并启用 DCTCP 与双端 ECN 协商（tcp_ecn=1 主动发起并接受 ECN）
+# 1. 加载并启用 DCTCP（Linux tcp_dctcp 带 TCP_CONG_NEEDS_ECN 标志会自动请求 ECN；设 tcp_ecn=1 可同时确保非 DCTCP 连接主动协商；tcp_ecn_fallback 默认为 1，内核文档允许按需设为 0）
 $ modprobe tcp_dctcp
 $ sysctl -w net.ipv4.tcp_congestion_control=dctcp
 $ sysctl -w net.ipv4.tcp_ecn=1
-$ sysctl -w net.ipv4.tcp_ecn_fallback=1
 
 # 2. 对机房东西向网段单独将路由级 RTO_MIN 从 200 ms 收紧至 5 ms（防极端尾丢包兜底）
 $ ip route change 10.16.0.0/12 via 10.16.0.1 dev eth0 rto_min 5ms
@@ -208,11 +207,11 @@ $ ip route change 10.16.0.0/12 via 10.16.0.1 dev eth0 rto_min 5ms
 
 ### 3.3 主机发包步调（Host Pacing）：用 `tc fq` 与 EDT 熨平 `64 KiB` TSO 微突发
 
-光治交换机还不够，微突发的另一大源头就在发送端服务器自己的网卡里。如 [NET-05](./05-linux-netstack.md) 第 2.2 节所述，为压低协议栈 CPU 开销，25G/100G 节点普遍开启 TSO（TCP Segmentation Offload），内核一次塞给网卡一个 `64 KiB`（`44 × 1460 B`）的超级 `sk_buff`。哪怕某条 TCP 连接的长期目标速率只有 `2 Gbps`，网卡硬件在拿到这 `64 KiB` 的瞬间，仍然会以物理网口满线速（`25 Gbps` 或 `100 Gbps`）把切出来的 `44` 个以太网帧背靠背（Back-to-Back，帧间仅隔 `12 B` IFG）一股脑砸向 ToR 交换机。几十台宿主机各自的 TSO 批次在微秒尺度一撞车，凭空就在交换机里造出了微突发 [[10]](https://lpc.events/event/2/contributions/71/)。
+光治交换机还不够，微突发的另一大源头就在发送端服务器自己的网卡里。如 [NET-05](./05-linux-netstack.md) 第 2.2 节所述，为压低协议栈 CPU 开销，25G/100G 节点普遍开启 TSO（TCP Segmentation Offload），内核一次塞给网卡一个 `64 KiB`（`44 × 1460 B`）的超级 `sk_buff`。哪怕某条 TCP 连接的长期目标速率只有 `2 Gbps`，网卡硬件在拿到这 `64 KiB` 的瞬间，仍然会以物理网口满线速（`25 Gbps` 或 `100 Gbps`）把切出来的 `44` 个以太网帧背靠背（Back-to-Back，帧间仅隔 `12 B` IFG）一股脑砸向 ToR 交换机。几十台宿主机各自的 TSO 批次在微秒尺度一撞车，凭空就在交换机里造出了微突发 [[10]](https://netdevconf.info/0x14/session.html?talk-replacing-HTB-with-EDT-and-BPF)。
 
-早期内核用令牌桶队列（如 `HTB`）做限速整形，但多核共享单个 `qdisc` 根自旋锁在 `25G/100G` 下锁争用高达 `30%`–`50%` CPU。Google（Eric Dumazet 等）自 Linux 4.20 / 5.x 起全面转向 EDT（Earliest Departure Time，最早出发时间）架构 [[10]](https://lpc.events/event/2/contributions/71/)：
+早期内核用令牌桶队列（如 `HTB`）做限速整形，但多核共享单个全局 `qdisc` 根锁在高速网卡下会产生严重的锁争用与尾延迟放大。Google（Eric Dumazet 等）自 Linux 4.20 起在 TCP 栈引入并推广 EDT（Earliest Departure Time，最早出发时间）架构，将限速与步调迁至 `BPF + FQ + EDT` [[10]](https://netdevconf.info/0x14/session.html?talk-replacing-HTB-with-EDT-and-BPF)：
 1. **给每个数据包贴上纳秒级出发时间戳**：TCP 协议栈（无论是 BBR 自带步调，还是为 CUBIC/DCTCP 开启 `sk_pacing_rate`）或挂载在 `tc` 层的 eBPF 限速程序，不再把包关进令牌桶阻塞等待，而是根据连接当前的 `pacing_rate` 直接算出该包允许离开主机的精确纳秒时刻，写入 `skb->tstamp`；
-2. **`sch_fq`（Fair Queue）时间轮无锁调度**：网卡出口挂载 `fq` 队列规则，内部维护按流哈希隔离的红黑树/时间轮（或下发给支持硬件 Tx Launch Time 卸载的智能网卡，如 Intel `igc`/Mellanox `mlx5`），严格等到硬件时钟达到 `skb->tstamp` 才将该帧送出网口，并默认将单次突发上限（`quantum` / TSO 自动切分尺寸）控制在约 `1 ms` 步调窗口对应的合理帧数内 [[10]](https://lpc.events/event/2/contributions/71/)。
+2. **`sch_fq`（Fair Queue）时间轮无锁调度**：网卡出口挂载 `fq` 队列规则，内部维护按流哈希隔离的红黑树/时间轮（或下发给支持硬件 Tx Launch Time 卸载的智能网卡，如 Intel `igc`/Mellanox `mlx5`），严格等到时钟达到 `skb->tstamp` 才将该帧送出网口，并配合 TCP 栈 TSO 自动切分（按速率控制单次突发量）与 `fq` 的 `quantum` 限制单次发包突发 [[10]](https://netdevconf.info/0x14/session.html?talk-replacing-HTB-with-EDT-and-BPF)。
 
 线上检查网卡是否已启用 `fq` 步调并观察被延迟匀化的包计数（`throttled`）：
 
@@ -245,9 +244,9 @@ qdisc fq 8001: root refcnt 17 limit 10000p flow_limit 100p buckets 1024 orphan_m
 
 - **`10 Gbps` 最小帧线速**：$`10 \times 10^9 / 672 \approx \mathbf{14.88\text{ Mpps}}`$（每包时间预算 `67.2 ns`）；
 - **`25 Gbps` 最小帧线速**：$`25 \times 10^9 / 672 \approx \mathbf{37.20\text{ Mpps}}`$（每包时间预算 `26.9 ns`）；
-- **`100 Gbps` 最小帧线速**：$`100 \times 10^9 / 672 \approx \mathbf{148.8\text{ Mpps}}`$（准确值 `148.8095 Mpps`，每包时间预算仅 `6.72 ns`，在一颗 `3.0 GHz` 主频 CPU 上折合不到 `20` 个时钟周期）。
+- **`100 Gbps` 最小帧线速**：$`100 \times 10^9 / 672 \approx \mathbf{148.8\text{ Mpps}}`$（准确值 `148.8095 Mpps`，每包时间预算仅 `6.72 ns`，在一颗 `3.0 GHz` 主频 CPU 上折合仅约 `20` 个时钟周期）。
 
-反观通用 Linux 内核协议栈：哪怕什么复杂业务逻辑都不跑，单颗现代 x86 物理核走完标准无状态 FIB 路由转发通常止步于 `2.0 Mpps` 左右；一旦挂上 `iptables` 规则链与 `nf_conntrack` 连接跟踪，单核包率更是跌至 `1.2 Mpps` 附近 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)（距离 `100G` 线速 `148.8 Mpps` 差出百倍）。Høiland-Jørgensen 等人在 CoNEXT 2018 论文中对内核单包耗时做了逐指令周期剖析，揪出了吞掉数百纳秒的四大元凶 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)：
+反观通用 Linux 内核协议栈：在 Høiland-Jørgensen 等人的 CoNEXT 2018 基准实测中，单颗物理核即使在最早的 `iptables raw` 表直接丢包也仅能达到 `4.8 Mpps`，开启 `nf_conntrack` 连接跟踪后跌至 `1.8 Mpps`，完整软件路由转发与 Linux IPVS 四层负载均衡单核更分别落在 `1.2`–`2.0 Mpps` 区间 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)（距离 `100G` 线速 `148.8 Mpps` 差出近百倍）。概括 Linux 协议栈的逐包路径，吞掉数百纳秒开销的四大主要来源如下：
 1. **`struct sk_buff` 分配、清零与释放**：每收到一帧都要在驱动里分配并初始化约 `256 B` 的 `sk_buff` 元数据头（跨越 4 条 `64 B` CPU Cache Line），仅内存分配器、原子引用计数增减与缓存行写失效就吃掉上百个时钟周期；
 2. **逐包 IOMMU / DMA 映射与取消映射**：未启用持久页池复用的传统驱动路径频繁操作 DMA 总线地址映射；
 3. **多层协议间接调用与锁开销**：从 NAPI 软中断进入 `netif_receive_skb()`，历经通用设备层、流量控制 `tc`、Netfilter 钩子链、路由表查表及 Spectre/Meltdown 缓解引入的间接分支开销（Retpoline）；
@@ -261,7 +260,7 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 1. **VFIO 用户态直接接管硬件（Kernel Bypass）**：通过 `dpdk-devbind.py` 解绑内核原生驱动（如 `mlx5_core` 或 `ice`；注：Mellanox/NVIDIA 网卡采用独特的 Bifurcated 分叉驱动架构，可在不解绑内核驱动下与内核共享硬件流表，但 Intel 系列网卡走标准 `vfio-pci` 时该网口会直接从 `ip link` 列表中从 `ip link` 列表中消失），借助 IOMMU 安全的 `vfio-pci` 驱动将网卡 PCIe BAR 配置空间与 DMA 描述符环直接 `mmap()` 映射进用户态进程虚拟地址空间 [[13]](https://doc.dpdk.org/guides/prog_guide/)。
 2. **PMD（Poll Mode Driver）零中断死循环轮询**：彻底关停网卡收发硬中断，将每条用户态工作线程（lcore）通过 CPU 亲和性与内核启动参数 `isolcpus` 钉死在独占物理核上，执行 `while (1) { rte_eth_rx_burst(...); }` 每次批量拉取 `32` 个包指针——零中断上下文切换、零系统调用、零调度抖动 [[13]](https://doc.dpdk.org/guides/prog_guide/)。
-3. **大页内存（Hugepages）+ 无锁环 + SIMD 向量化**：预先通过 `2 MiB` 或 `1 GiB` 大页内存分配固定对象池（`rte_mempool`），把原本数千页的页表项压缩为几条，几乎几乎消灭 CPU TLB Miss；配合 `rte_ring` 无锁环形队列与 AVX2 / AVX-512 指令一次并行解析 4–8 个报文头部，单颗现代物理核即可跑出 `60.0 Mpps` 级的 `64 B` 小包转发能力，仅需 2–3 颗物理核即可可以喂饱 `148.8 Mpps` 的 `100 Gbps` 线速。Google 在 NSDI 2016 发表的软负载均衡器 Maglev 正是凭借自研内核旁路批处理轮询引擎，仅用少量普通服务器就在单核千万包率下扛住了全球边缘入口洪峰 [[16]](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)。
+3. **大页内存（Hugepages）+ 无锁环 + SIMD 向量化**：预先通过 `2 MiB` 或 `1 GiB` 大页内存分配固定对象池（`rte_mempool`），把原本数千页的页表项压缩为几条，大幅压低 CPU TLB Miss；配合 `rte_ring` 无锁环形队列与 SIMD 向量化批处理，在 CoNEXT 2018 同一平台上单核丢弃可达 `43.5 Mpps`（多核线性扩展至 PCIe 总线瓶颈 `115 Mpps`）[[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)。Google 在 NSDI 2016 发表的软负载均衡器 Maglev 也凭借自研内核旁路批处理轮询引擎，单台普通服务器用 `5` 个收发线程（绑独立核）配合 `1` 个分发核即可跑满 `10 Gbps` 小包线速（实测逾 `12 Mpps`）[[16]](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)。
 
 然而，DPDK 的工程代价同样高昂：一是电费与算力硬税——哪怕半夜业务流量降到 `0 pps`，所有绑给 DPDK PMD 的独占核在 `top` 里永远显示 `100%` CPU 满载空转（虽可引入 Interrupt-DPDK 混合休眠模式，但会牺牲尾延迟确定性）；二是与 Linux 生态割裂——一旦网口被 `vfio-pci` 接管，内核没有了 `net_device`，SRE 赖以为生的 `ip addr`、`ip route`、`ss`、`tcpdump`、`iptables`、主机 BGP 守护进程（FRR/BIRD）全部无法直接作用于该网口，如需跑 TCP 甚至得在用户态自己重造一套协议栈（如 F-Stack / Seastar / VPP Host Stack）[[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[13]](https://doc.dpdk.org/guides/prog_guide/)。
 
@@ -273,20 +272,20 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 驱动仅将刚落入 Page Pool 内存页的报文起始/结束指针包装成极轻量的栈上结构 `struct xdp_buff`，直接调用 JIT 编译为原生机器码的 eBPF 函数，并根据返回值执行四路分流 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)：
 - **`XDP_DROP`（原地极速丢弃）**：遇到匹配黑名单或畸形特征的 DDoS 攻击包，直接回收该内存页槽位进入下一轮 DMA，连一字节内核元数据都不分配。在 CoNEXT 2018 基准实测中，单核原生 `XDP_DROP` 高达 `24.0 Mpps`（即 `24 Mpps`），Cloudflare 已将其全面部署于全球边缘节点在网卡最前线秒级粉碎数百 Mpps 的洪水攻击（详见 [NET-13](./13-edge-ddos-outages.md)）[[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)。
-- **`XDP_TX`（改写头部后从原网口弹回）**：eBPF 调用 `bpf_xdp_adjust_head()` 向前腾出几十字节空间，压入外层 IPIP 或 GUE 隧道头（指向一致性哈希选出的后端 Real Server），直接挂入当前网卡的 `tx_ring` 发走。Meta（Facebook）开源的四层负载均衡器 Katran 正是用 `XDP_TX` 替代了旧版 IPVS，不仅单核轻松突破千万包率，更因为无需独占物理核，得以把四层 LB 直接与普通业务混部在同一批机器上共享空闲 CPU [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)。
-- **`XDP_REDIRECT` + `AF_XDP`（零拷贝直送用户态套接字或另一张网卡）**：既可以把包直接转发到另一张物理网卡/`veth` 容器口（Cilium eBPF Host Routing 的核心加速手段，见 [NET-15](./15-k8s-service-ebpf.md)），也可以通过 Linux 4.18+ 引入的 `AF_XDP`（`XSK`）地址族将匹配的特定端口流量零拷贝导入用户态应用预先注册的连续内存块 UMEM [[14]](https://docs.kernel.org/networking/af_xdp.html)。`AF_XDP` 通过四条无锁单生产者/单消费者环形队列协同工作（用户态通过 Fill Ring 把空闲帧地址喂给内核驱动 DMA 收包，驱动通过 RX Ring 把收好包的描述符交给用户态；发包则经 TX Ring 提交、Completion Ring 回收），开启零拷贝驱动支持（`XDP_ZEROCOPY`）与首选忙轮询（Preferred Busy Polling）后，单核用户态收发可达 `16.0 Mpps`–`20 Mpps` [[14]](https://docs.kernel.org/networking/af_xdp.html)。
+- **`XDP_TX`（改写头部后从原网口弹回）**：eBPF 调用 `bpf_xdp_adjust_head()` 向前腾出几十字节空间，压入外层 IP-in-IP（及后续扩展的 GUE）隧道头指向一致性哈希选出的后端 Real Server，直接挂入当前网卡的 `tx_ring` 发走。Meta（Facebook）开源的四层负载均衡器 Katran 正是用 XDP 替代了旧版 IPVS（CoNEXT 2018 实测其单核吞吐 `5.2 Mpps`、6 核 `29.3 Mpps`，相对单核 `1.2 Mpps` 的 IPVS 提升逾 4 倍），更因为无需独占物理核，得以把四层 LB 直接与后端业务混部在同一批机器上共享空闲 CPU [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)。
+- **`XDP_REDIRECT` + `AF_XDP`（零拷贝直送用户态套接字或另一张网卡）**：既可以把包直接转发到另一张物理网卡/`veth` 容器口（Cilium eBPF Host Routing 的核心加速手段，见 [NET-15](./15-k8s-service-ebpf.md)），也可以通过 Linux 4.18+ 引入的 `AF_XDP`（`XSK`）地址族将匹配的特定端口流量零拷贝导入用户态应用预先注册的连续内存块 UMEM [[14]](https://docs.kernel.org/networking/af_xdp.html)。`AF_XDP` 通过四条无锁单生产者/单消费者环形队列协同工作（用户态通过 Fill Ring 把空闲帧地址喂给内核驱动 DMA 收包，驱动通过 RX Ring 把收好包的描述符交给用户态；发包则经 TX Ring 提交、Completion Ring 回收），在支持零拷贝驱动（`XDP_ZEROCOPY`）并配合 `XDP_USE_NEED_WAKEUP` 等减少系统调用开销的机制（以及内核 NAPI 的 `SO_PREFER_BUSY_POLL` 忙轮询选项）后，单核用户态即可获得千万级包率吞吐 [[14]](https://docs.kernel.org/networking/af_xdp.html)。
 - **`XDP_PASS`（无缝交还标准内核协议栈）**：凡是不属于快路径加速对象的报文——例如机架 BGP 路由协议（TCP `179`）、运维 SSH（TCP `22`）、ARP/NDP 邻居发现、ICMP 诊断包——只需返回一行 `XDP_PASS`，驱动照常为其分配 `sk_buff` 送进标准 Linux TCP/IP 栈。快路径拿走了千万级 pps 性能，控制面 100% 留住了 Linux 原生路由与运维工具 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)。
 
 部署 XDP 时必须盯紧三种挂载模式的巨大性能鸿沟（可用 `bpftool net show` 核验）：
 1. **Native / Driver XDP（`drv` 模式，生产必选）**：网卡驱动原生实现 `ndo_bpf` 钩子（主流 `mlx5`、`ice`、`i40e`、`ixgbe`、`virtio_net` 均已支持），早于 `sk_buff` 执行，单核可达 `24.0 Mpps`；
 2. **Offloaded XDP（`hw` 模式）**：直接将 eBPF 字节码编译卸载至支持可编程核的 SmartNIC（如 Netronome Agilio）硬件上执行，甚至零占宿主机 CPU；
-3. **Generic XDP（`skb` 兼容回退模式，严禁误用于抗压生产）**：当老旧或虚拟网卡驱动不支持原生 XDP、而命令未显式指定 `xdpdrv` 时，内核会自动回退到已经分配完 `sk_buff` 之后才调用 eBPF 程序，单核性能骤跌至约 `4.5 Mpps`，失去了免分配 `sk_buff` 的核心红利 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)。
+3. **Generic XDP（`skb` 兼容回退模式，严禁误用于抗压生产）**：当老旧或虚拟网卡驱动不支持原生 XDP、而命令未显式指定 `xdpdrv` 时，内核会自动回退到已经分配完 `sk_buff` 之后才调用 eBPF 程序，失去了免分配 `sk_buff` 的核心红利（注：CoNEXT 2018 中测得的单核 `4.5 Mpps` 实为原生 XDP 更新计数后执行 `XDP_PASS` 交回 `iptables raw` 丢弃的开销对照，并非 Generic XDP 基准）[[12]](https://dl.acm.org/doi/10.1145/3281411.3281443)。
 
 把上述六种数据面路径在单颗现代 x86 物理核处理 `64 B`（`64B`）最小帧时的典型包率与 `100G` 线速天花板 `148.8 Mpps` 放在同一把标尺下对比，量级分野一目了然：
 
 ![单核 64B 包率差出数十倍，DPDK 与原生 XDP 跨过千万级门槛](assets/09-microburst-kernel-bypass/fig-07.svg)
 
-补充一点：如果你的瓶颈并非「每秒千万个 `64 B` 小包」，而是「用户态存储服务或视频网关通过标准 TCP/UDP 发送数 `GiB/s` 大块载荷时，`send()` 系统调用里的 `copy_from_user()` 内存拷贝吃光了 CPU」，你根本不需要去改写 DPDK 或 XDP——在 Linux 6.0+ 内核中直接使用 `io_uring` 的零拷贝发送原语 `IORING_OP_SEND_ZC`（底层演进自 `MSG_ZEROCOPY`）[[17]](https://docs.kernel.org/networking/msg_zerocopy.html)。内核直接将用户态缓冲区的物理页固定（Pin Pages）并挂入 `sk_buff` 的分散-聚集片段数组 `skb_shinfo(skb)->frags[]` 交由网卡 DMA 发送，待网卡收到对端 TCP ACK（或网卡发包完成）后再通过 `io_uring` 完成队列（CQE 二次通知 `IORING_CQE_F_NOTIF`）告知用户态可安全复用该内存块，在大于 `4 KiB`–`16 KiB` 载荷下可直接省去 `30%`–`50%` 的发送端访存带宽与 CPU 占用 [[17]](https://docs.kernel.org/networking/msg_zerocopy.html)。
+补充一点：如果你的瓶颈并非「每秒千万个 `64 B` 小包」，而是「用户态存储服务或视频网关通过标准 TCP/UDP 发送数 `GiB/s` 大块载荷时，`send()` 系统调用里的 `copy_from_user()` 内存拷贝吃光了 CPU」，你根本不需要去改写 DPDK 或 XDP——在 Linux 6.0+ 内核中直接使用 `io_uring` 的零拷贝发送原语 `IORING_OP_SEND_ZC`（底层演进自 `MSG_ZEROCOPY`）[[17]](https://docs.kernel.org/networking/msg_zerocopy.html)。内核直接将用户态缓冲区的物理页固定（Pin Pages）并挂入 `sk_buff` 的分散-聚集片段数组 `skb_shinfo(skb)->frags[]` 交由网卡 DMA 发送，待网卡完成 DMA 发送并确认数据不再被重传引用后，再通过 `io_uring` 完成队列（CQE 二次通知 `IORING_CQE_F_NOTIF`）告知用户态可安全复用该内存块；根据内核 `MSG_ZEROCOPY` 文档，此类页固定与完成通知零拷贝机制通常在单次写入超过约 `10 KB` 时才能抵消额外开销并体现出显著的 CPU 节省 [[17]](https://docs.kernel.org/networking/msg_zerocopy.html)。
 
 ## 第 5 章 · 生产误区：盲目调大缓冲制造 Bufferbloat，盲目上 DPDK 丢掉可观测性
 
@@ -299,18 +298,16 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 ![云原生与四层网关优先选 XDP/AF_XDP，专有转发网元再上 DPDK](assets/09-microburst-kernel-bypass/fig-08.svg)
 
 - **默认基线选「标准内核栈 + GRO/TSO + `tc fq`（EDT）」**：涵盖 `95%` 以上的业务微服务 Pod、RPC 通信、数据库与分布式存储节点。标准内核栈虽然 `64B` 小包转发停在 `1.2–2.0 Mpps`，但在开启 GRO/TSO 后单颗物理核足以跑满 `25G/100G` 大包吞吐，配合 `IORING_OP_SEND_ZC` 还能进一步砍掉发送端内存拷贝；最关键的是 NAPI 空闲时 CPU 占用接近 `0%`，且 `ss`、`tcpdump`、`perf`、`SKB_DROP_REASON` 等排障生态 `100%` 原生可用。
-- **云原生快路径与边缘入口首选「Native XDP / `AF_XDP`」**：适用于任意任播边界 DDoS 清洗、L4 LB（四层负载均衡，如 Katran / Cilium Maglev 模式）、高频行情接入或自定义 UDP/QUIC 网关。原生驱动模式单核提供 `16.0–24.0 Mpps` 的极速处理能力（支持 Linux 5.18+ XDP Multi-Buffer 处理巨型帧与 TSO 大包），无需独占物理核空转，业务低谷期 CPU 自动释放给同机混部的计算容器，同时靠 `XDP_PASS` 完整保留内核 BGP 控制面与 `netdev` 接口 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)。
-- **专有硬件级转发网元才上「DPDK 全轮询旁路」**：仅当业务属于公有云多租户 VPC 虚拟路由器、电信级 5G UPF / NFV 网元、硬件安全防火墙，或者确需单核 `60.0 Mpps` 级极限线速与亚微秒确定性转发抖动、且团队具备专职数据面研发能力自行维护用户态控制面同步（如 Linux CP 插件同步路由至 VPP）、`dpdk-pdump` 抓包管线及独占核隔离巡检时，才值得承担 `isolcpus` `100%` 空转与脱离内核标准生态的重税 [[13]](https://doc.dpdk.org/guides/prog_guide/)。
+- **云原生快路径与边缘入口首选「Native XDP / `AF_XDP`」**：适用于任播边界 DDoS 清洗、L4 LB（四层负载均衡，如 Katran / Cilium Maglev 模式）、高频行情接入或自定义 UDP/QUIC 网关。原生驱动模式单核 `XDP_DROP` 可达 `24.0 Mpps`、四层负载均衡（Katran）单核实测 `5.2 Mpps`（支持 Linux 5.18+ XDP Multi-Buffer 处理巨型帧大包），无需独占物理核空转，业务低谷期 CPU 自动释放给同机混部的计算容器，同时靠 `XDP_PASS` 完整保留内核 BGP 控制面与 `netdev` 接口 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[15]](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)。
+- **专有硬件级转发网元才上「DPDK 全轮询旁路」**：仅当业务属于公有云多租户 VPC 虚拟路由器、电信级 5G UPF / NFV 网元、硬件安全防火墙，或者确需单核数十 Mpps 级极限包率（CoNEXT 2018 同平台实测单核 `43.5 Mpps`）与亚微秒级转发抖动控制、且团队具备专职数据面研发能力自行维护用户态控制面同步（如 Linux CP 插件同步路由至 VPP）、`dpdk-pdump` 抓包管线及独占核隔离巡检时，才值得承担 `isolcpus` `100%` 空转与脱离内核标准生态的重税 [[12]](https://dl.acm.org/doi/10.1145/3281411.3281443) [[13]](https://doc.dpdk.org/guides/prog_guide/)。
 
 同理，在交换机缓冲选型上必须严守「东西向浅缓冲 + ECN，南北向跨地域边界深缓冲」的物理分工：
-- **机架 ToR 与 Clos Leaf/Spine 坚持浅缓冲商用芯片**：机房内部物理 RTT 仅 `50`–`200 μs`，浅缓冲（`32`–`132 MiB`）配合浅阈值 ECN（`65 包`）强迫发送端把排队水位锁死在百微秒以内；
-- **跨地域 DCI / 互联网边界路由器使用深缓冲芯片（如 Jericho2 `8 GiB` HBM）**：跨洋或跨省专线 RTT 高达 `30`–`150 ms`（见 [NET-10](./10-dci-backbone-srv6.md)），且公网客户端不支持 DCTCP，必须依靠毫秒级深缓冲承接长肥管道（Long Fat Network）的慢启动突发与速率降档汇聚。
+- **机架 ToR 与 Clos Leaf/Spine 坚持浅缓冲商用芯片**：机房内部物理 RTT 仅 `50`–`200 μs`，浅缓冲（`32`–`165 MB`）配合浅阈值 ECN（如 `10 Gbps` 口 `65 包`，更高速率按 $`(C \times \text{RTT})/7`$ 设定）强迫发送端把排队水位锁死在百微秒以内；
+- **跨地域 DCI / 互联网边界路由器使用深缓冲芯片（如 Jericho2 `8 GB` HBM）**：跨洋或跨省专线 RTT 高达 `30`–`150 ms`（见 [NET-10](./10-dci-backbone-srv6.md)），且公网客户端不支持 DCTCP，必须依靠毫秒级深缓冲承接长肥管道（Long Fat Network）的慢启动突发与速率降档汇聚。
 
 ### 5.2 三起典型反模式与故障复盘
 
-> 说明：本节案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-#### 误区一：拿深缓冲或盲调大规模队列掩盖 Incast，酿成毫秒级队头膨胀（Bufferbloat）
+#### 【示意】误区一：拿深缓冲或盲调大规模队列掩盖 Incast，酿成毫秒级队头膨胀（Bufferbloat）
 
 现象：某混合业务机架同时部署了离线批量备份节点与在线低时延键值查询（P99 目标 `< 2 ms`）。由于备份拉取偶尔触发 ToR 端口 `tx_discards` 丢包，网络工程师为求「零丢包」，将该机架更换为深缓冲板卡（单队列可缓存超 `30 MiB`）并将宿主机 `txqueuelen` 与网卡 `rx_ring` 全部拉到顶，同时维持默认 CUBIC 拥塞控制未开 ECN。改动后端口丢包率确实降到了 `0`，但在线键值查询的 P99 延迟从 `1.1 ms` 恶化至 `26 ms`，线上大面积超时告警。
 
@@ -318,17 +315,17 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 正解：立即恢复浅缓冲动态阈值配置，将离线备份流量划入低优先级差分服务队列（DSCP `CS1` 映射独立低权重调度队列），并对东西向全量开启 `DCTCP + ECN` 与宿主机 `tc fq` 步调——零丢包靠的是在 `100 KiB` 浅水位提前通知降速，绝不能靠修一座几十兆的死水库把低时延小包淹死在里面 [[6]](https://dl.acm.org/doi/10.1145/1851182.1851192) [[18]](https://queue.acm.org/detail.cfm?id=2071893)。
 
-#### 误区二：单边切 DCTCP 却遇服务端 `tcp_ecn=2` 被动失配或中间盒洗白 ECN 位
+#### 【示意】误区二：单边切 DCTCP 却遇对端 `tcp_ecn=0` 禁用 ECN 或中间盒洗白 ECN 位
 
 现象：某推荐系统客户端集群为治理 Incast，通过配置中心将客户端内核统一修改为 `net.ipv4.tcp_congestion_control=dctcp`，但上线后 `200 ms` 尾延迟毛刺非但没减，重传率反而比原来用 CUBIC 时还高出 `40%`。
 
 根因剖析：值班 SRE 在客户端执行 `ss -ti dst <分片服务端IP>` 检查活跃连接，发现输出里显示的是 `dctcp wscale:7,7 rto:204 ...` 却没有任何 `ecn` 字样。进一步排查揪出两处断裂：
-1. Linux 发行版默认的 `net.ipv4.tcp_ecn` 值为 `2`（被动模式：对方发 `SYN` 请求 ECN 我才答应，我自己主动发起 `SYN` 时绝不请求 ECN） [[19]](https://docs.kernel.org/networking/ip-sysctl.html) [[9]](https://docs.kernel.org/networking/dctcp.html)。推荐客户端作为主动 `connect()` 发起方，只改了 `tcp_congestion_control=dctcp` 却忘了将主动方 `net.ipv4.tcp_ecn` 设为 `1`，导致三次握手根本没有协商开启 ECN；而没有 ECN 信号的 DCTCP 被迫退化回慢反应丢包恢复。
+1. 尽管 Linux 内核中 `tcp_dctcp` 带有 `TCP_CONG_NEEDS_ECN` 标志，即便主动端维持默认的 `net.ipv4.tcp_ecn=2`（被动模式：仅对普通拥塞控制接受入向 ECN、不主动发起） [[19]](https://docs.kernel.org/networking/ip-sysctl.html) [[9]](https://docs.kernel.org/networking/dctcp.html)，内核仍会自动发出带 ECN 协商标志的 `SYN`；但如果分片服务端仍跑在传统拥塞控制且将 `net.ipv4.tcp_ecn` 显式关成了 `0`（禁用 ECN），三次握手就会拒绝 ECN，导致客户端的 DCTCP 无法协商开启 ECN 而退化回丢包恢复。
 2. 更有甚者，跨安全区的另一组节点虽然双端都配了 `tcp_ecn=1`，握手也协商出了 `ecn`，但中间串接的一台老旧旁路流量审计设备在重写 IP 头校验和时将 `ToS` 字节低 2 位清零（ECN Bleaching，洗白了交换机打上的 `CE=11`），导致交换机 `ecn_marked_packets` 飞速上涨，接收端 `nstat -az | grep TcpExtTCPECNRecv` 却恒为 `0`，发送端盲目冲刺直至撞爆队列尾丢包。
 
-正解：启用 DCTCP 必须作为端到端工程变更执行——客户端与服务端统一配置 `net.ipv4.tcp_ecn=1` 及 `tcp_ecn_fallback=1`，上线后用 `ss -ti` 验收活跃连接必须同时带有 `dctcp` 与 `ecn` 标志，并在收发双端用 `tcpdump -ni eth0 -vvv 'tcp'` 抽检抓包确认 IP 头显示 `[tos 0x2,ECT(0)]` 及拥塞时能看到 `[tos 0x3,CE]` [[8]](https://datatracker.ietf.org/doc/html/rfc8257) [[9]](https://docs.kernel.org/networking/dctcp.html)。
+正解：启用 DCTCP 必须作为端到端工程变更执行——客户端与服务端统一启用 `dctcp` 并确保 `net.ipv4.tcp_ecn` 不为 `0`（推荐双端设为 `1` 以覆盖非 DCTCP 连接，`tcp_ecn_fallback` 默认即为 `1`），上线后用 `ss -ti` 验收活跃连接必须同时带有 `dctcp` 与 `ecn` 标志，并在收发双端用 `tcpdump -ni eth0 -vvv 'tcp'` 抽检抓包确认 IP 头显示 `[tos 0x2,ECT(0)]` 及拥塞时能看到 `[tos 0x3,CE]` [[8]](https://datatracker.ietf.org/doc/html/rfc8257) [[9]](https://docs.kernel.org/networking/dctcp.html)。
 
-#### 误区三：DPDK 网关漏配内核完全隔离（`isolcpus` / `nohz_full`）引发周期性全口断流
+#### 【示意】误区三：DPDK 网关漏配内核完全隔离（`isolcpus` / `nohz_full`）引发周期性全口断流
 
 现象：某自研 DPDK 四层转发网关平时压测 `40 Mpps` 稳如泰山，但投入生产后每隔整点就会出现持续 `15`–`40 ms` 的网卡硬件丢包洪峰（通过 DPDK `xstats` 读到 `rx_missed_errors` 每次上涨数十万包），期间大量长连接超时重传。
 
@@ -342,15 +339,15 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 ![尾延迟毛刺与丢包按交换机水位、ECN 闭环与主机包率三路定界](assets/09-microburst-kernel-bypass/fig-09.svg)
 
-- [ ] **1. 排除分钟级均值假象，直接核查交换机出向丢包计数**：登录疑似汇聚瓶颈的 ToR/Leaf 交换机（或查监控原始计数器），间隔 `5 s` 对比目标服务器下联口的出向丢包增量（SONiC `show queue counters <iface>`、EOS `show interfaces <iface> counters discards` 或 SNMP `ifOutDiscards` / `tx_discards`）。判据：只要 `tx_discards` / `uc_drop_packets` 增量 `> 0` 且物理层 `FCS/CRC` 为 `0`，无论分钟级带宽利用率显示 `5%` 还是 `20%`，100% 确诊为交换机出向队列微突发溢出。
+- [ ] **1. 排除分钟级均值假象，直接核查交换机出向丢包计数**：登录疑似汇聚瓶颈的 ToR/Leaf 交换机（或查监控原始计数器），间隔 `5 s` 对比目标服务器下联口的出向丢包增量（SONiC `show queue counters <iface>`、EOS `show interfaces <iface> counters discards` 或 SNMP `ifOutDiscards` / `tx_discards`）。判据：若 `tx_discards` / `uc_drop_packets` 增量 `> 0` 且物理层 `FCS/CRC` 为 `0`，在排除出向 ACL/QoS 策略限速、MTU 越限丢弃与单一成员链路持续拥塞后，即可定位为交换机出向队列微突发溢出。
 - [ ] **2. 读取交换机片上 MMU 峰值水位（BST）与动态阈值档位**：在交换机执行 `show buffer-pool watermark` / Broadcom BST 峰值查询，对比出向队列峰值字节数与当前共享池动态阈值系数 $`\alpha`$。判据：若单口峰值水位频繁顶到 `1`–`2 MiB` 上限触发尾丢包，核查该队列动态阈值是否被误配在极低档位（如 $`\alpha = 1/8`$），按规范恢复至合理档位（如 $`\alpha = 1`$ 或 `2`）并转入第 3–6 步治本。
 - [ ] **3. 开启硬件丢包镜像（MoD）或 INT 锁定同步扇入源**：对持续发生微突发尾丢包的 ToR 端口临时挂载 Mirror-on-Drop（MoD）规则将丢弃包前 `128 B` 镜像至采集机抓包（支持 INT 的网络直接查遥测队列高延迟跳点）。判据：统计同一毫秒内被丢弃报文的源 IP 分布；若出现数十个存储/缓存/计算分片源 IP 指向同一目标聚合 IP，即锁定 Partition/Aggregate TCP Incast 现场（可用 `python3 tools/arith.py burst <F> <in_G> <out_G> <us>` 复核突发规模）。
 - [ ] **4. 核对主机侧 TCP `RTO_MIN` 放大现场与东西向路由兜底**：在慢请求发送端执行 `ss -ti dst <聚合端IP>` 与 `nstat -az | grep -E 'TcpRetransSegs|TCPLostRetransmit|TCPSynRetrans'`。判据：若观察到 `retrans` 伴随 `rto:204`（约 `200 ms`）且应用超时毛刺恰好卡在 `200 ms` 整数倍，除开启 ECN/DCTCP 外，可对机房内部子网路由按需下调 `ip route change <机房CIDR> ... rto_min 5ms` 切断百毫秒死等放大。
-- [ ] **5. 验收双端 ECN 与 DCTCP 握手生效状态**：在收发双端同时核查 `sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_ecn`，并跑 `ss -ti` 检查已建立长连接属性。判据：主动建连方与被动监听方 `tcp_ecn` 均须设为 `1`（不能留在默认被动值 `2` 或关闭值 `0`），且 `ss -ti` 输出中必须同时出现 `dctcp` 与 `ecn`（若只见 `dctcp` 不见 `ecn`，说明握手未协商出 ECN，算法已退化失效）。
-- [ ] **6. 对齐交换机 ECN 浅队列阈值 $`K`$ 与主机 CE 收包计数器**：对比交换机端口 `ecn_marked_packets`（`Cepkts`）增量与接收端主机 `nstat -az | grep -E 'TcpExtTCPECNRecv|IpExtInCEPkts'` 增量，必要时用 `tcpdump -ni eth0 -vvv -c 50 'tcp'` 抽查 IP 头低 2 位。判据：`100 Gbps` 口 DCTCP 标记阈值 $`K`$ 宜设在约 `65 包`（`100 KiB`）量级；若交换机 `ecn_marked_packets` 上涨而接收端 `IpExtInCEPkts == 0`，说明路径中间防火墙或负载均衡器洗白了 IP `ToS` 低 2 位，必须修复中间设备透传策略。
+- [ ] **5. 验收双端 ECN 与 DCTCP 握手生效状态**：在收发双端同时核查 `sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_ecn`，并跑 `ss -ti` 检查已建立长连接属性。判据：严禁任何一端停留在关闭值 `tcp_ecn=0`（若仅使用 `dctcp`，内核凭 `TCP_CONG_NEEDS_ECN` 在默认 `2` 下也会协商 ECN，但统一设为 `1` 可避免非 DCTCP 拥塞控制主动建连漏协商），且 `ss -ti` 输出中必须同时出现 `dctcp` 与 `ecn`（若只见 `dctcp` 不见 `ecn`，说明握手未协商出 ECN，算法已退化失效）。
+- [ ] **6. 对齐交换机 ECN 浅队列阈值 $`K`$ 与主机 CE 收包计数器**：对比交换机端口 `ecn_marked_packets`（`Cepkts`）增量与接收端主机 `nstat -az | grep -E 'TcpExtTCPECNRecv|IpExtInCEPkts'` 增量，必要时用 `tcpdump -ni eth0 -vvv -c 50 'tcp'` 抽查 IP 头低 2 位。判据：`10 Gbps` 口 DCTCP 标记阈值 $`K`$ 经典经验值约 `65 包`（`100 KB`），`100 Gbps` 口需按 $`(C \times \text{RTT})/7`$ 相应上调（如 `100 μs` RTT 下理论下限约 `119 包` / `179 KB`）；若交换机 `ecn_marked_packets` 上涨而接收端 `IpExtInCEPkts == 0`，说明路径中间防火墙或负载均衡器洗白了 IP `ToS` 低 2 位，必须修复中间设备透传策略。
 - [ ] **7. 启用宿主机 `tc fq` 与 EDT 步调拆散 `64 KiB` TSO 突发**：在微突发发送端执行 `tc -s qdisc show dev eth0` 检查根队列调度器及 `ss -ti` 中的 `pacing_rate`。判据：高速物理网口应挂载 `fq`（Fair Queue，支持 Earliest Departure Time 时间轮步调，`throttled` 计数正常递增），避免 `pfifo_fast` 下 `64 KiB` TSO 大包以线速背靠背砸向浅缓冲 ToR。
 - [ ] **8. 核查单机百万包率软中断瓶颈与 `sk_buff` 分配热点**：当小包场景带宽未满但丢包时，运行 `sar -n DEV 1 3` 看 `rxpck/s`（pps）、`mpstat -P ALL 1 3` 看单核 `%soft`，并用 `perf top -C <高负载核>` 采样内核热点函数。判据：若单核 pps 卡在 `1.2`–`2.0 Mpps`、`%soft` 达 `100%`，且火焰图顶部被 `__alloc_skb`、`kmem_cache_alloc`、`nf_hook_slow` 占据，说明已触及通用内核栈单核包率墙，需评估 `NOTRACK` 旁路或引入 XDP 快路径。
-- [ ] **9. 审计 XDP 程序挂载模式（严防误落入 `skb` 兼容慢路径）**：在启用 XDP 的四层 LB 或清洗节点执行 `bpftool net show dev eth0`（或 `ip link show dev eth0`）与 `ethtool -S eth0 | grep xdp`。判据：生产环境必须显示 `xdp` / `drv`（Native 原生驱动模式，单核 `24.0 Mpps` 级）或 `hw`；若显示 `xdpgeneric` / `skb`（单核仅约 `4.5 Mpps`），说明网卡未走原生驱动钩子，需升级网卡驱动或改用显式 `xdpdrv` 标志重新挂载。
+- [ ] **9. 审计 XDP 程序挂载模式（严防误落入 `skb` 兼容慢路径）**：在启用 XDP 的四层 LB 或清洗节点执行 `bpftool net show dev eth0`（或 `ip link show dev eth0`）与 `ethtool -S eth0 | grep xdp`。判据：生产环境必须显示 `xdp` / `drv`（Native 原生驱动模式，单核 `XDP_DROP` 可达 `24.0 Mpps` 级）或 `hw`；若显示 `xdpgeneric` / `skb`（报文已分配 `sk_buff`，退化至常规协议栈量级），说明网卡未走原生驱动钩子，需升级网卡驱动或改用显式 `xdpdrv` 标志重新挂载。
 - [ ] **10. 排查 `AF_XDP` 零拷贝队列分流与 UMEM 环饥饿**：对采用 `AF_XDP` 的高性能用户态网关，执行 `ethtool -n eth0` 检查硬件流导向（`ntuple`）规则与 `ethtool -S eth0 | grep -E 'xsk|rx_xdp_redirect'`。判据：发往 `AF_XDP` 的业务流必须通过 RSS 或 `ethtool -N` 隔离至专属硬件队列并开启 `XDP_ZEROCOPY`；若出现零拷贝接收丢包，重点排查用户态进程是否未及时往 Fill Ring 补充空闲 UMEM 帧描述符。
 - [ ] **11. 巡检 DPDK 专有节点的物理核完全隔离与大页内存水位**：在 DPDK 宿主机核查 `/proc/cmdline`、`/proc/meminfo | grep HugePages` 以及 `ps -eLo psr,comm,pcpu | awk '$1 >= 4'`（检查是否有杂散线程混入轮询核）。判据：所有 PMD 轮询核必须同时配置 `isolcpus`、`nohz_full` 与 `rcu_nocbs`，核上除 PMD 线程外不得出现任何守护进程或网卡硬中断；`HugePages_Free` 充足且无跨 NUMA 节点内存借用。
 - [ ] **12. 大块传输 CPU 访存饱和时评估 `io_uring` 发送零拷贝**：在单流吞吐高但 `perf top` 显示 `copy_user_enhanced_fast_string` / `_copy_from_iter` 吃掉大量 CPU 的存储或流媒体节点，检查内核版本（`uname -r >= 6.0`）与网卡 `ethtool -k eth0 | grep scatter-gather`。判据：确认 `scatter-gather: on` 与硬件校验和卸载开启后，优先在应用层接入 `IORING_OP_SEND_ZC`（或 `MSG_ZEROCOPY`）消除用户态拷贝，无需盲目改造整套 DPDK 用户态 TCP 栈。
@@ -370,9 +367,9 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 [2] Abhijit K. Choudhury & Ellen L. Hahne. Dynamic Queue Length Thresholds for Shared-Memory Packet Switches (IEEE/ACM Transactions on Networking, 1998) [https://doi.org/10.1109/90.664262](https://doi.org/10.1109/90.664262)
 
-[3] Qiao Zhang, Vincent Liu, Hongyi Zeng, Arvind Krishnamurthy & Thomas Anderson. High-Resolution Measurement of Data Center Microbursts (ACM IMC, 2017) [https://dl.acm.org/doi/10.1145/3131365.3131375](https://dl.acm.org/doi/10.1145/3131365.3131375)
+[3] Qiao Zhang, Vincent Liu, Hongyi Zeng & Arvind Krishnamurthy. High-Resolution Measurement of Data Center Microbursts (ACM IMC, 2017) [https://dl.acm.org/doi/10.1145/3131365.3131375](https://dl.acm.org/doi/10.1145/3131365.3131375)
 
-[4] Broadcom Inc. Merchant Silicon Switch Architecture: Trident, Tomahawk and Jericho Product Briefs (2023) [https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)
+[4] Broadcom Inc. StrataXGS Switch Solutions (Trident and Tomahawk Ethernet Switch Product Family) [https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs](https://www.broadcom.com/products/ethernet-connectivity/switching/strataxgs)
 
 [5] Vijay Vasudevan, Amar Phanishayee, Hiral Shah, Elie Krevat, David G. Andersen, Gregory R. Ganger, Garth A. Gibson & Brian Mueller. Safe and Effective Fine-grained TCP Retransmissions for Datacenter Communication (ACM SIGCOMM, 2009) [https://dl.acm.org/doi/10.1145/1592568.1592604](https://dl.acm.org/doi/10.1145/1592568.1592604)
 
@@ -384,9 +381,9 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 [9] Linux Kernel Organization. Data Center TCP (DCTCP) Congestion Control Documentation (Documentation/networking/dctcp.rst) (2024) [https://docs.kernel.org/networking/dctcp.html](https://docs.kernel.org/networking/dctcp.html)
 
-[10] Stanislav Fomichev, Eric Dumazet & Willem de Bruijn. Replacing HTB with EDT and BPF (Linux Plumbers Conference, 2018) [https://lpc.events/event/2/contributions/71/](https://lpc.events/event/2/contributions/71/)
+[10] Stanislav Fomichev, Eric Dumazet, Willem de Bruijn, Vlad Dumitrescu, Bill Sommerfeld & Peter Oskolkov. Replacing HTB with EDT and BPF (Netdev 0x14, 2020) [https://netdevconf.info/0x14/session.html?talk-replacing-HTB-with-EDT-and-BPF](https://netdevconf.info/0x14/session.html?talk-replacing-HTB-with-EDT-and-BPF)
 
-[11] Changhoon Kim, Anirudh Sivaraman, Naga Katta, Antonin Bas, Advait Dixit & Lawrence J. Wobker. In-band Network Telemetry (INT) via Programmable Dataplanes (ACM SIGCOMM SOSR 2015) [https://p4.org/wp-content/uploads/sites/53/p4-spec/docs/INT_v2_0.pdf](https://p4.org/wp-content/uploads/sites/53/p4-spec/docs/INT_v2_0.pdf)
+[11] The P4.org Applications Working Group. In-band Network Telemetry (INT) Dataplane Specification, Version 2.0 (2020) [https://p4.org/wp-content/uploads/sites/53/p4-spec/docs/INT_v2_0.pdf](https://p4.org/wp-content/uploads/sites/53/p4-spec/docs/INT_v2_0.pdf)
 
 [12] Toke Høiland-Jørgensen, Jesper Dangaard Brouer, Daniel Borkmann, John Fastabend, Tom Herbert, David Ahern & David Miller. The eXpress Data Path: Fast Programmable Packet Processing in the Operating System Kernel (ACM CoNEXT, 2018) [https://dl.acm.org/doi/10.1145/3281411.3281443](https://dl.acm.org/doi/10.1145/3281411.3281443)
 
@@ -396,9 +393,9 @@ DPDK 的设计哲学极其干脆：既然 Linux 内核协议栈为了通用性�
 
 [15] Nikita Shirokov & Ranjeeth Dasineni. Open-sourcing Katran, a Scalable Network Load Balancer (Meta Engineering Blog, 2018) [https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/](https://engineering.fb.com/2018/05/22/open-source/open-sourcing-katran-a-scalable-network-load-balancer/)
 
-[16] Daniel E. Eisenbud, Cheng Yi, Carlo Contavalli, Cody Smith, Roman Kononov, Eric Mann-Hielscher, Ardas Cilingiroglu, Bin Cheyney, Wentao Shang & Jinnah Dylan Hosein. Maglev: A Fast and Reliable Software Network Load Balancer (USENIX NSDI, 2016) [https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)
+[16] Danielle E. Eisenbud, Cheng Yi, Carlo Contavalli, Cody Smith, Roman Kononov, Eric Mann-Hielscher, Ardas Cilingiroglu, Bin Cheyney, Wentao Shang & Jinnah Dylan Hosein. Maglev: A Fast and Reliable Software Network Load Balancer (USENIX NSDI, 2016) [https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)
 
-[17] Linux Kernel Organization. Zero Copy Sending with io_uring (IORING_OP_SEND_ZC) (2024) [https://docs.kernel.org/networking/msg_zerocopy.html](https://docs.kernel.org/networking/msg_zerocopy.html)
+[17] Linux Kernel Organization. MSG_ZEROCOPY (Documentation/networking/msg_zerocopy.rst) [https://docs.kernel.org/networking/msg_zerocopy.html](https://docs.kernel.org/networking/msg_zerocopy.html)
 
 [18] Jim Gettys & Kathleen Nichols. Bufferbloat: Dark Buffers in the Internet (ACM Queue / Communications of the ACM, 2011) [https://queue.acm.org/detail.cfm?id=2071893](https://queue.acm.org/detail.cfm?id=2071893)
 

@@ -1,10 +1,10 @@
 {
   "type": "table",
-  "title": "商用浅缓冲芯片按端口摊薄仅数 MiB，远小于广域网深缓冲",
-  "subtitle": "数据中心商用交换芯片片上 SRAM 与骨干路由器片外 HBM 缓冲规格对比",
+  "title": "商用浅缓冲芯片按 100G 口摊薄不足 1 MB，远小于广域网深缓冲",
+  "subtitle": "数据中心商用交换芯片片上 SRAM 与骨干路由器片外 HBM 缓冲规格对比（全双工容量口径）",
   "columns": [
     "芯片世代与角色",
-    "总交换容量",
+    "全双工总容量",
     "缓冲介质与总量",
     "每 100G 口均摊",
     "100G 满载排空时间"
@@ -13,36 +13,36 @@
     [
       "Broadcom Trident 3（ToR）",
       "3.2 Tbps",
-      "片上 SRAM 32 MiB",
-      "1.00 MiB",
-      "83.9 μs"
+      "片上 SRAM 32 MB",
+      "1.00 MB",
+      "80.0 μs"
     ],
     [
       "Broadcom Tomahawk 3（Leaf/Spine）",
       "12.8 Tbps",
-      "片上 SRAM 64 MiB",
-      "0.50 MiB",
-      "41.9 μs"
+      "片上 SRAM 64 MB",
+      "0.50 MB",
+      "40.0 μs"
     ],
     [
       "Broadcom Tomahawk 5（高密 Spine）",
       "51.2 Tbps",
-      "片上 SRAM 132 MiB",
-      "0.26 MiB",
-      "21.6 μs"
+      "片上 SRAM 165 MB",
+      "0.32 MB",
+      "25.8 μs"
     ],
     [
       "Broadcom Jericho2（广域边界路由）",
-      "10.0 Tbps",
-      "片外 HBM 8 GiB",
-      "81.92 MiB",
-      "6.87 ms"
+      "4.8 Tbps",
+      "片外 HBM 8 GB",
+      "166.7 MB",
+      "13.3 ms"
     ]
   ],
   "highlight_row": 2,
   "tone": "risk",
   "callout": {
-    "text": "交换带宽翻 16 倍时片上 SRAM 仅增约 4 倍，单口微秒级吸收余量随代际持续收窄"
+    "text": "交换带宽翻 16 倍时片上 SRAM 仅增约 5 倍，单口微秒级吸收余量随代际持续收窄"
   },
   "source": "来源：Broadcom 公开芯片规格书与本文端口折算"
 }

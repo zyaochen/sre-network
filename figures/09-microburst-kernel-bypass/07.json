@@ -9,41 +9,41 @@
   },
   "rows": [
     {
-      "label": "Linux 内核栈（iptables + conntrack）",
+      "label": "Linux 内核栈（IPVS 四层负载均衡）",
       "value": 1.2,
       "tone": "risk",
-      "note": "逐包分配 sk_buff 与状态查表"
+      "note": "CoNEXT 2018 Table 2 单核实测"
     },
     {
-      "label": "Linux 内核栈（无状态路由转发）",
-      "value": 2.0,
+      "label": "Linux 内核栈（iptables + conntrack 丢弃）",
+      "value": 1.8,
+      "tone": "risk",
+      "note": "CoNEXT 2018 §4.1 单核实测"
+    },
+    {
+      "label": "Linux 内核栈（iptables raw 丢弃）",
+      "value": 4.8,
       "tone": "base",
-      "note": "FIB 最长前缀匹配转发"
+      "note": "最早表丢弃，XDP_PASS 叠加后 4.5 Mpps"
     },
     {
-      "label": "Generic XDP（skb 兼容模式）",
-      "value": 4.5,
-      "tone": "base",
-      "note": "已分配 sk_buff，仅做功能验证"
-    },
-    {
-      "label": "AF_XDP 零拷贝（UMEM 用户态环）",
-      "value": 16.0,
+      "label": "Native XDP（Katran L4 负载均衡）",
+      "value": 5.2,
       "tone": "contrast",
-      "note": "XDP_REDIRECT 直送用户态"
+      "note": "CoNEXT 2018 Table 2 单核实测"
     },
     {
-      "label": "Native XDP（驱动层 DROP / TX）",
+      "label": "Native XDP（驱动层 XDP_DROP）",
       "value": 24.0,
       "tone": "main",
-      "note": "CoNEXT 2018 单核实测基线"
+      "note": "CoNEXT 2018 §4.1 单核实测基线"
     },
     {
-      "label": "DPDK PMD（用户态全轮询旁路）",
-      "value": 60.0,
+      "label": "DPDK PMD（用户态轮询丢弃）",
+      "value": 43.5,
       "tone": "good",
-      "note": "VFIO + 大页内存 + SIMD 批处理"
+      "note": "CoNEXT 2018 §4.1 同平台单核实测"
     }
   ],
-  "source": "来源：CoNEXT 2018 XDP 论文、DPDK 性能报告与 100GbE 帧率标准"
+  "source": "来源：Høiland-Jørgensen et al. CoNEXT 2018 同平台单核实测与 100GbE 帧率标准"
 }
