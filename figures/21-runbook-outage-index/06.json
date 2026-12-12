@@ -49,9 +49,9 @@
     ],
     [
       { "text": "Llama 3 / MegaScale 2024", "bold": true },
-      "光衰越 2.4e-4 或 PCIe 降速",
-      { "text": "16,383 张健康卡空转干等", "tone": "risk" },
-      "默认 600 s 超时；自动化 180 s 自愈",
+      "GPU/网卡/线缆等单点硬件故障",
+      { "text": "全局同步屏障拖停整群", "tone": "risk" },
+      "MegaScale 诊断 <10 min、恢复 <15 min",
       "NET-20 / 18"
     ]
   ],

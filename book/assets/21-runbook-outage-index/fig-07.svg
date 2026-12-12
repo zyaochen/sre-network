@@ -38,7 +38,7 @@
 <text x="58" y="342.9" font-size="14" fill="#1F2329">业务承载网</text>
 <text x="281.2" y="320.9" font-size="14" fill="#1F2329">Meta 2021 / AWS 2021 /</text>
 <text x="281.2" y="342.9" font-size="14" fill="#1F2329">Google 2019</text>
-<text x="600" y="320.9" font-size="14" fill="#1F2329">内部 DNS、看板、门禁与排</text>
+<text x="600" y="320.9" font-size="14" fill="#1F2329">内部 DNS、看板、带外与排</text>
 <text x="600" y="342.9" font-size="14" fill="#1F2329">障工具同断</text>
 <text x="858.5" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">独立 OOB ASN + 4G/5G/LEO 串</text>
 <text x="858.5" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">口 + 离线凭据</text>
@@ -59,8 +59,8 @@
 <text x="281.2" y="466.9" font-size="14" fill="#1F2329">MegaScale 2024</text>
 <text x="600" y="444.9" font-size="14" fill="#1F2329">死卡 PAUSE 或慢卡拖死</text>
 <text x="600" y="466.9" font-size="14" fill="#1F2329">16,384 卡集群</text>
-<text x="858.5" y="444.9" font-size="14" fill="#2EA121" font-weight="bold">看门狗 100-200 ms 切丢包 +</text>
-<text x="858.5" y="466.9" font-size="14" fill="#2EA121" font-weight="bold">180 s 二分隔离</text>
+<text x="858.5" y="444.9" font-size="14" fill="#2EA121" font-weight="bold">看门狗 100-200 ms 切丢包 + 自</text>
+<text x="858.5" y="466.9" font-size="14" fill="#2EA121" font-weight="bold">动慢卡隔离</text>
 <text x="1168.1" y="444.9" font-size="14" fill="#1F2329">NET-19</text>
 <text x="1168.1" y="466.9" font-size="14" fill="#1F2329"> / 20</text>
 <text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：本文对第 3 至第 5 章共 18 起公开网络事故的归纳</text>

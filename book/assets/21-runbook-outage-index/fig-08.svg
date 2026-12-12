@@ -33,8 +33,8 @@
 <circle cx="890" cy="346" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
 <text x="890" y="350.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">4</text>
 <text x="686" y="355.9" font-size="14" fill="#245BDB" font-weight="bold">注入故障掐秒表</text>
-<text x="686" y="378.6" font-size="13" fill="#646A73">实测收敛 ＜ 500 ms 或隔离 ＜</text>
-<text x="686" y="398.6" font-size="13" fill="#646A73">180 s</text>
+<text x="686" y="378.6" font-size="13" fill="#646A73">实测收敛 ＜ 500 ms 与慢卡诊断</text>
+<text x="686" y="398.6" font-size="13" fill="#646A73">达标</text>
 <rect x="290" y="324" width="240" height="96" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
 <circle cx="510" cy="346" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
 <text x="510" y="350.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>

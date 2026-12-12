@@ -7,8 +7,8 @@
       "when": "2008-02",
       "title": "YouTube 子前缀劫持",
       "lines": [
-        "/24 黑洞压制合法 /22",
-        "漏挂 NO_EXPORT 断网 2 h"
+        "/24 子前缀压制合法 /22",
+        "两分钟扩散，断网约 2 h"
       ]
     },
     {
@@ -23,7 +23,7 @@
       "when": "2020-07",
       "title": "Cloudflare 亚特兰大",
       "lines": [
-        "误删 from 留裸 accept",
+        "6-SITE-LOCAL 误置 inactive",
         "流量跌 50% 持续 27 min"
       ]
     },
@@ -41,16 +41,16 @@
       "tone": "risk",
       "lines": [
         "权威 DNS 全局同步撤回",
-        "带外门禁自锁断网 6 h"
+        "主网与带外同断近 6 h"
       ]
     },
     {
       "when": "2022-07",
-      "title": "Rogers 删过滤器瘫痪",
+      "title": "Rogers 核心网 BGP 撤回",
       "tone": "risk",
       "lines": [
-        "外部全表冲垮核心路由器",
-        "全国通信支付中断逾 15 h"
+        "AS812 大规模撤回反复震荡",
+        "流量归零中断逾 15 h"
       ]
     }
   ],

@@ -45,7 +45,7 @@
 <text x="190" y="534.5" font-size="13" fill="#1F2329">内部 DNS、看板与切流工具失联</text>
 <polyline points="180,543 1008,543" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1008,537 1018,543 1008,549" fill="#8F959E"/>
-<text x="1010" y="575.5" font-size="13" fill="#1F2329" text-anchor="end">盲排限流恢复耗时 223 min 至 7 h</text>
+<text x="1010" y="575.5" font-size="13" fill="#1F2329" text-anchor="end">盲排限流恢复耗时数小时至 7 h</text>
 <polyline points="1020,584 472,584" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="472,578 462,584 472,590" fill="#8F959E"/>
 <text x="40" y="638" font-size="12" fill="#646A73" data-role="source">来源：GitHub 2018、Slack 2021 与 AWS us-east-1 2021 公开复盘报告</text>

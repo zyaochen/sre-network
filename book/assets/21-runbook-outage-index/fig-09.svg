@@ -9,11 +9,11 @@
 <circle cx="139.1" cy="243" r="3" fill="#F54A45"/>
 <text x="151.1" y="247.9" font-size="14" fill="#1F2329">骨干断连触发 DNS 全局撤回（锁 75% 最小活跃底线）</text>
 <circle cx="139.1" cy="265" r="3" fill="#F54A45"/>
-<text x="151.1" y="269.9" font-size="14" fill="#1F2329">内部网与门禁自锁（每半年实测断内部 DNS 连 OOB）</text>
+<text x="151.1" y="269.9" font-size="14" fill="#1F2329">内部网与带外自锁（每半年实测断内部 DNS 连 OOB）</text>
 <rect x="643.6" y="152" width="516.4" height="150" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="quadrant"/>
 <text x="663.6" y="192.3" font-size="18" fill="#245BDB" font-weight="bold">象限 I：头号实网演练靶区（月度自动化自愈验证）</text>
 <circle cx="667.6" cy="221" r="3" fill="#3370FF"/>
-<text x="679.6" y="225.9" font-size="14" fill="#1F2329">万卡日均 3-5 次光模块闪断与慢卡（180 s 隔离自愈）</text>
+<text x="679.6" y="225.9" font-size="14" fill="#1F2329">万卡硬件/链路故障与慢卡（自动诊断与隔离自愈）</text>
 <circle cx="667.6" cy="243" r="3" fill="#3370FF"/>
 <text x="679.6" y="247.9" font-size="14" fill="#1F2329">死卡 PFC 暂停风暴（实测 100-200 ms 看门狗切 drop）</text>
 <circle cx="667.6" cy="265" r="3" fill="#3370FF"/>

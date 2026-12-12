@@ -10,9 +10,9 @@
 
 - **全书 20 篇正文收尾共 20 份清单、243 项检查，100% 携带终端命令与量化判据**。基础层（`NET-01`–`NET-05`，`5` 份）`61` 项（平均 `12.2` 项）；数据中心层（`NET-06`–`NET-09`，`4` 份）`48` 项（平均 `12.0` 项）；多数据中心层（`NET-10`–`NET-13`，`4` 份）`49` 项（平均 `12.25` 项）；云原生层（`NET-14`–`NET-17`，`4` 份）`48` 项（平均 `12.0` 项）；AI 基础设施层（`NET-18`–`NET-20`，`3` 份）`37` 项（平均 `12.33` 项）。加本篇 `12` 项与 [NET-22](./22-network-arithmetic.md) `12` 项，全书共 `22` 份清单、`267` 项检查。
 - **告警前 60 秒只敲对应清单「第 1 条命令」，先排除一半错误假说**。全站掉流 `3 min` 内核对近 `30 min` 变更防乌龙（[NET-13](./13-edge-ddos-outages.md)）；代理报 `502`–`504` 在 `30 s`（`30 秒`）内抽 `%RESPONSE_FLAGS%` 定界（[NET-16](./16-gateway-service-mesh.md)）；RoCEv2 掉速敲 `pfcwd show stats` 抓 `100–200 ms` 死卡反压风暴（[NET-19](./19-rdma-rocev2-pfc.md)）。
-- **18 起大事故触发点往往很小，严重程度取决于缺乏爆炸半径隔离的放大器**。巴基斯坦电信漏挂 `NO_EXPORT` 的 `/24` 压制合法 `/22`，令 YouTube 断网 `2 h`[[1]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)；Meta 骨干指令触发权威 DNS `100%` 同步撤回 BGP 并锁死带外门禁，断网 `6 h`[[2]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；GitHub `43 s` 闪断触发异步切主，引出 `24 h 11 min` 双主数据对账[[3]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
-- **配置快通道与同域依赖最易拖死恢复**。Fastly 潜伏缺陷被客户合法配置经秒级快通道唤醒，`85%` 请求报错持续 `49 min`[[4]](https://www.fastly.com/blog/summary-of-june-8-outage)；AWS `us-east-1` 重连风暴塞死内部承载网，同网的内部 DNS、监控与排障工具自锁 `7 h`[[5]](https://aws.amazon.com/message/12721/)。
-- **万卡 AI 集群经全局同步屏障放大单点亚健康**。Llama 3 `16,384` 卡 `54` 天中断 `419` 次[[6]](https://arxiv.org/abs/2407.21783)，MegaScale `12,288` 卡实证[[7]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)：`1` 只光模块越 KP4 FEC `2.4e-4` 悬崖或 PCIe 降速，即令 `16,383` 张健康卡空等 `600 s` 超时，须靠飞行记录仪与二分压测 `180 s` 隔离自愈。
+- **18 起大事故触发点往往很小，严重程度取决于缺乏爆炸半径隔离的放大器**。巴基斯坦电信宣告的 `/24` 压制合法 `/22`，令 YouTube 断网约 `2 h`[[1]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)；Meta 骨干指令断开全部骨干连接并触发权威 DNS 撤回 BGP、阻断主网与带外访问，外部观测断网近 `6 h`[[2]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；GitHub `43 s` 闪断触发异步切主，引出 `24 h 11 min` 降级恢复与数据核对[[3]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
+- **未经隔离的配置变更与同域依赖最易拖死恢复**。Fastly 潜伏软件缺陷被客户合法配置变更触发，致 `85%` 网络返回错误，耗时 `49 min` 恢复 `95%` 网络[[4]](https://www.fastly.com/blog/summary-of-june-8-outage)；AWS `us-east-1` 连接风暴塞死内部承载网，同网的内部 DNS、监控与部署工具受阻近 `7 h`[[5]](https://aws.amazon.com/message/12721/)。
+- **万卡 AI 集群经全局同步屏障放大单点亚健康**。Llama 3 `16,384` 卡 `54` 天意外中断 `419` 次[[6]](https://arxiv.org/abs/2407.21783)，MegaScale `12,288` 卡实证[[7]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)单点硬件或网络故障即可拖停全局同步训练，须靠自动诊断与快速恢复压缩停机时长（MegaScale 实测诊断 `< 10 min`、检查点追回 `< 15 min`）。
 
 ![全书 20 份正文清单共 243 项检查，100% 附带量化判据](assets/21-runbook-outage-index/fig-01.svg)
 
@@ -80,7 +80,7 @@
 
 | 篇目 | 排障清单名称 | 项数 | 先敲的第一条命令 | `< 60 s` 内排除或锁定的故障假说 |
 |---|---|---|---|---|
-| [NET-01](./01-l2-l3-mtu.md) | 二层连通、ARP 异常与 MTU 黑洞排障清单 | `12` | `ip -s link show dev <iface>` 与 `ethtool <iface>` | 确认同具 `UP` 与 `LOWER_UP`、`Duplex: Full` 且 `carrier_changes` 不涨，秒级排除掉线与半双工降速 |
+| [NET-01](./01-l2-l3-mtu.md) | 二层连通、ARP 异常与 MTU 黑洞排障清单 | `12` | `ip -s -s link show dev <iface>`（或读 `carrier_changes`）与 `ethtool <iface>` | 确认同具 `UP` 与 `LOWER_UP`、`Duplex: Full` 且 `carrier_changes` 不涨，秒级排除掉线与半双工降速 |
 | [NET-02](./02-ip-routing-ecmp.md) | IP 选路异常、ECMP 极化与非对称丢包排障清单 | `12` | `ip route get <dst_ip> from <src_ip>` | 模拟内核真实出向选路 `via <nexthop> dev <iface> table <id>`，揪出 `/25`、`/32` 明细泄露或策略路由走偏 |
 | [NET-03](./03-tcp-congestion.md) | TCP 建连超时、吞吐受限与尾延迟毛刺排障清单 | `12` | `ss -s` 与 `ss -tan \| awk 'NR>1 {print $1}' \| sort \| uniq -c` | 盘点状态水位：`SYN-SENT` 上升查下游黑洞；`CLOSE-WAIT` 只增不减 `100%` 锁定本机进程漏调 `close()` |
 | [NET-04](./04-udp-quic-dns-tls.md) | DNS 解析、TLS 1.3 握手与 QUIC/HTTP/3 排障清单 | `12` | `curl -w` 采四阶段时间戳相减 | 核对缓存下 DNS `< 5 ms`、TCP 约 `1 RTT`、TLS 1.3 约 `1 RTT + < 10 ms`，锁定慢在解析、握手还是首包 |
@@ -93,7 +93,7 @@
 | [NET-06](./06-clos-topology.md) | Clos 机房容量评估、故障域审计与交换机无损摘流清单 | `12` | `lldpctl -f json`（SONiC `show lldp table`） | 核验每台 Leaf 上联一对一连齐全部目标 Spine，排除双线重连同台 Spine 或跨 Pod 错插 |
 | [NET-07](./07-dc-bgp-bfd.md) | 数据中心 BGP 会话震荡、ECMP 不均与收敛慢排障清单 | `12` | `vtysh -c "show bgp summary"` | 核对 `State/PfxRcd` 为正整数且 `InQ/OutQ = 0`；卡在 `Idle (PfxCt)` 秒级确诊 `maximum-prefix` 熔断 |
 | [NET-08](./08-overlay-evpn-dpu.md) | VXLAN/GENEVE 隧道不通、吞吐腰斩与 EVPN 路由异常排障清单 | `12` | `ip route get <vtep>` 与 `ping -M do -s 8972 <vtep>` | 核验 Underlay 可达（RTT `< 1 ms`）与 `9000 B` 巨型帧（`1500 B` 测 `1472`），拦截沿途交换机漏改 MTU |
-| [NET-09](./09-microburst-kernel-bypass.md) | 微突发丢包、Incast 尾延迟与高速数据面排障清单 | `12` | 隔 `5 s` 查交换机口 `show queue counters <iface>` | 绕开分钟均值假象：只要出向 `tx_discards > 0` 且 `CRC = 0`，`100%` 确诊浅缓冲队列微突发尾丢包 |
+| [NET-09](./09-microburst-kernel-bypass.md) | 微突发丢包、Incast 尾延迟与高速数据面排障清单 | `12` | 隔 `5 s` 查交换机口 `show queue counters <iface>` | 绕开分钟均值假象：出向 `tx_discards` 持续递增且 `CRC = 0` 时，优先锁定出向队列拥塞或浅缓冲微突发丢包 |
 
 ### 2.3 多数据中心层（`NET-10`–`NET-13`：`4` 份清单，共 `49` 项，平均 `12.25` 项）
 
@@ -117,7 +117,7 @@
 
 | 篇目 | 排障清单名称 | 项数 | 先敲的第一条命令 | `< 60 s` 内排除或锁定的故障假说 |
 |---|---|---|---|---|
-| [NET-18](./18-ai-collective-traffic.md) | AI 节点交付 PCIe/NVLink/RDMA 拓扑核验与 nccl-tests 压测门禁清单 | `12` | `nvidia-smi topo -m` | 核验 `8` 卡全为 `NV18` 且同号 `(GPU_i, mlx5_i)` 为 `PIX`，拦截漏关 ACS 退化为绕道 CPU 的 `SYS` |
+| [NET-18](./18-ai-collective-traffic.md) | AI 节点交付 PCIe/NVLink/RDMA 拓扑核验与 nccl-tests 压测门禁清单 | `12` | `nvidia-smi topo -m` | 核验 `8` 卡全为 `NV18` 且同号 `(GPU_i, mlx5_i)` 为 `PIX`，拦截插槽错配导致的跨插槽 `SYS` 或上绕根复合体的 `PHB` |
 | [NET-19](./19-rdma-rocev2-pfc.md) | RoCEv2 / InfiniBand 集群无损水线核对、PFC 风暴止损与慢流排障清单 | `12` | 登录 Leaf/Spine 跑 `pfcwd show stats` | 核查 `STORM DETECTED > 0` 或持续暂停 `100–200 ms` 切 `drop` 的端口，秒级隔离死卡风暴源 |
 | [NET-20](./20-gpu-fabric-sre.md) | 万卡 AI 集群光模块巡检、NCCL 超时挂死与慢节点隔离清单 | `13` | `sudo mlxlink -d mlx5_0 -m`（或 `ethtool -m`） | 核查光模块壳温 `< 68 °C`（超 `70 °C` 告警）、`Rx Power > -8.0 dBm` 且通道极差 `< 2.5 dB`，拦截光衰热失锁 |
 
@@ -131,61 +131,61 @@
 
 ![六起 BGP 路由大事故：一行缺护栏的策略几分钟内波及全球](assets/21-runbook-outage-index/fig-04.svg)
 
-### 3.1 巴基斯坦电信子前缀劫持 YouTube（`2008-02-24`，约 `2 h`）
+### 3.1 【公开事故】巴基斯坦电信子前缀劫持 YouTube（`2008-02-24`，约 `2 h`）
 
-`2008-02-24 18:47`–`21:01 UTC`，YouTube 全球断网约 `2 h`[[1]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。触发：巴基斯坦电信（`AS17557`）屏蔽境内访问时创建 `/24` 黑洞路由（`208.65.153.0/24`，`256` 个 IP），漏挂 `NO_EXPORT`（`65535:65281`）直接传给上游 PCCW（`AS3491`）。放大：YouTube（`AS36561`）仅宣告聚合块 `/22`（`208.65.152.0/22`）；PCCW 缺白名单与 RPKI 校验向全球广播，全球路由器按 LPM（`/24` 优于 `/22`）两分钟内把跨洲流量灌进卡拉奇丢弃。恢复：YouTube 紧急拆细宣告 `/24` 与 `/25` 抢流，至 PCCW 过滤 `AS17557` 后恢复。对应清单：[NET-11](./11-internet-bgp-anycast.md) 第 1–3 项（起源 AS 监控、ROA 锁死 `maxLength`、`NO_EXPORT` 护栏）。
+`2008-02-24 18:47`–`21:01 UTC`，YouTube 全球大部分流量中断约 `2 h`[[1]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。触发：巴基斯坦电信（`AS17557`）未授权宣告 `/24` 子前缀（`208.65.153.0/24`，`256` 个 IP）并经上游 PCCW Global（`AS3491`）传出。放大：YouTube（`AS36561`）仅宣告聚合块 `/22`（`208.65.152.0/22`），PCCW 转发该 `/24` 后两分钟内扩散至 RIS 观测到的最大范围，全球路由器按 LPM（`/24` 优于 `/22`）将流量引向 `AS17557`。恢复：YouTube 先后宣告 `/24`（`20:07 UTC`）与两个 `/25`（`20:18 UTC`）抢回流量，至 `21:01 UTC` PCCW 撤回 `AS17557` 全部前缀后恢复。对应清单：[NET-11](./11-internet-bgp-anycast.md) 第 1–3 项（起源 AS 监控、RPKI ROA 校验、eBGP `max-prefix` 熔断）。
 
-### 3.2 Verizon 与 BGP 优化器路由泄露重创 Cloudflare（`2019-06-24`，近 `2 h`）
+### 3.2 【公开事故】Verizon 与 BGP 优化器路由泄露重创 Cloudflare（`2019-06-24`，近 `2 h`）
 
-`2019-06-24 10:30`–`12:25 UTC`，Cloudflare 全球掉流约 `15%` 近 `2 h`[[8]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。触发：DQE 下游钢铁客户 Allegheny（`AS33154`）的 BGP 优化器把 Cloudflare（`AS13335`）合法 `/20` 拆成 `/21` 明细（`2,048` 个 IP）泄露给 DQE，再传入骨干网 Verizon（`AS701`）。放大：违背 RFC 7908 无谷路由，且 `AS701` 缺 RPKI ROV、IRR 白名单与 `maximum-prefix` 限制，向全球广播 `/21` 压制 `/20`，洲际流量倒灌窄带企业专线 `100%` 拥塞。恢复：人工联系上游断开泄露会话。对应清单：[NET-11](./11-internet-bgp-anycast.md) 第 2、4、5 项（RFC 8212、`bgpq4` 白名单与 `maximum-prefix` 熔断）。
+`2019-06-24 10:30 UTC` 起，Cloudflare 全球流量峰值下跌约 `15%`，近 `2 h` 后恢复（文中流量图约 `12:30 UTC` 恢复）[[8]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。触发：运营商 DQE Communications（`AS33154`）使用 BGP 优化器把收到的前缀拆成更细路由（例：`/20` 拆为两个 `/21`）通告给客户 Allegheny Technologies（`AS396531`），再由客户传给另一转接商 Verizon（`AS701`）。放大：违背 RFC 7908 无谷路由，且 `AS701` 缺 RPKI ROV、IRR 过滤与 `maximum-prefix` 上限，向全球广播 `/21` 压制 `/20`，大量流量经无法承载的链路涌入。恢复：Cloudflare 电话联系 DQE 停止宣告泄露路由。对应清单：[NET-11](./11-internet-bgp-anycast.md) 第 2、3、9 项（RPKI ROA、`max-prefix` 熔断与 IRR / RFC 8212 过滤）。
 
-### 3.3 Cloudflare 亚特兰大误删 `from` 条件吸干骨干网（`2020-07-17`，`27 min`）
+### 3.3 【公开事故】Cloudflare 亚特兰大路由策略误置 `inactive` 吸干骨干网（`2020-07-17`，`27 min`）
 
-`2020-07-17 21:12`–`21:39 UTC`，Cloudflare 全球流量跌 `50%` 达 `27 min`[[9]](https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/)。触发：纽瓦克光纤抢修期间，本应在亚特兰大（`ATL`）JUNOS 路由器执行 `deactivate ... term 6-atl-prefixes`，却误删内部 `from prefix-list 6-atl-prefixes` 条件行，留下裸 `local-preference 200; accept;`。放大：无 `from` 策略默认匹配全表路由并赋权重 `200`（高于默认 `100`），`ATL` 向全骨干宣告最佳出口全在本地，导致跨洲流量集中压垮单城 CPU。恢复：关停 `ATL` 骨干 BGP 会话隔离故障城。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 8、9 项（Batfish 验算拦截裸 `accept`，实机 `commit confirmed 5`）。
+`2020-07-17 21:12`–`21:39 UTC`，Cloudflare 全网流量跌约 `50%` 达 `27 min`，波及 `17` 个机房[[9]](https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/)。触发：EWR–ORD 链路故障致 ATL–IAD 拥塞期间，在亚特兰大（`ATL`）路由器上误将 `policy-statement 6-BBONE-OUT` 下 `term 6-SITE-LOCAL` 中的 `prefix-list 6-SITE-LOCAL` 设为 `inactive`，留下无前置过滤的 `local-preference 200; accept;`。放大：该策略匹配全部 BGP 路由并赋权重 `200`（高于本地算力路由 `100`），将骨干流量集中引入 `ATL` 并打满算力节点 CPU。恢复：关停 `ATL` 骨干 BGP 会话隔离故障城。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 8、10 项（Batfish 验算拦截空条件 `accept`，实机 `commit confirmed 5`）。
 
-### 3.4 CenturyLink / Level(3) 畸形 Flowspec 崩溃环路（`2020-08-30`，约 `4.5 h`）
+### 3.4 【公开事故】CenturyLink / Level(3) 错误 Flowspec 规则致骨干中断（`2020-08-30`，约 `4.5 h`）
 
-`2020-08-30 10:04`–`14:30 UTC`，Tier-1 骨干 `AS3356` 震荡约 `4.5 h`（`270 min`），全球互联网流量跌约 `3.5%`[[10]](https://blog.cloudflare.com/analysis-of-todays-centurylink-level-3-outage/)。触发：下发范围过宽的畸形 BGP Flowspec（RFC 8955）规则。放大：Flowspec 秒级注入全网芯片，误伤骨干自身 `TCP 179` 会话与递归下一跳，引发核心路由器「收规则→断会话→重算→重连」崩溃死循环；管控网同在震荡骨干上导致清除受阻。恢复：边界网络摘除 `AS3356` 自救，耗时 `4.5 h` 清空毒化规则。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 4、10 项（Flowspec 丢弃限 `/32` 并豁免 `TCP 179` 与管控段）。
+`2020-08-30 10:04`–`14:30 UTC`，Tier-1 骨干 `AS3356` 故障约 `4.5 h`（`270 min`），Cloudflare 观测全球互联网流量跌约 `3.5%`[[10]](https://blog.cloudflare.com/analysis-of-todays-centurylink-level-3-outage/)。触发：CenturyLink 状态通报确认下发了错误的 BGP Flowspec（RFC 8955）规则并阻断 BGP 通告。放大：Cloudflare 外部推测该规则可能误拦 `TCP 179` 会话，形成阻断、恢复后又重新收到规则的循环；受影响网络需绕开或摘除 `AS3356`。恢复：对等网络陆续摘除 `AS3356` 流量，约 `14:30 UTC` 清除错误规则后恢复。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 9、10 项（Flowspec 掩码下限与控制面端口禁区、`commit confirmed 5`）。
 
-### 3.5 Meta 骨干断连触发权威 DNS 全局连坐撤回与门禁自锁（`2021-10-04`，约 `6 h`）
+### 3.5 【公开事故】Meta 骨干断连触发权威 DNS 全局撤回与带外中断（`2021-10-04`，外部观测近 `6 h`）
 
-`2021-10-04 15:39`–`21:30 UTC`，Meta 域名与路由从全球 `100%` 蒸发约 `6 h`[[2]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。触发：骨干容量评估指令触发审计缺陷，断开全部核心机房与边缘骨干互联。放大：一是边缘 Anycast 权威 DNS 配有「核心失联即发 BGP `WITHDRAW`」逻辑，骨干全断令 `100%` 节点同步撤回宣告；二是跳板机、带外网与机房工牌门禁全依赖已蒸发的内部 DNS，现场破拆门禁接串口才得以修复。恢复：串口恢复链路后分批引流重启。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 11–13 项（DNS 探活脱钩核心网、锁 `75%` 最小活跃 PoP 底线、建独立 `4G/5G/LEO` 带外网）。
+`2021-10-04`（外部观测约 `15:40`–`21:28 UTC`，近 `6 h`），Meta 域名解析与 BGP 路由从公网消失[[2]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)。触发：评估全局骨干容量的维护指令因审计工具缺陷未被拦截，断开全部骨干连接。放大：一是权威 DNS 服务器在无法连通数据中心时自动撤回 BGP 通告，导致全网解析失效；二是主网络与带外网络访问同时中断，工程师必须赶赴现场并通过严格的物理与主机安全接入流程才能排障。恢复：现场恢复骨干连通后分批引流重启服务。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 12、13 项（锁 `75%` 最小活跃 PoP 底线、建三独立带外通道）。
 
-### 3.6 加拿大 Rogers 删除路由过滤器灌爆核心网（`2022-07-08`，逾 `15 h`）
+### 3.6 【公开事故】加拿大 Rogers 核心网 BGP 撤回致全国断网（`2022-07-08`，逾 `15 h`）
 
-`2022-07-08 08:45 UTC` 起，加拿大全国通信与 Interac 支付瘫痪逾 `15 h`[[11]](https://blog.cloudflare.com/cloudflares-view-of-the-rogers-communications-outage-in-canada/)。触发：维护删除了外部 BGP 向内部核心网重分发的访问控制过滤器。放大：外部全表瞬间涌入核心路由器，撑爆 FIB 与控制面内存引发连环重启；运维远程访问与手机通信同样依赖自家已断网络。恢复：现场物理隔离超载设备、补回过滤策略并限流重启。对应清单：[NET-07](./07-dc-bgp-bfd.md) 第 1、6 项与 [NET-11](./11-internet-bgp-anycast.md) 第 5 项（禁外部全表重分发进核心，逐会话配 `maximum-prefix` 熔断）。
+`2022-07-08 08:45 UTC` 起，加拿大运营商 Rogers（`AS812`）流量近乎归零，中断逾 `15 h`（至次日 `00:15 UTC` 后才出现部分恢复，历时逾 `17 h`）[[11]](https://blog.cloudflare.com/cloudflares-view-of-the-rogers-communications-outage-in-canada/)。观测现象：Cloudflare 于 `08:15 UTC` 后观测到 BGP 更新激增、`08:45 UTC` 出现大规模前缀撤回，随后多轮尝试重新通告均再次跌落，显示其核心网内部会话反复震荡。恢复：至 `07-09 08:40 UTC` 流量回升至前日同期的约 `76%`。对应清单：[NET-07](./07-dc-bgp-bfd.md) 第 1、6 项与 [NET-11](./11-internet-bgp-anycast.md) 第 3 项（BGP 会话状态、RIB/FIB 一致性与 `max-prefix` 熔断）。
 
 ---
 
-## 第 4 章 · 公开网络事故库（中）：光纤同沟双断、控制面依赖与快通道变更
+## 第 4 章 · 公开网络事故库（中）：光设备闪断、控制面依赖与配置变更
 
 第二组聚焦跨机房光互联（DCI）、云内部承载网与控制面自动化管道。这六起事故表明：物理闪断或局部丢包往往只有几十秒，真正把故障拖到数小时乃至二十多小时的，是草率的有状态切换、与业务共网的监控排障工具，以及绕过灰度的配置快通道与先检后写竞态：
 
 ![43 秒光纤闪断与同域自锁怎样拖成数小时至 24 小时事故](assets/21-runbook-outage-index/fig-05.svg)
 
-### 4.1 GitHub `43 秒` 光纤闪断引出 `24 小时` 数据库脑裂（`2018-10-21`）
+### 4.1 【公开事故】GitHub `43 秒` 光设备闪断引出 `24 小时` 数据库切换恢复（`2018-10-21`）
 
-`2018-10-21 22:52 UTC` 起，GitHub 持续降级 `24 h 11 min`（`1,451 min`）[[3]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。触发：美东枢纽与主数据中心间 `100G` 光设备换板异常，跨区互联闪断仅 `43 s`（`43` 秒）。放大：`43 s` 越过 `Orchestrator` 阈值，自动将 MySQL 主库切往美西；异步复制下美东尚有几秒已提交写入未传至美西，`43 s` 恢复后两岸形成含冲突写入的双主脑裂。恢复：主动锁写，从云端拉回 TB 级备份重建并人工数据对账。对应清单：[NET-10](./10-dci-backbone-srv6.md) 第 1、4 项与 [NET-12](./12-multi-dc-ha.md) 第 1、6 项（跨高 RTT 地域异步主库禁短窗口无共识自动切主）。
+`2018-10-21 22:52 UTC` 起，GitHub 持续降级 `24 h 11 min`（`1,451 min`）[[3]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。触发：美东枢纽与主数据中心间 `100G` 光设备换板异常，跨区互联闪断仅 `43 s`（`43` 秒）。放大：`43 s` 越过 `Orchestrator` 阈值，自动将 MySQL 主库切往美西；异步复制下美东尚有几秒已提交写入未传至美西，`43 s` 恢复后两岸形成含冲突写入的双主脑裂。恢复：锁定内部部署工具并暂停 Webhook 与 Pages 构建，从公有云对象存储拉回 TB 级备份重建美东集群、等待复制追平再切回原拓扑，并基于捕获的 binlog 做人工数据核对。对应清单：[NET-10](./10-dci-backbone-srv6.md) 第 1 项与 [NET-12](./12-multi-dc-ha.md) 第 1、5、12 项（跨区时延基线、旧主隔离锁与回切复制追平）。
 
-### 4.2 Google Cloud 美东多处断纤叠加 SDN 控制面同域受损（`2019-06-02`，`4 h 25 min`）
+### 4.2 【公开事故】Google Cloud 维护自动化缺陷跨区停用网络控制面（`2019-06-02`，最长 `4 h 25 min`）
 
-`2019-06-02 18:25`–`22:50 UTC`，`us-central1`、`us-east1`、`us-east4` 等多区域拥塞持续 `4 h 25 min`[[12]](https://status.cloud.google.com/incident/cloud-networking/19009)。触发：美东多束光纤受损，恰逢网络控制面管理作业异常。放大：负责重算绕行隧道的 SDN 控制面与数据面同困拥塞区，无法下发逃生流表，跨区域冗余集体降级。恢复：经带外通道限流、停用异常作业并重收敛流量工程。对应清单：[NET-10](./10-dci-backbone-srv6.md) 第 1、6 项与 [NET-12](./12-multi-dc-ha.md) 第 8 项（审计光缆 SRLG，控制面独占 `CS6/NC1` 队列）。
+`2019-06-02 18:45`–`23:10 UTC`（美西夏令时 `11:45`–`16:10`），`us-central1`、`us-east1`、`us-east4` 等多区域持续拥塞 `3 h 19 min` 至 `4 h 25 min`[[12]](https://status.cloud.google.com/incident/cloud-networking/19009)。触发：单点机房维护触发自动化软件缺陷并叠加两项误配，同时下线多个物理站点的网络控制面作业及支撑设施。放大：网络按「静态失效（fail static）」撑过数分钟后撤回受影响站点间 BGP 路由致容量锐减；排障工具与业务争抢拥塞网络，且控制面全量下线后配置丢失、需跨多站点重建下发。恢复：调低低优先级流量、启用应急设施，于 `20:01 UTC` 停用维护自动化，`21:03 UTC` 开始重推配置，`22:19 UTC` 起容量回升至 `23:10 UTC` 完全恢复。对应清单：[NET-10](./10-dci-backbone-srv6.md) 第 9 项与 [NET-12](./12-multi-dc-ha.md) 第 8 项（分 DSCP 队列隔离、切流与排障控制面零自依赖）。
 
-### 4.3 Slack 云网关丢包与低 CPU 反常缩容级联风暴（`2021-01-04`，`223 min`）
+### 4.3 【公开事故】Slack 云网关丢包与低 CPU 反常缩容级联风暴（`2021-01-04`）
 
-`2021-01-04 14:57`–`18:40 UTC`，Slack 中断 `223 min`（约 `3.72 h`），成功率从 `99.999%` 跌破 `99%`[[13]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。触发：AWS Transit Gateway（TGW）过载丢包，叠加旧内核 TCP `cwnd` 缺陷致延迟上升。放大：① 线程卡在等待慢网使 CPU 反常下跌，误触发自动缩容销毁健康节点（踢断排障 SSH）；② `14 min` 急扩 `1,200` 台打穿 `provision-service` 文件句柄与配额；③ 监控看板依赖同一装机服务导致盲排。恢复：冻结缩容、调高句柄并待 TGW 扩容恢复。对应清单：[NET-03](./03-tcp-congestion.md) 第 5、9 项与 [NET-12](./12-multi-dc-ha.md) 第 7 项（缩容绑在途请求，看板与装机解耦）。
+`2021-01-04` 美洲早高峰（`14:57 UTC` 观测消息发送成功率已从常态 `> 99.999%` 降至 `99%`，至 `18:40 UTC` 网络全面恢复）[[13]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。触发：节后流量激增下 AWS Transit Gateway（TGW）未能及时扩容，过载丢包致后端请求变慢。放大：① Apache 线程等待慢网使 CPU 反常下跌，先误触发自动缩容销毁节点（踢断排障 SSH），随即线程利用率升高触发急扩；② `15:01`–`15:15 UTC` 试图扩容 `1,200` 台 Web 实例，打穿 `provision-service` 的打开文件数上限与 AWS 配额，多数新实例未能就绪；③ 监控看板与后端库跨 VPC 依赖 TGW 而失联，装机服务过载又令看板无法补建实例。恢复：停用自动缩容、修复 `provision-service`（`16:15 UTC` 恢复）并靠负载均衡恐慌模式于 `17:15 UTC` 恢复降级可用，待 AWS 人工扩容 TGW 于 `18:40 UTC` 滚完全部 AZ 恢复正常。对应清单：[NET-12](./12-multi-dc-ha.md) 第 8 项与 [NET-13](./13-edge-ddos-outages.md) 第 13 项（观测与排障面零自依赖、独立带外通道）。
 
-### 4.4 Fastly 合法客户配置经秒级快通道引爆全球 `503`（`2021-06-08`，核心 `49 min`）
+### 4.4 【公开事故】Fastly 合法客户配置触发潜伏缺陷致全球大面积报错（`2021-06-08`，`49 min` 恢复 `95%`）
 
-`2021-06-08 09:47`–`10:36 UTC`，Fastly 全球 `85%` 请求报 `503`，核心中断 `49 min`（全尾 `168 min`）[[4]](https://www.fastly.com/blog/summary-of-june-8-outage)。触发：`5` 月合入 VCL 编译器的指针缺陷熬过三周代码灰度，被单一客户合法配置唤醒。放大：动态配置走绕过灰度的秒级全局快通道，几秒内同步打崩全球边缘 PoP。恢复：`40 min` 定位回滚该配置，`49 min` 恢复主流量。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 10 项与 [NET-16](./16-gateway-service-mesh.md) 第 10 项（动态配置必过单 PoP 金丝雀烤机 `15 min`）。
+`2021-06-08 09:47 UTC` 起，Fastly 全球 `85%` 网络返回错误，`49 min` 内 `95%` 网络恢复正常，至 `12:35 UTC` 全面缓解（`168 min`）[[4]](https://www.fastly.com/blog/summary-of-june-8-outage)。触发：`5 月 12 日` 启动的软件部署引入了潜伏缺陷，当日一次合法的客户配置变更满足特定条件将其触发。放大：该客户配置变更迅速波及全球边缘网络，致大面积节点返回错误。恢复：`10:27 UTC`（`40 min`）定位并禁用该配置，`10:36 UTC` 开始恢复、`11:00 UTC` 多数服务恢复。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 11 项（分波次金丝雀烤机）。
 
-### 4.5 AWS `us-east-1` 扩容重连风暴塞死运维与内部 DNS 承载网（`2021-12-07`，约 `7 h`）
+### 4.5 【公开事故】AWS `us-east-1` 扩容重连风暴塞死运维与内部 DNS 承载网（`2021-12-07`，约 `7 h`）
 
-`2021-12-07 15:30`–`22:30 UTC`，美东控制面 API 受损约 `7 h`（设备 `6 h 52 min` 恢复）[[5]](https://aws.amazon.com/message/12721/)。触发：托管服务自动扩容引发海量节点重连风暴，塞满主生产网与内部承载网间设备。放大：内部 DNS、实时监控与切流工具全跑在拥塞内部承载网上，陷入同域自锁。恢复：经底层备用管理口限流排空队列。对应清单：[NET-12](./12-multi-dc-ha.md) 第 9 项与 [NET-13](./13-edge-ddos-outages.md) 第 13 项（监控、内部 DNS 与应急切流通道独立隔离）。
+`2021-12-07 15:30`–`22:30 UTC`（美西 `7:30 AM`–`2:30 PM PST`），美东 Route 53 等控制面 API 受损约 `7 h`（网络设备于 `22:22 UTC` 即 `6 h 52 min` 全部恢复）[[5]](https://aws.amazon.com/message/12721/)。触发：主网络内某服务的自动扩容触发内部网络大量客户端异常行为，连接激增与未退避重试塞满主网络与内部网络之间的互联设备。放大：内部 DNS、实时监控与内部部署系统均位于内部网络而同步受损，运维人员失去实时监控只能依赖日志排障。恢复：先于 `17:28 UTC` 将内部 DNS 流量迁离拥塞路径，随后将头部大流量源隔离至专用网络设备、停用部分高流量服务并扩充网络容量。对应清单：[NET-12](./12-multi-dc-ha.md) 第 8 项与 [NET-13](./13-edge-ddos-outages.md) 第 13 项（切流控制面零自依赖与三独立带外通道）。
 
-### 4.6 AWS `us-east-1` DynamoDB 自动化 DNS 竞态清空记录（`2025-10-20`，全事件 `14 h 32 min`）
+### 4.6 【公开事故】AWS `us-east-1` DynamoDB 自动化 DNS 竞态清空记录（`2025-10-20`，全事件 `14 h 32 min`）
 
-`2025-10-20 06:48`–`21:20 UTC`，DynamoDB 端点 DNS 修复耗时 `157 min`（等缓存过期共 `172 min`），波及 EC2 启动失败约 `14 h`（总长 `14 h 32 min`）[[14]](https://aws.amazon.com/message/101925/)。触发：三可用区独立 `DNS Enactor` 先检后写竞态——慢节点前置校验过期后覆写旧计划，随即被另一节点代际清理删成空 DNS 记录。放大：修复后仍需等 `15 min` TTL；恢复瞬间 EC2 管理组件（DWFM）被积压重试冲入拥塞崩溃。恢复：冻结清理恢复 DNS，限流重启 DWFM。对应清单：[NET-04](./04-udp-quic-dns-tls.md) 第 3 项与 [NET-13](./13-edge-ddos-outages.md) 第 12 项（DNS 写入加原子锁与非空底线，重连强制随机退避）。
+`2025-10-20 06:48`–`21:20 UTC`，DynamoDB 端点 DNS 修复耗时 `157 min`（等缓存过期共 `172 min`），波及 EC2 启动失败约 `14 h`（总长 `14 h 32 min`）[[14]](https://aws.amazon.com/message/101925/)。触发：三可用区独立 `DNS Enactor` 先检后写竞态——慢节点前置校验过期后覆写旧计划，随即被另一节点代际清理删成空 DNS 记录。放大：修复后仍需等 `15 min` TTL；恢复瞬间 EC2 管理组件（DWFM）被积压重试冲入拥塞崩溃。恢复：人工恢复 DNS 记录并在全球停用 DNS Planner 与 DNS Enactor 自动化，限流并选择性重启 DWFM 主机。对应清单：[NET-04](./04-udp-quic-dns-tls.md) 第 4 项与 [NET-13](./13-edge-ddos-outages.md) 第 12 项（DNS 负缓存 / Serve-Stale 兜底与全局活跃底线）。
 
 ---
 
@@ -195,29 +195,29 @@
 
 ![从 1.35 Tbps 反射到万卡 600 秒超时：六起协议与算力网故障对比](assets/21-runbook-outage-index/fig-06.svg)
 
-### 5.1 GitHub `1.35 Tbps` Memcached UDP 反射放大攻击（`2018-02-28`，核心中断 `9 min`）
+### 5.1 【公开事故】GitHub `1.35 Tbps` Memcached UDP 反射放大攻击（`2018-02-28`，核心中断 `9 min`）
 
-`2018-02-28 17:21`–`17:30 UTC`，GitHub 遭 `1.35 Tbps` / `126.9 Mpps` 攻击，核心中断 `9 min`[[15]](https://github.blog/news-insights/company-news/ddos-incident-report/)。触发：伪造源 IP 向公网裸露 `UDP 11211` 的十万台 `Memcached` 发 `15 B` 指令。放大：UDP 无源校验，数百 KiB 缓存拆帧反射，字节放大达 `51,000` 倍打爆上联带宽。恢复：BGP 牵引至 Prolexic Anycast 剥离 `UDP 11211` 并经 GRE 回注。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 2、3、5 项（Anycast 清洗牵引、封 `UDP 11211`、GRE `1436 B` MSS 钳制）。
+`2018-02-28 17:21`–`17:30 UTC`（`17:21`–`17:26` 不可用、`17:26`–`17:30` 间歇不可用），GitHub 遭 `1.35 Tbps` / `126.9 Mpps` 攻击，核心影响 `9 min`[[15]](https://github.blog/news-insights/company-news/ddos-incident-report/)。触发：攻击者伪造源 IP 向逾千个 ASN、数万个独立端点上公网暴露的 `Memcached`（`UDP 11211`）发起反射请求。放大：UDP 无源地址校验，单字节请求最高可放大 `51,000` 倍（最高约 `51 KB`）打满边界链路。恢复：`17:26 UTC` 经 ChatOps 撤回转接商 BGP 通告，仅经 Akamai 互联链路宣告 `AS36459`，由 Akamai 边界 ACL 阻断攻击流量。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 2、6 项（攻击层级取证与 BGP 清洗牵引）。
 
-### 5.2 HTTP/2 Rapid Reset 零日流重置洪泛（`CVE-2023-44487`，`2023-08`，峰值 `398M rps`）
+### 5.2 【公开事故】HTTP/2 Rapid Reset 零日流重置洪泛（`CVE-2023-44487`，`2023-08`，峰值 `398M rps`）
 
-`2023` 年 `8` 月起，新型七层洪泛在 Cloudflare 达 `201M rps`[[16]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)、在 Google Cloud 达 `398M rps`[[17]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。触发：约 `20,000` 台肉鸡在单条 HTTP/2 连接内连续打包发 `HEADERS` 紧跟 `RST_STREAM`。放大：代理收到重置即释放槽位，活跃流永不超 `SETTINGS_MAX_CONCURRENT_STREAMS`（`100`），单连接无限速派发上游协程榨干代理 CPU。恢复：限制单连接累计流上限，对高频重置直接断连。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 7 项与 [NET-16](./16-gateway-service-mesh.md) 第 5 项。
+`2023` 年 `8` 月起，新型七层洪泛在 Cloudflare 达 `201M rps`[[16]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)、在 Google Cloud 达 `398M rps`[[17]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。触发：攻击端（其中 Cloudflare `201M rps` 峰值仅来自约 `20,000` 台机器的僵尸网络，Google `398M rps` 博文未披露僵尸网络规模）在单条 HTTP/2 连接内连续发 `HEADERS` 紧跟 `RST_STREAM`。放大：代理收到重置即释放槽位，活跃流不超过 `SETTINGS_MAX_CONCURRENT_STREAMS`（实践常见 `100`），仍持续向下游派发请求并耗尽代理 CPU。恢复：对单连接的高频重置流计数限速并直接断连。对应清单：[NET-13](./13-edge-ddos-outages.md) 第 5 项与 [NET-16](./16-gateway-service-mesh.md) 第 5 项。
 
-### 5.3 Kubernetes UDP DNS `conntrack` 竞态 `5 秒` 毛刺与 Overlay MTU 悬案（`2018` 起）
+### 5.3 【公开事故】Kubernetes UDP DNS `conntrack` 竞态 `5 秒` 毛刺与 Overlay MTU 悬案（`2018` 起）
 
-Weaveworks 于 `2018` 年披露 K8s 容器精准 `5000 ms`（`5 s`）超时毛刺根因[[18]](https://www.weave.works/blog/racy-conntrack-and-dns-lookup-timeouts)。触发：解析外部域名时 glibc 复用同一源 UDP 口微秒并发发 `A` 与 `AAAA` 包。放大：默认 `ndots:5` 先拼 `4` 个后缀膨胀至 `10` 个 UDP 包；多核下两包在 `PREROUTING` 无锁建项并随机 DNAT 至不同 CoreDNS 副本，后抵 `POSTROUTING` 确认的包因回复元组冲突被丢弃（累加 `insert_failed`），等待 `5000 ms` 后超时；VXLAN 漏扣 `50 B` 内层 MTU 则致大包 TLS 静默黑洞。恢复：部署 `NodeLocal DNSCache` 升 TCP 或切 Cilium eBPF Socket LB。对应清单：[NET-17](./17-netpol-ebpf-observability.md) 第 1–3 项与 [NET-08](./08-overlay-evpn-dpu.md) 第 1–3 项。
+Weaveworks 于 `2018` 年披露 K8s 容器 `5 s`（`5000 ms`）DNS 超时毛刺根因[[18]](https://github.com/weaveworks/weave/issues/3287)。触发：解析外部域名时 glibc 复用同一源 UDP 口微秒并发发 `A` 与 `AAAA` 包。放大：默认 `ndots:5` 先拼 `4` 个后缀膨胀至 `10` 个 UDP 包；多核下两包在 `PREROUTING` 无锁建项并随机 DNAT 至不同 CoreDNS 副本，后抵 `POSTROUTING` 确认的包因回复元组冲突被丢弃（累加 `insert_failed`），等待 `5000 ms` 后超时；VXLAN 漏扣 `50 B` 内层 MTU 则致大包 TLS 静默黑洞。恢复：部署 `NodeLocal DNSCache` 升 TCP 或切 Cilium eBPF Socket LB。对应清单：[NET-17](./17-netpol-ebpf-observability.md) 第 1–3 项与 [NET-08](./08-overlay-evpn-dpu.md) 第 1–3 项。
 
-### 5.4 Datadog 宿主机自动安全更新清空 `5` 大区域 Cilium 路由（`2023-03-08`，`26 h 55 min`）
+### 5.4 【公开事故】Datadog 宿主机自动安全更新清空 `5` 大区域 Cilium 路由（`2023-03-08`，`26 h 55 min`）
 
-`2023-03-08` 起，Datadog 在 `US1/EU1/US3/US4/US5` `5` 个区域断网，历时 `26 h 55 min` 恢复[[19]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)。触发：基础镜像遗留自动安全更新重启 `systemd-networkd`。放大：未设 `ManageForeignRoutes=no` 冲空了 Cilium Pod 路由；且 OS 自动更新绕过多区域灰度，令 `5` 区同时断网。恢复：封禁自动拉包，设 `ManageForeignRoutes=no` 重建路由与存储状态。对应清单：[NET-14](./14-container-cni.md) 第 8、11 项。
+`2023-03-08` 起，Datadog 在 `US1/EU1/US3/US4/US5` `5` 个区域断网，历时 `26 h 55 min` 恢复[[19]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)。触发：基础镜像遗留自动安全更新重启 `systemd-networkd`。放大：`systemd-networkd` 重启后强行删掉 Cilium 管理的容器路由；且遗留自动安全更新通道在 `06:00`–`07:00 UTC` 默认窗口绕过蓝绿与多区域灰度，令 `5` 区数万节点同时离线。恢复：禁用遗留自动更新通道、调整 `systemd-networkd` 配置使其重启不清空已有路由（工程上常用 `ManageForeignRoutes=no`），按云厂商差异重启或重建节点并恢复服务。对应清单：[NET-14](./14-container-cni.md) 第 1 项与 [NET-13](./13-edge-ddos-outages.md) 第 11 项（CNI 排障定界与分波次灰度发布）。
 
-### 5.5 数据中心 RoCE 无损网络死卡 PFC 暂停风暴与环路死锁（Azure SIGCOMM `2016`）
+### 5.5 【公开事故】数据中心 RoCE 无损网络死卡 PFC 暂停风暴与环路死锁（Azure SIGCOMM `2016`）
 
 Azure 在 SIGCOMM `2016`[[20]](https://dl.acm.org/doi/10.1145/2934872.2934908) 与 HotNets `2016`[[21]](https://dl.acm.org/doi/10.1145/3005745.3005760) 披露 RoCE 瘫痪机理。触发：设备持续发送 `quanta = 65535` 的 PFC `PAUSE` 帧，或断链重收敛产生 `1 ms` 路由微环。放大：队列级反压从 Leaf 向 Spine 逆流扩散冻死全网无辜流；`1 ms` 微环形成无损缓冲循环等待，路由恢复后硅片仍永久死锁。恢复：开启 PFC Watchdog，暂停达 `100–200 ms` 自动切 `drop` 模式。对应清单：[NET-19](./19-rdma-rocev2-pfc.md) 第 1–3、6 项。
 
-### 5.6 万卡大模型集群光模块灰障与慢节点卡死同步屏障（Llama 3 & MegaScale `2024`）
+### 5.6 【公开事故】万卡大模型集群硬件故障与慢节点卡死同步屏障（Llama 3 & MegaScale `2024`）
 
-Llama 3 `16,384` 卡 `54` 天中断 `419` 次（硬件 `58.7%`）[[6]](https://arxiv.org/abs/2407.21783)，MegaScale `12,288` 卡拆解了慢卡根因[[7]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)。触发：近十万只高温光模块日均 `3–5` 次闪断，单模块越 KP4 FEC `2.4e-4` 悬崖静默丢帧，或 `PCIe Gen5 x16` 降速至 `Gen3 x4`。放大：全局集合通信屏障下，仅 `1` 张卡重传卡死，其余 `16,383` 张健康卡空等默认 `600 s` 齐报 `Watchdog Timeout`。恢复：`Flight Recorder` 比对序号叠加双机二分压测，`180 s`（`3 分钟`）内隔离换机续训。对应清单：[NET-20](./20-gpu-fabric-sre.md) 第 1–7 项与 [NET-18](./18-ai-collective-traffic.md) 第 1–4 项。
+Llama 3 `16,384` 张 H100 `54` 天内意外中断 `419` 次（约 `78%` 归因于确认或疑似硬件故障，其中 GPU 类问题占 `58.7%`，网络交换机/线缆占 `8.4%`、网卡占 `1.7%`）[[6]](https://arxiv.org/abs/2407.21783)，MegaScale `12,288` 卡系统性拆解了大规模训练故障诊断与恢复机制[[7]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)。触发：在大规模集群中，单张 GPU、网卡、线缆或交换机出现故障或亚健康降速即足以阻塞训练。放大：全局集合通信同步屏障下，单卡卡顿或重传挂死会令其余健康卡持续空等直至触发 NCCL 看门狗超时。恢复：MegaScale 结合监控追踪与自动故障诊断将定位压至 `< 10 min`、从检查点追回进度 `< 15 min`；工程运维中配合 PyTorch `Flight Recorder` 与成对压测快速隔离故障节点。对应清单：[NET-20](./20-gpu-fabric-sre.md) 第 1–7 项与 [NET-18](./18-ai-collective-traffic.md) 第 1–4 项。
 
 ---
 
@@ -229,11 +229,11 @@ Llama 3 `16,384` 卡 `54` 天中断 `419` 次（硬件 `58.7%`）[[6]](https://a
 
 ### 6.1 五种共同放大器与机械护栏对冲
 
-1. **放大器①：策略与动态配置缺静态验算和金丝雀，全网秒级直推生效**（Cloudflare `2020` / Fastly `2021` / Rogers `2022` / Datadog `2023`）。硬护栏：推送前 CI 强制跑 Batfish 形式化验算[[22]](https://dl.acm.org/doi/10.1145/2785956.2787472)拦截裸 `accept` 与控制面误伤；实机强制 `commit confirmed 5`（`5 min` 失联自动回滚）；动态配置与 OS 补丁严守单 PoP 金丝雀烤机 `15 min` 及逐会话 `maximum-prefix` 上限。
+1. **放大器①：策略与动态配置缺静态验算和金丝雀，全网秒级直推生效**（Cloudflare `2020` / Fastly `2021` / Rogers `2022` / Datadog `2023`）。硬护栏：推送前 CI 强制跑 Batfish 形式化验算[[22]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel)拦截裸 `accept` 与控制面误伤；实机强制 `commit confirmed 5`（`5 min` 失联自动回滚）；动态配置与 OS 补丁严守单 PoP 金丝雀烤机 `15 min` 及逐会话 `maximum-prefix` 上限。
 2. **放大器②：单点合理的局部自愈，在全局异常时 `100%` 同步触发成自杀雪崩**（Meta `2021` / Slack `2021` / DynamoDB `2025`）。硬护栏：边缘权威 DNS 探活脱钩核心网；全局调度器焊死 `75%` 最小活跃 PoP 底线（并发撤流请求超 `25%` 立即熔断转 `Fail-Open`）；自动缩容叠加在途请求约束；自动化 DNS 写入加原子版本锁。
 3. **放大器③：带外管理网、内部 DNS、监控看板与业务承载网同域自锁**（Meta `2021` / AWS `2021` / Google `2019`）。硬护栏：建设独立 OOB ASN + 异网宽带 + `4G/5G/LEO` 串口网，预置不依赖内部 DNS 与中心 SSO 的离线密钥及离线门禁白名单。
 4. **放大器④：伪异路由专线咽喉同沟（SRLG），或几十秒闪断触发不可逆有状态切换**（GitHub `2018` `43 s` 闪断 / 跨城双线同沟双断）。硬护栏：双专线 `.kmz` 审计确保南北双出局井异向且桥隧咽喉间距 `> 500 m`；无状态流量靠 BFD `< 500 ms` 快切，跨地域异步主库严禁短抖动无共识自动切主。
-5. **放大器⑤：无损反压或万卡同步屏障让单点慢硬件拖垮整群**（Azure `2016` / Llama 3 & MegaScale `2024`）。硬护栏：交换机全口开 `100–200 ms` PFC Watchdog 切 `drop` 与闪断 `errdisable`；万卡常驻飞行记录仪配合二分压测 `180 s` 内自动隔离换机。
+5. **放大器⑤：无损反压或万卡同步屏障让单点慢硬件拖垮整群**（Azure `2016` / Llama 3 & MegaScale `2024`）。硬护栏：交换机全口开 `100–200 ms` PFC Watchdog 切 `drop` 与闪断 `errdisable`；万卡常驻飞行记录仪配合自动故障诊断与检查点快速续训（参考 MegaScale 诊断 `< 10 min`、恢复 `< 15 min`）。
 
 ### 6.2 把公开事故改成团队季度混沌演练题的五步闭环
 
@@ -255,7 +255,7 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 
 ![按爆炸半径与发生频率四象限排定季度网络演练优先级](assets/21-runbook-outage-index/fig-09.svg)
 
-- **象限 I（高频 + 大半径，月度实网演练）**：万卡日均 `3–5` 次光模块闪断与慢卡（实测 `180 s` 隔离）、死卡 PFC 风暴（实测 `100–200 ms` 看门狗切 `drop`）、配置快通道推送（强制 `15 min` 金丝雀）。
+- **象限 I（高频 + 大半径，月度实网演练）**：万卡集群硬件与链路闪断慢卡（实测自动诊断与隔离自愈，对标 MegaScale 诊断 `< 10 min` / 恢复 `< 15 min`）、死卡 PFC 风暴（实测 `100–200 ms` 看门狗切 `drop`）、动态配置推送（强制 `15 min` 金丝雀）。
 - **象限 II（低频 + 大半径，CI 硬门禁 + 半年带外盲测）**：BGP 裸 `accept` 与删过滤器、DNS 全局撤回（锁 `75%` 底线）、内部网自锁——严禁主网盲注，靠 Batfish 单元测试拦截，并每半年拔掉内部 DNS 实测 OOB 串口。
 - **象限 III（低频 + 小半径，交付准入一次性卡死）**：双专线 `.kmz` 同沟审计（间距 `> 500 m`）、VXLAN 巨帧与 MSS 核验、AI 节点 `PCIe Gen5 x16` 与 `PIX` 验收。
 - **象限 IV（高频 + 小半径，首条命令自动化预采）**：K8s UDP `conntrack` `5000 ms` 毛刺、浅缓冲 ToR 微突发（`5 s` 查 `tx_discards`）、单机软中断与连接泄漏——将第 2 章首条命令直接嵌入告警卡片。
@@ -275,7 +275,7 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 - [ ] **7. 自动撤流、DNS 写入与自动缩容焊死全局最小存活底线**：核查控制器逻辑。判据：边缘 DNS 探活脱钩核心网；全局调度硬锁 `75%` 最小活跃 PoP 底线（撤流超 `25%` 熔断转 `Fail-Open`）；DNS 自动化加原子锁；缩容绑定在途请求约束。
 - [ ] **8. 半年一次断内部 DNS 盲测独立带外网（True OOB）与离线门禁**：执行断主网演练。判据：断开主骨干与内部 DNS 后，工程师 `3 min` 内经独立 OOB ASN（异网宽带 + `4G/5G/LEO`）与离线密钥登进核心串口，看板独立可用且门禁支持离线开启。
 - [ ] **9. 双专线 `.kmz` 同沟审计与异步存储切主防抖**：核查专线档案与高可用配置。判据：主备光缆南北异井引出且桥隧咽喉间距 `> 500 m`（零 `0 m` 同沟）；跨地域异步主库禁 `< 60 s` 短闪断无共识自动切主。
-- [ ] **10. 智算集群 PFC 看门狗、FEC 悬崖预警与 `180 s` 慢卡自愈**：核查交换机与训练平台。判据：全口开 `100–200 ms` PFC Watchdog 切 `drop` 及 `60 s` 闪断 `≥ 3` 次 `errdisable`；`Pre-FEC BER > 1e-5` 提前换模块（防越 `2.4e-4`）；默认开启 `Flight Recorder`，慢卡隔离续训实测 `≤ 180 s`。
+- [ ] **10. 智算集群 PFC 看门狗、FEC 悬崖预警与慢卡自动隔离**：核查交换机与训练平台。判据：全口开 `100–200 ms` PFC Watchdog 切 `drop` 及 `60 s` 闪断 `≥ 3` 次 `errdisable`；`Pre-FEC BER > 1e-5` 提前换模块（防越 `2.4e-4`）；默认开启 `Flight Recorder`，慢卡自动诊断与检查点续训耗时稳定在设定 SLO 内（参考 MegaScale 实测诊断 `< 10 min`、恢复 `< 15 min`）。
 - [ ] **11. 每季度从 18 起案例库抽 1 道放大器题做实网混沌演练**：查阅季度演练报告。判据：具备事前可证伪假设、`5 min` 熔断回退与秒表记录，实测机房 BFD 收敛 `< 500 ms`、跨区切流符合 RTO。
 - [ ] **12. 新发内外部网络大事故 7 个工作日内归档并回填清单**：核查复盘库。判据：按「时间、触发、放大器、恢复口径、对应 `NET-XX` 清单」建卡，新失效路径已补入对应清单检查项或 CI 门禁。
 
@@ -285,7 +285,7 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 
 - 📎 [NET-00｜索引｜SRE-Network：地图、篇目与阅读路径](./README.md)：五层架构与阅读路线。
 - 📎 [NET-10](./10-dci-backbone-srv6.md)、[NET-11](./11-internet-bgp-anycast.md)、[NET-13](./13-edge-ddos-outages.md)：专线同沟审计、RPKI 无谷防线与高危路由变更四道门禁。
-- 📎 [NET-17](./17-netpol-ebpf-observability.md)、[NET-20](./20-gpu-fabric-sre.md)、[NET-22](./22-network-arithmetic.md)：K8s `conntrack` 竞态、万卡 `180 s` 慢卡隔离与 `arith.py` 算术速查。
+- 📎 [NET-17](./17-netpol-ebpf-observability.md)、[NET-20](./20-gpu-fabric-sre.md)、[NET-22](./22-network-arithmetic.md)：K8s `conntrack` 竞态、万卡慢卡定位与隔离，以及 `arith.py` 算术速查。
 - 📎 [SRE-RunBook 第 16 篇](https://zyaochen.github.io/sre-runbook/16-chaos-drills/) 与 [第 23 篇](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：混沌工程组织方法与 AI 算力集群 ETTR 度量。
 
 ## 参考文献
@@ -302,13 +302,13 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 [6] Abhimanyu Dubey et al. (Meta AI). The Llama 3 Herd of Models (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
 [7] Ziheng Jiang, Haibin Lin, Yinmin Zhong, Qi Huang, Yangrui Chen, Zhi Zhang, Yanghua Peng, Xiang Li, et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (USENIX NSDI, 2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
-[8] Louis Poinsignon & Celso Martinho. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
+[8] Tom Strickx. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
 
 [9] John Graham-Cumming. Cloudflare Outage on July 17, 2020. Cloudflare Blog (2020) [https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/](https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/)
 
-[10] Matthew Prince & John Graham-Cumming. Analysis of Today's CenturyLink / Level(3) Global Outage. Cloudflare Blog (2020) [https://blog.cloudflare.com/analysis-of-todays-centurylink-level-3-outage/](https://blog.cloudflare.com/analysis-of-todays-centurylink-level-3-outage/)
+[10] Matthew Prince. August 30th 2020: Analysis of CenturyLink/Level(3) outage. Cloudflare Blog (2020) [https://blog.cloudflare.com/analysis-of-todays-centurylink-level-3-outage/](https://blog.cloudflare.com/analysis-of-todays-centurylink-level-3-outage/)
 
-[11] João Tomé & Celso Martinho. Cloudflare's View of the Rogers Communications Outage in Canada. Cloudflare Blog (2022) [https://blog.cloudflare.com/cloudflares-view-of-the-rogers-communications-outage-in-canada/](https://blog.cloudflare.com/cloudflares-view-of-the-rogers-communications-outage-in-canada/)
+[11] João Tomé, Tom Strickx & Mingwei Zhang. Cloudflare's View of the Rogers Communications Outage in Canada. Cloudflare Blog (2022) [https://blog.cloudflare.com/cloudflares-view-of-the-rogers-communications-outage-in-canada/](https://blog.cloudflare.com/cloudflares-view-of-the-rogers-communications-outage-in-canada/)
 
 [12] Google Cloud. Incident Summary: Networking Issues in Eastern USA (Incident #19009) (2019) [https://status.cloud.google.com/incident/cloud-networking/19009](https://status.cloud.google.com/incident/cloud-networking/19009)
 
@@ -316,21 +316,21 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 
 [14] Amazon Web Services. Summary of the Amazon DynamoDB Service Disruption in the Northern Virginia (US-EAST-1) Region (2025) [https://aws.amazon.com/message/101925/](https://aws.amazon.com/message/101925/)
 
-[15] Sam Kottler. February 28th DDoS Incident Report (1.35 Tbps Memcached Attack). The GitHub Blog (2018) [https://github.blog/news-insights/company-news/ddos-incident-report/](https://github.blog/news-insights/company-news/ddos-incident-report/)
+[15] Sam Kottler. February 28th DDoS Incident Report. The GitHub Blog (2018) [https://github.blog/news-insights/company-news/ddos-incident-report/](https://github.blog/news-insights/company-news/ddos-incident-report/)
 
-[16] Celso Martinho & Grant Bourzikas. HTTP/2 Rapid Reset: Deconstructing the Record-Breaking 201M rps DDoS Attack (CVE-2023-44487). Cloudflare Blog (2023) [https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)
+[16] Lucas Pardue & Julien Desgats. HTTP/2 Rapid Reset: deconstructing the record-breaking attack. Cloudflare Blog (2023) [https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)
 
-[17] Juho Snellman & Daniele Iamartino. How It Works: The Novel HTTP/2 'Rapid Reset' DDoS Attack (398M rps Peak, CVE-2023-44487). Google Cloud Blog (2023) [https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)
+[17] Juho Snellman & Daniele Iamartino. How it works: The novel HTTP/2 ‘Rapid Reset’ DDoS attack. Google Cloud Blog (2023) [https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)
 
-[18] Martynas Pumputis & Quentin Monnet. Racy conntrack and DNS Lookup Timeouts in Kubernetes. Weaveworks Blog (2018) [https://www.weave.works/blog/racy-conntrack-and-dns-lookup-timeouts](https://www.weave.works/blog/racy-conntrack-and-dns-lookup-timeouts)
+[18] Martynas Pumputis. DNS lookup timeouts due to races in conntrack. weaveworks/weave#3287 (2018) [https://github.com/weaveworks/weave/issues/3287](https://github.com/weaveworks/weave/issues/3287)
 
-[19] Datadog. 2023-03-08 Incident: Infrastructure Connectivity Issue Affecting Multiple Regions. Datadog Blog (2023) [https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)
+[19] Alexis Lê-Quôc. 2023-03-08 Incident: Infrastructure connectivity issue affecting multiple regions. Datadog Blog (2023) [https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)
 
 [20] Chuanxiong Guo, Haitao Wu, Zhong Deng, Gaurav Soni, Jianxi Ye, Jitu Padhye & Marina Lipshteyn. RDMA over Commodity Ethernet at Scale (ACM SIGCOMM, 2016) [https://dl.acm.org/doi/10.1145/2934872.2934908](https://dl.acm.org/doi/10.1145/2934872.2934908)
 
 [21] Shuihai Hu, Yibo Zhu, Peng Cheng, Chuanxiong Guo, Kun Tan, Jitendra Padhye & Kai Chen. Deadlocks in Datacenter Networks: Why Do They Form, and How to Avoid Them (ACM HotNets, 2016) [https://dl.acm.org/doi/10.1145/3005745.3005760](https://dl.acm.org/doi/10.1145/3005745.3005760)
 
-[22] Ari Fogel et al. A General Approach to Network Configuration Analysis (Batfish) (ACM SIGCOMM, 2015) [https://dl.acm.org/doi/10.1145/2785956.2787472](https://dl.acm.org/doi/10.1145/2785956.2787472)
+[22] Ari Fogel, Stanley Fung, Luis Pedrosa, Meg Walraed-Sullivan, Ramesh Govindan, Ratul Mahajan & Todd Millstein. A General Approach to Network Configuration Analysis (USENIX NSDI, 2015) [https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel)
 
 ---
 
