@@ -274,7 +274,7 @@ IPv6 选路有三处高频差异：一是 OSPFv3、RA 与无编号 BGP（RFC 895
 
 ### 5.2 【公开事故】故障复盘一：2019 年更细前缀路由泄露劫持全球大面积互联网流量
 
-2019 年 6 月 24 日 10:30 UTC 起，Cloudflare 全球流量最严重时下跌约 15%，持续近两小时（流量图约 12:30 UTC 恢复）[[18]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。根因是美国宾夕法尼亚一家 ISP（DQE Communications，AS33154）在本地使用 Noction BGP 优化器将收到的前缀拆分出更细路由（如将 Cloudflare 的 `104.20.0.0/20` 拆成 `104.20.0.0/21` 与 `104.20.8.0/21`），并将其通告给了客户 Allegheny Technologies（AS396531）；该客户又将这些更细路由传给另一家上游转接商 Verizon（AS701），Verizon 未做过滤便向全球互联网广播。全球骨干路由器 FIB 按最长前缀匹配让更细路由压倒 Cloudflare 的 `/20` 聚合前缀，大量流量涌入容量不足的链路造成中断。护栏：边界严格拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（见 [NET-11](./11-internet-bgp-anycast.md) 与 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
+2019 年 6 月 24 日 Verizon / BGP 优化器路由泄露（完整经过与无谷路由分析见 [NET-11 §2.2](./11-internet-bgp-anycast.md)）直观演示了最长前缀匹配的破坏力：优化器把 Cloudflare 的 `104.20.0.0/20` 拆出的 `/21` 更细前缀经未过滤的上游传播至全球骨干后，FIB 按最长前缀匹配直接压倒原聚合路由，令 Cloudflare 全球流量峰值下跌约 15%、持续近两小时 [[18]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。边界护栏须拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（另见 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
 
 ### 5.3 【示意】故障复盘二：主机新增第二块网卡触发 `max(all, iface)` 半壁机房单通
 
