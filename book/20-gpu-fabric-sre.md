@@ -11,7 +11,7 @@
 - **五元组静态 ECMP 在低熵 RDMA 大象流下易发生极化，`16` 条上联跑 `8` 条流即有 `87.92%` 碰撞率，「逐包喷洒 + 硬件乱序重排」是突破碰撞瓶颈的主流演进方向**。从扩 `4–8` 个 QP 凑源端口熵，到交换机按 `50–250 μs` 间隙切分 Flowlet，再演进至 NVIDIA Spectrum-X 逐包选路（厂商公布有效带宽最高可达 `95%`）与 UEC 1.0 / AWS SRD 原生乱序窗口 + 选择性重传，显著提升多路径利用率并降低对全网 PFC 的依赖 [[5]](https://doi.org/10.1109/MM.2020.3016891) [[6]](https://ultraethernet.org/specification/) [[8]](https://developer.nvidia.com/blog/turbocharging-ai-workloads-with-nvidia-spectrum-x-networking-platform/)。
 - **推理 PD 分离把瞬态显存变成高频跨机流量，`4096` 词元的 `80` 层 GQA 模型单次须搬运 `1280.00 MiB`（`1.25 GiB`）KV Cache，必须走 `400 Gbps` GPUDirect RDMA 专网**。走 `25 Gbps` 容器 TCP 网理想线速耗时达 `429.50 ms`；切至单口 `400 Gbps` RDMA 压至 `26.84 ms`，叠加 `8×400 Gbps` 条带化（`3.36 ms`）或 `61` 层 MLA 压缩（`274.50 MiB`、`5.76 ms`），并由 Multus + SR-IOV 物理隔离 `eth0` 与数据面 [[11]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin) [[12]](https://www.usenix.org/conference/fast25/presentation/qin) [[14]](https://arxiv.org/abs/2412.19437) [[15]](https://github.com/k8snetworkplumbingwg/multus-cni)。
 - **万卡规模下 `400G`/`800G` 光模块是网络侧最高频的物理故障源之一：按大规模部署与年化失效率估算，全网日均可能出现数次失效或闪断冲击路由，越过 `2.4e-4` 的 KP4 FEC 悬崖更会制造「端口 Up 却静默丢包」的灰故障**。有源光模块功耗达 `9–18 W`、壳温 `55–70 °C`，失效率比 NVL72 机内 `≤ 2–3 m` 无源铜缆（DAC，`< 0.1 W`）高一个数量级；突发误码一旦超出 `RS(544,514)` 单码字 `15` 符号上限，便会静默丢弃 RoCE 帧 [[1]](https://arxiv.org/abs/2407.21783) [[3]](https://dl.acm.org/doi/10.1145/3651890.3672265) [[16]](https://standards.ieee.org/ieee/802.3df/11107/)。
-- **同步屏障决定了 `16,384` 卡受制于最慢单卡，必须靠「飞行记录仪 + 二分压测 + 硬件门禁 + 热备顶替」在 `3 分钟`内自动自愈**。注入 `TORCH_NCCL_TRACE_BUFFER_SIZE` 在 `600 s` 超时前转储卡死序号，对 `2,048` 节点并发二分压测（`< 90 s` 定界），核验 `Pre-FEC BER`、PCIe `Gen5 x16` 与 RNIC 计数后自动 `cordon` 并切入热备续训 [[2]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[18]](https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。
+- **同步屏障决定了 `16,384` 卡受制于最慢单卡，可组合「飞行记录仪 + 成对压测 + 硬件门禁 + 热备顶替」按 `3 分钟`目标预算自动自愈**。注入 `TORCH_NCCL_TRACE_BUFFER_SIZE` 在 `600 s` 超时前转储卡死序号，对节点执行双机成对并发压测（目标 `< 90 s` 定界），核验 `Pre-FEC BER`、PCIe `Gen5 x16` 与 RNIC 计数后自动 `cordon` 并切入热备续训 [[2]](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng) [[18]](https://pytorch.org/tutorials/prototype/flight_recorder_tutorial.html)。
 
 从全书四个核心维度切入：连通与寻址从五元组单路哈希走向逐包多路喷洒，并通过 Multus 为 Pod 挂载 `eth0` 控制网与 `net1..net8` 直通 RDMA 专网；容量与排队消除 ECMP 碰撞浪费，核算每请求 `1.25 GiB` KV 在数十毫秒预算内的线速带宽；故障域与收敛对比 NVL72 铜缆与跨柜光模块失效率，用闪断抑制、双平面冗余与免 PFC 传输阻断抖动扩散；可观测与护栏将光功率 DOM、`KP4 FEC` 直方图、PCIe 速率与飞行记录仪纳入 `180 s` 自愈闭环。
 
@@ -22,7 +22,7 @@
 | 第 1 章 · 包喷洒与超以太网 | 为何无损 Clos 跑不满理论带宽？怎样摆脱全网 PFC？ | `arith.py ecmp` 碰撞算式、多 QP、Flowlet、Spectrum-X、UEC 1.0 | `NCCL_IB_QPS_PER_CONNECTION`、`rdma statistic` |
 | 第 2 章 · PD 分离与 KV 专网 | Prefill 传 KV 给 Decode 需要多大带宽？容器怎么挂 RDMA？ | `arith.py kvtransfer`、GQA vs MLA、NIXL/Mooncake、Multus SR-IOV | `kubectl describe net-attach-def`、`ib_write_bw` |
 | 第 3 章 · 光模块闪断与 FEC 悬崖 | 万卡网络侧什么物理部件最爱坏？为何端口 `Up` 却疯狂重传？ | DAC/ACC 对照 `400G`/`800G` 光模块、`RS(544,514)` KP4 悬崖 | `mlxlink -d mlx5_0 -m -c --rx_fec_histogram --show_histogram`、`ethtool -m` |
-| 第 4–5 章 · 慢节点定界与 Runbook | `16,384` 卡挂死如何 `3 分钟`抓出真凶？日常巡检看哪 13 项？ | Flight Recorder、成对二分压测、PCIe 降级门禁、热备切换 | `TORCH_NCCL_TRACE_BUFFER_SIZE`、`lspci -vv`、`cordon` |
+| 第 4–5 章 · 慢节点定界与 Runbook | `16,384` 卡挂死如何按 `3 分钟`目标预算抓出真凶？日常巡检看哪 13 项？ | Flight Recorder、双机成对压测、PCIe 降级门禁、热备切换 | `TORCH_NCCL_TRACE_BUFFER_SIZE`、`lspci -vv`、`cordon` |
 
 ---
 
@@ -68,7 +68,7 @@ P(at least one ECMP collision) = 98.96%
 
 以 NVIDIA Spectrum-X（Spectrum-4 `51.2 Tbps` 交换机 + BlueField-3 SuperNIC）为例，其三项硬件机制紧密咬合 [[8]](https://developer.nvidia.com/blog/turbocharging-ai-workloads-with-nvidia-spectrum-x-networking-platform/)：
 1. **交换机逐包自适应路由**：源 Leaf 实时量化各 Spine 上联队列占用，对 RoCEv2 `UDP 4791` 报文逐包动态选路，把 `PSN 101`、`PSN 102`、`PSN 103` 分别送入 `Spine-1`、`Spine-2`、`Spine-3`。
-2. **接收网卡硬件乱序重排（DDP & OOO Bitmap）**：报文以 `102 → 101 → 103` 乱序抵达 BlueField-3 / ConnectX-8 时，单边 `RDMA Write` 载荷凭自描述偏移经 DDP（Direct Data Placement）直接 DMA 写入目标 HBM 对应地址并更新片上乱序位图；待 `PSN 101` 补齐空洞后再按序向 `CQ` 投递 CQE，对上层 NCCL 完全透明。
+2. **接收网卡硬件乱序重排（DDP & OOO Bitmap）**：报文以 `102 → 101 → 103` 乱序抵达 BlueField-3 SuperNIC 时，单边 `RDMA Write` 载荷凭自描述偏移经 DDP（Direct Data Placement）直接 DMA 写入目标 HBM 对应地址并更新片上乱序位图；待 `PSN 101` 补齐空洞后再按序向 `CQ` 投递 CQE，对上层 NCCL 完全透明。
 3. **带内硬件遥测拥塞控制**：Spectrum-4 向报文注入带内拥塞遥测以动态调节 SuperNIC 发送注入速率，按 NVIDIA 公布数据可将大规模集群有效带宽推升至最高约 `95%`（相对传统商用以太网性能提升约 `1.6×`）。
 
 ### 1.4 演进第三站：超以太网联盟（UEC 1.0）、AWS SRD 与 Google Falcon——彻底告别全网 PFC
