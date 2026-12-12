@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "逐包喷洒打平负载，接收网卡硬件重排消除乱序",
-  "subtitle": "交换机逐包自适应选路与目的 RNIC 片上乱序重排协同，将有效利用率从 60% 推至 95%",
+  "subtitle": "交换机逐包自适应选路与目的 RNIC 片上乱序重排协同，厂商公布有效带宽最高可达 95%",
   "stages": [
     {
       "name": "源端网卡",
@@ -46,5 +46,5 @@
     {"from": "sp3", "to": "leaf2"},
     {"from": "leaf2", "to": "rx", "label": "保序交付"}
   ],
-  "source": "来源：NVIDIA Spectrum-X 架构文档 (2024) 与 UEC 1.0 传输规范 (2025)"
+  "source": "来源：NVIDIA Spectrum-X 技术博客 (2023) 与 UEC 1.0 传输规范 (2025)"
 }

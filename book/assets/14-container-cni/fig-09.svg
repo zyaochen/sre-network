@@ -20,7 +20,7 @@
 <polyline points="792.2,228.5 872.2,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="872.2" y="199" width="215.5" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
 <text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">云子网或 ENI 触顶</text>
-<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">/24 仅 252 个可用 IP</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">/24 仅 251–252 个可用 IP</text>
 <polyline points="792.2,299.5 872.2,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="872.2" y="270" width="215.5" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
 <text x="980" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">云 API 并发限流</text>
@@ -56,7 +56,7 @@
 <polyline points="792.2,654.5 872.2,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="872.2" y="625" width="215.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="980" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">缺隧道 TSO 软切分</text>
-<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">25G 网卡跌破 5 Gbps</text>
+<text x="980" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">单流吞吐明显下降</text>
 <polyline points="792.2,725.5 872.2,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="872.2" y="696" width="215.5" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
 <text x="980" y="720.9" font-size="14" fill="#1F2329" text-anchor="middle">MACVLAN 撞表或被拦</text>

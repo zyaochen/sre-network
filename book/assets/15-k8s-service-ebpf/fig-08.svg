@@ -31,5 +31,5 @@
 <text x="1020" y="423.2" font-size="12" fill="#646A73" text-anchor="middle">无新建连接 → 0 RPS 闲置</text>
 <text x="385" y="295" font-size="12" fill="#646A73" text-anchor="middle">复用 1 条连接</text>
 <text x="815" y="256" font-size="12" fill="#646A73">100% 请求</text>
-<text x="40" y="490" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Blog (gRPC Load Balancing on Kubernetes without Tears)</text>
+<text x="40" y="490" font-size="12" fill="#646A73" data-role="source">来源：示意算例；机制见 Kubernetes Blog (gRPC Load Balancing on Kubernetes without Tears)</text>
 </svg>

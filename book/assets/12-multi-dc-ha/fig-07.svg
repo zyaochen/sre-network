@@ -37,5 +37,5 @@
 <line x1="567.4" y1="200" x2="567.4" y2="210" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="567.4" y1="242" x2="567.4" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="567.4" y="390" font-size="12" fill="#646A73" text-anchor="middle">1 s 亚秒防线</text>
-<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py bfd / dnswait 复算与线上实测</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py bfd / dnswait 复算与典型工程估算</text>
 </svg>

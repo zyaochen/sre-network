@@ -43,7 +43,7 @@
 <text x="58" y="404.9" font-size="14" fill="#1F2329">t</text>
 <text x="210.4" y="382.9" font-size="14" fill="#1F2329">第 3 列</text>
 <text x="210.4" y="404.9" font-size="14" fill="#1F2329">time_squeeze</text>
-<text x="403.1" y="382.9" font-size="14" fill="#1F2329">耗尽 300 包或 2000 μs 预算时驱动环里仍有</text>
+<text x="403.1" y="382.9" font-size="14" fill="#1F2329">耗尽 300 包或 2 jiffies 预算时驱动环里仍有</text>
 <text x="403.1" y="404.9" font-size="14" fill="#1F2329">待收包</text>
 <text x="793.2" y="382.9" font-size="14" fill="#1F2329">调大 net.core.netdev_budget 至 600 减</text>
 <text x="793.2" y="404.9" font-size="14" fill="#1F2329">少截断</text>

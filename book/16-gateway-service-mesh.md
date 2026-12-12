@@ -2,16 +2,16 @@
 
 > **一句话**：四层 `Service` 只认 TCP 五元组，跨不过 HTTP/2 流级均衡、灰度分流、被动异常点隔离与零信任加密的鸿沟；南北向靠 Gateway API 按三层角色拆权并直连 `EndpointSlice` 省去 `NodePort` 额外跳数，数据面靠 Envoy 无锁工作线程、有序 xDS 热身、`1024` 默认断路器与 `66.7%` 同可用区溢出红线托底，东西向则从双跳劫持的传统 Sidecar 演进至 Istio Ambient 的节点级 `ztunnel`（HBONE 隧道）加按需 `waypoint` 七层代理架构。
 >
-> 🎯 **这篇文档解决什么问题**：打通四层 `ClusterIP` 转发后（见 [NET-15](./15-k8s-service-ebpf.md)），生产集群紧接着会撞上一组七层流量治理顽疾：`Ingress` 塞满私有注解导致多团队改坏全局配置、经 `NodePort` 转发丢失真实源 IP 且无法隔离慢副本、发版切流偶发百毫秒 `503 NR/UH`、上游 CPU 仅 `30%` 却大量返回 `503 UO`、闲置长连接在 `60 s` 空闲超时后报 `503 UC`、`1,000` 个 Service 下 Sidecar 吃掉数百 GiB 内存并卡死 `Job` 退出，以及盲切强制 mTLS 切断存量调用链。本篇从 Gateway API 控制面一直拆进 Envoy 内部机制与无边车网格数据面，给出可定界、可灰度的工程闭环。
+> 🎯 **这篇文档解决什么问题**：打通四层 `ClusterIP` 转发后（见 [NET-15](./15-k8s-service-ebpf.md)），生产集群紧接着会撞上一组七层流量治理顽疾：`Ingress` 塞满私有注解导致多团队改坏全局配置、经 `NodePort` 转发丢失真实源 IP 且无法隔离慢副本、发版切流偶发百毫秒 `503 NC/UH`、上游 CPU 仅 `30%` 却大量返回 `503 UO`、闲置长连接在 `60 s` 空闲超时后报 `503 UC`、`1,000` 个 Service 下 Sidecar 吃掉数百 GiB 内存并卡死 `Job` 退出，以及盲切强制 mTLS 切断存量调用链。本篇从 Gateway API 控制面一直拆进 Envoy 内部机制与无边车网格数据面，给出可定界、可灰度的工程闭环。
 >
 > 使用方式：第 1 章剖析 `Ingress` 瓶颈、Gateway API 三层分权模型与旁路 `kube-proxy` 直连 Pod IP 的核心路径；第 2 章深入 Envoy 线程架构、xDS 最终一致性竞态、断路器、被动驱逐及拓扑感知路由；第 3 章对比传统 Sidecar 的时延内存损耗与 Istio Ambient（`ztunnel` + `waypoint`）及 Cilium 节点级代理的工程取舍；第 4 章提供 Envoy 访问日志 `RESPONSE_FLAGS` 的 `30 秒` 排障速查；线上处置与零信任迁移请直翻第 5 章的 12 项 Runbook。文中公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
 - **南北向入口应告别单体 `Ingress` 注解堆砌，改用 Gateway API 按角色拆权并让网关直连 `EndpointSlice` Pod IP**。`networking.k8s.io/v1` `Ingress` 将 TLS 监听、域名绑定与路由分流混在单一对象中，高级能力全靠 `nginx.ingress.kubernetes.io/*` 等不可移植注解拼凑 [[1]](https://kubernetes.io/docs/concepts/services-networking/ingress/)；Gateway API（`v1.2` 标准通道）拆分为基础设施方的 `GatewayClass`、平台 SRE 的 `Gateway` 与应用团队的 `HTTPRoute`/`GRPCRoute`，跨命名空间引用强制经 `ReferenceGrant` 双向授权 [[2]](https://gateway-api.sigs.k8s.io/) [[3]](https://gateway-api.sigs.k8s.io/docs/concepts/security/)，同时数据面绕过 `NodePort` 直连真实 Pod IP，省去额外 `1` 跳 SNAT 并解锁七层请求级均衡。
-- **Envoy 高并发低抖动的根基是「单主线程管 xDS + 每核无锁 Worker 管转发」，但无序下发与默认 `1024` 断路器最易酿成隐蔽 `503`**。主线程通过线程本地存储（TLS）向 Worker 原子投递路由快照，数据面全程零互斥锁 [[5]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/intro/threading_model)；若控制面未走聚合发现服务（ADS）让 `RDS` 早于 `CDS`/`EDS` 热身送达，请求将瞬时报 `503 NR` 或 `UH` [[6]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)；而 `circuit_breakers` 的连接与挂起队列上限默认均为 `1024`，高并发网关未显式调优会静默丢弃请求并打标 `503 UO` [[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/circuit_breaking)。
+- **Envoy 高并发低抖动的根基是「单主线程管 xDS + 每核无锁 Worker 管转发」，但无序下发与默认 `1024` 断路器最易酿成隐蔽 `503`**。主线程通过线程本地存储（TLS）向 Worker 原子投递路由快照，数据面全程零互斥锁 [[5]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/intro/threading_model)；若控制面未走聚合发现服务（ADS）让 `RDS` 早于 `CDS`/`EDS` 热身送达，请求将瞬时报 `503 NC` 或 `UH` [[6]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)；而 `circuit_breakers` 的连接与挂起队列上限默认均为 `1024`，高并发网关未显式调优会静默丢弃请求并打标 `503 UO` [[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/circuit_breaking)。
 - **同可用区优先路由（`PreferClose` / Locality LB）不可锁死为硬隔离，三可用区稳态水位跨过 `66.7%` 时需要允许跨区溢出**。Kubernetes `TrafficDistribution: PreferClose`（KEP-4444）与网格地域感知路由可将日常跨可用区带宽开销与毫秒级 RTT 降至最低 [[9]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/4444-service-traffic-distribution) [[10]](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)；但在 3 可用区架构下，单区故障或节点缩容要求剩余两区兜底全量负载，一旦集群稳态利用率超过 $`(3-1)/3 = 66.7\%`$ 仍禁止跨区溢出，局部副本必被打穿 `1024` 熔断上限引发雪崩。
-- **传统 Sidecar 每跳附加 `2` 次代理与 `4` 次内核栈穿越（p99 增约 `1–3 ms`），千服务集群应配 `Sidecar` CRD 裁剪或演进至 Ambient 分层网格**。未裁剪的 `istio-proxy` 会接收全集群 `1,000+` 个 Service 的 xDS 配置，单 Pod 吃掉 `50–150 MiB` 内存，在 `5,000 Pods` 规模下耗费数十万 MiB 代理内存税 [[11]](https://istio.io/latest/docs/ops/deployment/application-requirements/) [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)；Istio Ambient 用每节点 `1` 个轻量 Rust `ztunnel`（约 `40–50 MiB/节点`）基于 `15008` 端口 `HBONE` 隧道实现零信任 SPIFFE mTLS，仅在确需七层治理处按命名空间独立部署 `waypoint` Envoy [[14]](https://istio.io/latest/docs/ambient/overview/) [[15]](https://istio.io/latest/docs/ambient/architecture/hbone/)。
+- **传统 Sidecar 每跳附加 `2` 次代理与 `4` 次内核栈穿越（Istio 1.24 官方 1 KB 基准中双端 Sidecar 使 p99 增加约 `0.5–0.7 ms`），千服务集群应配 `Sidecar` CRD 裁剪或演进至 Ambient 分层网格**。未裁剪的 `istio-proxy` 会接收全集群所有 Service 的 xDS 配置，内存随监听器、集群与路由数增长（官方 1,000 RPS 基准单 Sidecar 约 `60 MB`，大规模未裁剪时可升至百 MiB 级，在 `5,000 Pods` 规模下耗费数百 GiB 代理内存税）[[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)；Istio Ambient 用每节点 `1` 个轻量 Rust `ztunnel`（官方 1,000 RPS 基准约 `12 MB`）基于 `15008` 端口 `HBONE` 隧道实现零信任 SPIFFE mTLS，仅在确需七层治理处按命名空间独立部署 `waypoint` Envoy [[14]](https://istio.io/latest/docs/ambient/overview/) [[15]](https://istio.io/latest/docs/ambient/architecture/hbone/)。
 - **排障 HTTP `502/503/504` 的第一现场永远是 Envoy 访问日志的 `RESPONSE_FLAGS`，其中 `UC` 绝大多数源于 Keep-Alive 空闲超时倒序竞态**。不看响应标志而盲目重启后端会掩盖真凶：`UH` 指无健康实例、`UF` 指三次握手或 TLS 失败、`UO` 指触发本地熔断、`UT` 指上游响应超时，而偶发 `502/503 UC` 则是因为上游应用（如 `60 s`）早于下游 Envoy 主动发 `FIN` 关闭空闲连接，与刚复用的在途请求在线缆上迎头相撞 [[18]](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)。
 
 将全书四个核心维度落到南北网关与东西网格：连通与寻址解决七层路由如何旁路四层 VIP 直达真实 `PodIP`、Sidecar 如何靠 `15006`/`15001` 端口透明劫持，以及 Ambient 如何借 `HBONE` HTTP/2 `CONNECT` 隧道承载加密身份流；容量与排队核算 Envoy 默认 `1024` 连接池护栏、重试并发 `20%` 上限与千服务集群下数千 Pod 的代理内存开销；故障域与收敛控制 xDS 异步热身顺序、连续 `5xx` 被动异常点驱逐、三可用区 `66.7%` 溢出阈值，以及节点共享七层代理与按命名空间隔离 `waypoint` 的爆炸半径权衡；可观测与护栏依托八类 `RESPONSE_FLAGS`、`ReferenceGrant` 跨区门禁与 `PERMISSIVE -> STRICT` 零信任灰度迁移建立确定性防线。
@@ -74,7 +74,7 @@ Kubernetes SIG Network 推出的 Gateway API（`v1.2` 标准通道 GA）[[2]](ht
 
 1. **`GatewayClass`（基础设施提供方管辖，集群级）**：声明底层数据面控制器（`envoy-gateway`、`istio`、`cilium` 或云负载均衡器）及全局模板。
 2. **`Gateway`（集群平台 SRE 管辖，独立部署于 `infra-ns`）**：定义入口监听 `443` 端口、终结 `prod-wildcard-tls` 证书，并通过 `allowedRoutes` 限制允许挂载的命名空间与协议，业务研发无权触碰私钥。
-3. **`HTTPRoute` / `GRPCRoute` / `TLSRoute` / `TCPRoute`（业务研发管辖，位于 `app-ns` / `pay-ns`）**：纯强类型字段，原生支持 Header 匹配、流量镜像、重写与权重分流（如 `checkout-v1` `90%`、`checkout-v2` `10%`），通过 `parentRefs` 向上挂载。
+3. **`HTTPRoute` / `GRPCRoute`（标准通道 GA）及 `TLSRoute`（`v1.5` 起进标准通道）/ `TCPRoute`（Experimental 通道 Alpha）（业务研发管辖，位于 `app-ns` / `pay-ns`）**：纯强类型字段，其中 `HTTPRoute` 原生支持 Header 匹配、流量镜像、重写与权重分流（如 `checkout-v1` `90%`、`checkout-v2` `10%`），通过 `parentRefs` 向上挂载。
 
 跨命名空间安全护栏则由 `ReferenceGrant` 默认拒绝与双向授权兜底 [[3]](https://gateway-api.sigs.k8s.io/docs/concepts/security/)。当 `pay-ns` 的 `GRPCRoute` 试图将 `backendRefs` 指向公共命名空间 `shared-ns` 的风控服务时，不仅源端要声明引用，目标端 `shared-ns` 管理员还需要在本命名空间显式创建 `ReferenceGrant` 指名放行来自 `pay-ns` 的 `GRPCRoute`：
 
@@ -154,7 +154,7 @@ spec:
 
 由此导出一项关键容量推论：Envoy 上游连接池按 Worker 线程独立隔离。若网关配 `8` 个 Worker（`--concurrency=8`），即使总并发仅 `8` RPS，也可能对单个 HTTP/1.1 后端维持 `8` 条独立连接，核算上游连接池上限时需要乘上 Worker 核数。
 
-### 2.2 xDS 协议族（LDS/RDS/CDS/EDS）与最终一致性竞态：为什么无序推送会闪现 `503 NR/UH`
+### 2.2 xDS 协议族（LDS/RDS/CDS/EDS）与最终一致性竞态：为什么无序推送会闪现 `503 NC/UH`
 
 Envoy 将原本静态写死的配置文件拆解为通过 gRPC 流动态订阅的 xDS 发现协议族 [[6]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)，四类最核心的资源环环相扣：
 
@@ -170,7 +170,7 @@ Envoy 将原本静态写死的配置文件拆解为通过 gRPC 流动态订阅�
 顺着上图上半段观察：研发同时提交新 Deployment `v2` 与切流 `10%` 路由规则。若 `RDS` 与 `CDS`/`EDS` 分流异步推送，且轻巧的 `RDS` 早到了 `200 ms`：
 
 1. 主线程先刷新 Worker 路由快照，`10%` 线上请求立即寻址 `checkout-v2` 集群；
-2. Worker 本地查无此集群（`CDS` 未达）或尚无健康端点（`EDS` 未达），当场打回 `HTTP 503`（日志标 `NR` 或 `UH`）；
+2. Worker 本地查无此集群（`CDS` 未达）或尚无健康端点（`EDS` 未达），当场打回 `HTTP 503`（日志标 `NC` 或 `UH`）；
 3. `200 ms` 后 `CDS` 与 `EDS` 送达恢复正常，大盘留下一根发版必现的百毫秒 `503` 尖刺。
 
 生产控制面应启用 ADS（聚合发现服务）并配合 集群/监听器热身状态机（Warming） [[6]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)：将全部 xDS 资源复用到单条有序 gRPC 流，按 `CDS -> EDS -> LDS -> RDS` 顺序下发；新增 `CDS` 集群先挂入 `Warming` 态等待首次 `EDS` 填入端点，新建 `LDS` 监听器同样等待 `RDS` 就绪后再原子切换指针，消除未就绪引用。
@@ -185,14 +185,14 @@ Envoy 将原本静态写死的配置文件拆解为通过 gRPC 流动态订阅�
 |---|---|---|---|
 | `max_connections` | `1024` | 单上游 Cluster 的 HTTP/1.1 与 TCP 总连接数 | 拒建新连接，池满返回 `503 UO`，累加 `upstream_cx_overflow` |
 | `max_pending_requests` | `1024` | 等待空闲上游连接的排队请求数 | 当场快失败返回 `503 UO`，累加 `upstream_rq_pending_overflow` |
-| `max_requests` | `1024` | HTTP/2 与 gRPC 集群全局并发在途流 | 超 `1024` 并发流秒拒 `503 UO`，累加 `upstream_rq_pending_overflow` |
+| `max_requests` | `1024` | HTTP（含 HTTP/1.1、HTTP/2 与 gRPC）集群全局并发在途请求 | 超 `1024` 并发秒拒 `503 UO`，累加 `upstream_rq_active_overflow`（旧版为 `upstream_rq_pending_overflow`） |
 | `max_retries` | `3` | 整个 Cluster 同时处于重试态的请求数 | 超 `3` 个并发重试即放弃重试，累加 `upstream_rq_retry_overflow` |
 
 需要警惕两点：第一，断路器计数器由进程内所有 Worker 通过原子整型全局共享——承载 `20,000 RPS`、后端均值耗时 `80 ms`（在途并发 $`20,000 \times 0.08 = 1,600`$）的网关若未覆写默认值，并发刚过 `1024` 就会把多出的 `576` 个请求拒掉，返回 `503 UO`，即使后端 CPU 仅 `30%`。第二，调高重试上限时需要保留 `retry_budget`（默认占活跃在途并发 `20%`），防止全链路级联重试把流量放大 $`3 \times 3 = 9`$ 倍压垮下游。
 
 紧随其后的是 `outlier_detection`（被动异常点驱逐） [[8]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)。相比默认耗时 `30 s`（`10 s × 3`）的 K8s `readinessProbe`，Envoy 直接统计每次真实业务调用：
 
-- **秒级隔离与线性退避**：配 `consecutive_5xx: 5` 与 `base_ejection_time: 30s` 后，单坏 Pod 连续报 `5` 次 `5xx`/超时/`RST` 即被本机移出负载均衡环 `30 s`；重复故障按驱逐次数 $`k \times 30\text{ s}`$（上限默认 `300 s`）倍增退避。
+- **秒级隔离与线性退避**：配 `consecutive_5xx: 5` 与 `base_ejection_time: 30s` 后，单坏 Pod 连续报 `5` 次 `5xx`/超时/`RST` 即被本机移出负载均衡环 `30 s`；重复故障按驱逐次数 $`k \times 30\text{ s}`$（上限默认 `300 s`）线性递增退避。
 - **防雪崩死线（`max_ejection_percent` 与 `50%` 恐慌阈值）**：若共享 Redis 故障导致全部 `20` 个 Pod 报 `500`，全数摘除会锁死业务。`max_ejection_percent`（常设 `30%–50%`）限制最大摘除比例；一旦健康端点跌破 Panic Threshold（默认 `50%`），Envoy 自动切入「恐慌保底模式（Panic Mode）」向全量端点均摊流量，避免仅存实例被洪峰瞬间击垮。
 
 ### 2.4 拓扑感知路由（`PreferClose` / Locality LB）与 `66.7%` 跨可用区溢出红线
@@ -210,7 +210,7 @@ $$
 示意算例：设三区各跑 `10` 个 Pod（单 Pod 上限 `100 RPS`，总容量 `3,000 RPS`），高峰流量 `2,400 RPS`（水位 `80% > 66.7%`，每区网关入站 `800 RPS`）。此时 `az-a` 故障掉线 `6` 个 Pod，仅剩 `4` 个健康 Pod（残余容量 `400 RPS`）：
 
 - **硬锁死同区**：`az-a` 网关把 `800 RPS` 全灌向仅存的 `4` 个 Pod，负载升至 `200%` 打穿 `1024` 队列狂报 `503 UO`，而邻区余量闲置。
-- **过载因子（Overprovisioning Factor，默认 `140%`）自动溢出**：Envoy 按 $`40\% \times 1.4 = 56\% < 100\%`$ 判定本区容量不足，仅留 `56%` 流量在 `az-a`，自动将剩余 `44%` 平滑溢出至邻区 `az-b` 与 `az-c` [[10]](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)。
+- **过载因子（Overprovisioning Factor，默认 `140%`）自动溢出**：按 Envoy 负载均衡过载因子机制，当可用端点比例乘以 `1.4` 低于 `100%`（本例 $`40\% \times 1.4 = 56\% < 100\%`$）时判定本区容量不足，仅留 `56%` 流量在 `az-a`，其余 `44%` 自动溢出至邻区 `az-b` 与 `az-c`。
 
 将第 2.3 与 2.4 节浓缩为一份生产级 Istio `DestinationRule`（底层直译为 Envoy `CDS` 配置），即可同时配齐连接池扩容、重试护栏、秒级驱逐与跨区故障转移：
 
@@ -239,7 +239,7 @@ spec:
     outlierDetection:
       consecutive5xxErrors: 5             # 连续 5 次 5xx 秒级驱逐异常单副本
       interval: 10s
-      baseEjectionTime: 30s               # 首次隔离 30 s，重复故障按次数倍增
+      baseEjectionTime: 30s               # 首次隔离 30 s，重复故障按次数线性递增
       maxEjectionPercent: 50              # 最多摘除 50% 实例，防底层故障全军覆没
 ```
 
@@ -256,12 +256,12 @@ spec:
 
 然而当集群跨过百节点、千服务门槛时，Sidecar 模式会撞上三面高墙：
 
-1. **双跳代理与四次内核栈穿越的时延税**：跨机调用挂载双端 Sidecar 后，单次 RPC 需要穿越 `2` 次用户态 Envoy 代理与 `4` 次内核 TCP/IP 协议栈，外加两次 TLS 加解密与七层帧解析。官方基准实测单跳额外增加约 `1–3 ms` p99 往返时延（RTT） [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)；串联 `6` 跳微服务即吃掉 `6–18 ms` 尾延迟预算。
-2. **`1,000+` Service 全量下发引发的 $`O(N \times M)`$ 内存膨胀**：因 Kubernetes 默认不声明服务间调用拓扑，`istiod` 默认把全集群每个 Service 的 xDS 路由与端点全量推送给每一个 Sidecar [[11]](https://istio.io/latest/docs/ops/deployment/application-requirements/) [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
+1. **双跳代理与四次内核栈穿越的时延税**：跨机调用挂载双端 Sidecar 后，单次 RPC 需要穿越 `2` 次用户态 Envoy 代理与 `4` 次内核 TCP/IP 协议栈，外加两次 TLS 加解密与七层帧解析。按 Istio 1.24 官方基准（HTTP/1.1 1 KB 载荷、开启 mTLS、500–1,500 QPS），无网格 p99 约 `0.18–0.22 ms`，双端 Sidecar 升至 `0.68–0.87 ms`（单跳额外增加约 `0.5–0.7 ms`；复杂七层策略与高并发下会进一步抬升）[[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)；即便按该基准估算，串联 `6` 跳微服务也会额外增加约 `3–4.2 ms` 尾延迟。
+2. **`1,000+` Service 全量下发引发的 $`O(N \times M)`$ 内存膨胀**：因 Kubernetes 默认不声明服务间调用拓扑，`istiod` 默认把全集群每个 Service 的 xDS 路由与端点全量推送给每一个 Sidecar，官方文档在大规模场景下明确建议做配置作用域裁剪 [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
 
 ![未裁剪 Sidecar 在高密节点吃掉数千 MiB 代理内存税](assets/16-gateway-service-mesh/fig-06.svg)
 
-按 `1,000` 个 Service 集群的生产实测水位核算（示意算例）：未裁剪 `istio-proxy` 常驻约 `120 MiB/Pod`（更大规模达 `50–150 MiB/Pod` 上沿），用 `Sidecar` CRD 按需裁剪后降至 `50 MiB/Pod`，对比节点共享单守护进程的 Ambient `ztunnel`（`40–50 MiB/节点`）：
+按 Istio 1.24 官方基准（1,000 req/s、1 KB 载荷），单 Sidecar 约占 `60 MB`、单 `ztunnel` 约占 `12 MB`；在配置状态大幅膨胀的千服务场景下，下面以一组高规模假设构造示意算例（设未裁剪 `istio-proxy` 约 `120 MiB/Pod`，经 `Sidecar` CRD 裁剪后回落至 `50 MiB/Pod`，节点级 `ztunnel` 随节点连接密度在 `40–50 MiB/节点`）：
 
 - **`20 Pods` / 节点**密度下，单机代理内存分别为 `2400 MiB`、`1000 MiB` 与 `40 MiB`；
 - **`50 Pods` / 节点**密度下，拉开至 `6000 MiB`、`2500 MiB` 与 `45 MiB`；
@@ -290,7 +290,7 @@ spec:
 ![Ambient 靠节点级隧道与按需七层代理卸下双跳损耗](assets/16-gateway-service-mesh/fig-07.svg)
 
 1. **四层安全覆盖层（`ztunnel`：每节点 1 个轻量 Rust 守护进程）**：
-   每节点运行 `1` 个由内存安全语言 Rust 编写的 `ztunnel`（剔除全部复杂七层解析，常驻约 `40–50 MiB/节点`，四层 p99 附加时延亚毫秒级）。命名空间打标 `istio.io/dataplane-mode=ambient` 即可由 `istio-cni` 零重启纳管 Pod。跨节点 `ztunnel` 之间运行 `HBONE` 协议 [[15]](https://istio.io/latest/docs/ambient/architecture/hbone/)：避免破坏拥塞控制或引发 MTU 黑洞（见 [NET-01](./01-l2-l3-mtu.md)、[NET-08](./08-overlay-evpn-dpu.md)）的三层 UDP 封装，直接向对端 `15008` 端口建立双向 TLS 1.3 加密的 HTTP/2 `CONNECT` 隧道，并代持工作负载 X.509 证书传递标准 SPIFFE 身份 [[16]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)：
+   每节点运行 `1` 个由内存安全语言 Rust 编写的 `ztunnel`（剔除全部复杂七层解析，官方 1,000 RPS 基准内存约 `12 MB`、随集群规模与并发连接增长，四层 p99 附加时延约 `0.1–0.2 ms`）。命名空间打标 `istio.io/dataplane-mode=ambient` 即可由 `istio-cni` 零重启纳管 Pod。跨节点 `ztunnel` 之间运行 `HBONE` 协议 [[15]](https://istio.io/latest/docs/ambient/architecture/hbone/)：避免破坏拥塞控制或引发 MTU 黑洞（见 [NET-01](./01-l2-l3-mtu.md)、[NET-08](./08-overlay-evpn-dpu.md)）的三层 UDP 封装，直接向对端 `15008` 端口建立双向 TLS 1.3 加密的 HTTP/2 `CONNECT` 隧道，并代持工作负载 X.509 证书传递标准 SPIFFE 身份 [[16]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)：
 
    ```text
    spiffe://cluster.local/ns/pay-ns/sa/payment-worker
@@ -298,9 +298,9 @@ spec:
 
    对端 `ztunnel` 在 `15008` 端口完成身份鉴权与四层遥测后直推目标 Pod，实现零注入、零重启加密。
 2. **按需七层处理层（`waypoint`：按命名空间或服务独享 Envoy）**：
-   仅当某命名空间需 `HTTPRoute` 分流、gRPC 重试或七层鉴权时，执行 `istioctl waypoint apply -n checkout-ns --enroll-namespace` 按需拉起专属 `waypoint` Envoy Deployment。流量走「源 `ztunnel` -> `HBONE 15008` -> 目标专属 `waypoint` -> `HBONE 15008` -> 目标 `ztunnel`」，其余 `90%` 纯四层服务免交任何七层代理税。
+   仅当某命名空间需 `HTTPRoute` 分流、gRPC 重试或七层鉴权时，执行 `istioctl waypoint apply -n checkout-ns --enroll-namespace` 按需拉起专属 `waypoint` Envoy Deployment。流量走「源 `ztunnel` -> `HBONE 15008` -> 目标专属 `waypoint` -> `HBONE 15008` -> 目标 `ztunnel`」，其余只需四层治理的服务免交七层代理税。
 3. **与 Cilium「每节点共享单 Envoy」的爆炸半径权衡**：
-   Cilium Service Mesh 用 eBPF 跑四层，并在每台宿主机运行 `1` 个全机多租户共享的 C++ Envoy（每节点 1 Envoy）处理七层 [[17]](https://docs.cilium.io/en/stable/network/servicemesh/)。HTTP/2 HPACK 与正则解析是代理 CPU 抖动和历史内存 CVE 最密集的模块：整机共享单七层 Envoy 意味着任一租户触发慢正则或解析异常都会波及整机邻居；Istio Ambient 让节点共享的 `ztunnel` 严守精简 Rust 四层边界，把复杂的 C++ Envoy（`waypoint`）隔离在单命名空间/单服务容器内，兼顾低成本与多租户安全隔离 [[14]](https://istio.io/latest/docs/ambient/overview/)。
+   Cilium Service Mesh 用 eBPF 跑四层，并在每台宿主机运行 `1` 个全机多租户共享的 C++ Envoy（每节点 1 Envoy）处理七层 [[17]](https://docs.cilium.io/en/stable/security/network/proxy/envoy/)。HTTP/2 HPACK 与正则解析是代理 CPU 抖动和历史内存 CVE 最密集的模块：整机共享单七层 Envoy 意味着任一租户触发慢正则或解析异常都会波及整机邻居；Istio Ambient 让节点共享的 `ztunnel` 严守精简 Rust 四层边界，把复杂的 C++ Envoy（`waypoint`）隔离在单命名空间/单服务容器内，兼顾低成本与多租户安全隔离 [[14]](https://istio.io/latest/docs/ambient/overview/)。
 
 ## 第 4 章 · 读懂 Envoy 访问日志响应标志（Response Flags）：30 秒分清网络断了还是限流熔断了
 
@@ -311,7 +311,7 @@ spec:
 生产集群首先应确保网关与网格开启了包含响应标志、上游真实地址与各阶段耗时的结构化访问日志。一条典型的异常访问日志如下所示：
 
 ```text
-[2026-12-02T07:14:22.418Z] "POST /v1/orders HTTP/2" 503 UC upstream_reset_before_response_started{connection_termination} - "-" 142 95 60001 - "203.0.113.45" "grpc-go/1.66.0" "req-89ab" "checkout.app-ns:8080" "10.244.3.19:8080"
+[2026-12-02T07:14:22.418Z] "POST /v1/orders HTTP/2" 503 UC upstream_reset_before_response_started{connection_termination} - "-" 142 95 1 - "203.0.113.45" "grpc-go/1.66.0" "req-89ab" "checkout.app-ns:8080" "10.244.3.19:8080"
 ```
 
 紧盯其中的状态码 `503`、响应标志 `UC`、详情串 `upstream_reset_before_response_started{connection_termination}` 与上游目标 `10.244.3.19:8080`，对照下表即可在 `30 秒` 内完成跨层定界 [[18]](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)：
@@ -321,7 +321,7 @@ spec:
 按数据包在 Envoy 内流转的阶段，八类高频标志精确对应四类不同根因：
 
 1. **未发上物理网卡——路由与选路期拦截（`NR`、`UH`、`RL`、`UO`）**：
-   - **`NR`（No route configured，`404` / `503`）**：`Host` / `:authority` 未命中任何 VirtualHost，或踩中第 2.2 节「`RDS` 早于 `CDS` 热身送达」竞态窗口。
+   - **`NR`（No route configured，`404`）与 `NC`（No cluster found，`503`）**：`NR` 表示 `Host` / `:authority` 或路径未命中任何路由规则（默认返回 `404`）；若命中路由但目标集群尚未经 `CDS` 到达（第 2.2 节竞态窗口），Envoy 实际返回 `503` 并打标 `NC`。
    - **`UH`（No healthy upstream，`503`）**：命中 Cluster 但健康端点数为 `0`——`EndpointSlice` 全为 `ready: false`，或被 `outlier_detection` 连续报错摘空。
    - **`RL`（Rate limited，`429`）**：命中本地令牌桶（`local_ratelimit`）或全局限流服务配额，属预期削峰，后端网络正常。
    - **`UO`（Upstream overflow，`503`）**：触碰本地 `circuit_breakers` 硬上限（默认 `1024` 连接或挂起流），包未出本机，直查 `upstream_cx_overflow` 与 `upstream_rq_pending_overflow`。
@@ -329,11 +329,11 @@ spec:
    - **`UF`（Upstream connection failure，`503`，重试耗尽叠加 `UF,URX`）**：`connectTimeout` 内未收 `SYN+ACK`（路由黑洞或 `NetworkPolicy` 丢包，见 [NET-17](./17-netpol-ebpf-observability.md)）、对端崩溃回 `TCP RST`（`Connection_refused`），或强制 `STRICT` mTLS 证书校验失败（`CERTIFICATE_VERIFY_FAILED`）。
 3. **连接已通但超时或被取消——响应等待期（`UT`、`DC`）**：
    - **`UT`（Upstream request timeout，`504`）**：请求已写出，但在路由超时窗口（Envoy 默认 `15 s`）内未收齐上游响应头；需警惕慢查询叠加自动重试拖垮后端。
-   - **`DC`（Downstream connection termination，记 `0` 或 `499`）**：上游仍在计算，下游客户端先超时主动断连（如客户端超时 `3 s` 小于网关默认 `15 s`），Envoy 随即中止在途上游流。
+   - **`DC`（Downstream connection termination，状态码记 `0`）**：上游仍在计算，下游客户端先超时主动断连（如客户端超时 `3 s` 小于网关默认 `15 s`），Envoy 未发出响应头即关闭连接（日志 `%RESPONSE_CODE%` 记 `0`，不记 NGINX 惯用的 `499`），并随即中止在途上游流。
 
 ### 4.2 经典生产暗礁复盘：偶发 `502/503 UC` 与 HTTP Keep-Alive 空闲超时倒序竞态
 
-压测难以复现、偏在低峰期或固定整分钟冒出的 `503 UC`（或外层网关包装的 `502`），全称 `Upstream connection termination`，代表Envoy 尚未收齐响应头前，上游突然单方面关闭了已建立的 TCP 长连接 [[18]](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)。除容器 OOMKilled 外，`95%` 以上的偶发 `UC` 源于上下游 HTTP Keep-Alive 空闲超时倒序竞态：
+压测难以复现、偏在低峰期或固定整分钟冒出的 `503 UC`（或外层网关包装的 `502`），全称 `Upstream connection termination`，代表Envoy 尚未收齐响应头前，上游突然单方面关闭了已建立的 TCP 长连接 [[18]](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)。除容器 OOMKilled 或进程异常退出外，大量偶发 `UC` 源于上下游 HTTP Keep-Alive 空闲超时倒序竞态：
 
 1. **倒序参数组合**：Envoy 上游连接池 `idle_timeout` 默认 `1 小时`（`3600 s`）；而后端框架空闲超时短得多——Node.js 默认仅 `5 s`，Tomcat、Go 或 Gunicorn 常设为 `60 s`。
 2. **微秒级在途碰撞**：空闲连接静置到 `t = 60.0000 s` 时，后端定时器到期向 Envoy 发出 `TCP FIN`（见 [NET-03](./03-tcp-congestion.md)）；恰在 `FIN` 在途飞行的 `t = 59.9999 s`，Envoy 认为连接远未达 `3600 s`，从池中取出它并发出新的 `POST /v1/orders`。`0.1 ms` 后 `POST` 撞上后端已关闭套接字被内核回以 `TCP RST`。
@@ -345,7 +345,7 @@ spec:
 下游客户端 SDK (45 s)  <  网关或 Sidecar Envoy 上游池 idleTimeout (50 s)  <  后端 Tomcat / Node.js keepAliveTimeout (65 s)
 ```
 
-将 Envoy 上游池 `idleTimeout` 设为 `50 s`、后端 `keepAliveTimeout` 调至 `65 s`（Node.js `headersTimeout` 设 `66 s`）后，偶发 `503 UC` 即刻清零。
+将 Envoy 上游池 `idleTimeout` 设为 `50 s`、后端 `keepAliveTimeout` 调至 `65 s`（Node.js `headersTimeout` 设 `66 s`）后，由空闲超时倒序竞态引发的偶发 `503 UC` 即可消除。
 
 ## 第 5 章 · Runbook：网关与服务网格 502/503/504 排障与 mTLS 灰度迁移清单
 
@@ -353,12 +353,12 @@ spec:
 
 ![网关与网格故障按标志、同步态、水位与证书四路定界](assets/16-gateway-service-mesh/fig-09.svg)
 
-- [ ] **1. 提取访问日志 `RESPONSE_FLAGS` 在 `30 秒` 内锁定故障层**：检索网关或源/目代理日志中的 `%RESPONSE_CODE%`、`%RESPONSE_FLAGS%` 与 `%RESPONSE_CODE_DETAILS%`。判据：`NR/UH` 查控制面路由与端点健康；`UO/RL` 查本地断路器与限流配额（免抓包）；`UF` 查网络连通、目标端口与 mTLS 证书；`UT` 查慢查询与默认 `15 s` 路由超时；`UC` 直查长连接空闲超时倒序。
+- [ ] **1. 提取访问日志 `RESPONSE_FLAGS` 在 `30 秒` 内锁定故障层**：检索网关或源/目代理日志中的 `%RESPONSE_CODE%`、`%RESPONSE_FLAGS%` 与 `%RESPONSE_CODE_DETAILS%`。判据：`NR/NC/UH` 查控制面路由、集群与端点健康；`UO/RL` 查本地断路器与限流配额（免抓包）；`UF` 查网络连通、目标端口与 mTLS 证书；`UT` 查慢查询与默认 `15 s` 路由超时；`UC` 直查长连接空闲超时倒序。
 - [ ] **2. 核验 Gateway API 三层资源状态条件与 `ReferenceGrant` 授权**：执行 `kubectl describe gateway <gw> -n infra-ns` 与 `kubectl describe httproute <route> -n <app-ns>`。判据：`Accepted`、`Programmed`、`ResolvedRefs` 三项条件必须全为 `True`；若报 `RefNotPermitted`，立即在目标后端所在命名空间补齐双向匹配的 `ReferenceGrant`。
 - [ ] **3. 确认南北向网关已旁路 `NodePort` 直连 `EndpointSlice` 并透传真实源 IP**：执行 `istioctl proxy-config endpoint <gateway-pod> -n infra-ns --cluster "<cluster>"`。判据：上游端点列表必须为真实 `PodIP:targetPort`（严禁指向单个虚拟 `ClusterIP`），四层负载均衡与 Envoy 监听器已对齐 `PROXY v2` 及受信跳数 `xff_num_trusted_hops`。
-- [ ] **4. 审计控制面 xDS 同步状态与 ADS 热身延迟**：执行 `istioctl proxy-status` 并采集控制面 `pilot_xds_push_time` 指标。判据：所有代理的 `CDS`、`LDS`、`EDS`、`RDS` 状态必须为 `SYNCED`（无 `STALE` 或 `NOT SENT`），xDS 推送耗时 P99 `< 1 s`；禁止使用无序独立流下发以免发版切流闪现 `503 NR/UH`。
-- [ ] **5. 排查 Envoy 断路器默认 `1024` 阈值静默溢出**：在网关或 Sidecar 执行 `curl -s http://127.0.0.1:15000/stats/prometheus | grep -E 'upstream_cx_overflow|upstream_rq_pending_overflow|upstream_rq_retry_overflow'`。判据：各项 `overflow` 增长率必须为 `0`；一旦出现 `overflow > 0` 伴随 `503 UO`，按利特尔法则 $`\text{RPS} \times \text{RTT}_{\text{p99}} \times 2`$ 显式上调默认 `1024` 上限，并保持 `retry_budget` 在 `20%` 以内防重试风暴。
-- [ ] **6. 核查被动异常点驱逐水位与 `50%` 恐慌模式触发记录**：查询 `/stats/prometheus | grep -E 'outlier_detection.ejections_active|lb_subsets_panic|lb_local_cluster_not_ok'`。判据：单副本硬件灰故障应由 `consecutive5xxErrors: 5` 在秒级隔离（基础窗口 `30 s`）；若驱逐比例逼近 `maxEjectionPercent: 50` 或触发 Panic Mode，说明故障在下游共享存储/数据库而非单个容器。
+- [ ] **4. 审计控制面 xDS 同步状态与 ADS 热身延迟**：执行 `istioctl proxy-status` 并采集控制面 `pilot_xds_push_time` 指标。判据：所有代理的 `CDS`、`LDS`、`EDS`、`RDS` 状态必须为 `SYNCED`（无 `STALE` 或 `NOT SENT`），xDS 推送耗时 P99 `< 1 s`；禁止使用无序独立流下发以免发版切流闪现 `503 NC/UH`。
+- [ ] **5. 排查 Envoy 断路器默认 `1024` 阈值静默溢出**：在网关或 Sidecar 执行 `curl -s http://127.0.0.1:15000/stats/prometheus | grep -E 'upstream_cx_overflow|upstream_rq_pending_overflow|upstream_rq_active_overflow|upstream_rq_retry_overflow'`。判据：各项 `overflow` 增长率必须为 `0`；一旦出现 `overflow > 0` 伴随 `503 UO`，按利特尔法则 $`\text{RPS} \times \text{RTT}_{\text{p99}} \times 2`$ 显式上调默认 `1024` 上限，并保持 `retry_budget` 在 `20%` 以内防重试风暴。
+- [ ] **6. 核查被动异常点驱逐水位与 `50%` 恐慌模式触发记录**：查询 `/stats/prometheus | grep -E 'outlier_detection.ejections_active|lb_healthy_panic|lb_local_cluster_not_ok'`。判据：单副本硬件灰故障应由 `consecutive5xxErrors: 5` 在秒级隔离（基础窗口 `30 s`）；若驱逐比例逼近 `maxEjectionPercent: 50` 或触发 Panic Mode，说明故障在下游共享存储/数据库而非单个容器。
 - [ ] **7. 校验三可用区优先路由（`PreferClose`）的 `66.7%` 溢出冗余水位**：检查 `Service.spec.trafficDistribution` 与 `DestinationRule.localityLbSetting`，运行 `python3 tools/arith.py headroom 3` 核算容量。判据：3 可用区对称架构日常稳态峰值利用率必须压在 `< 66.7%` 安全线内，且必须保留过载因子（默认 `140%`）跨可用区自动溢出能力，严禁硬锁同区。
 - [ ] **8. 矫正上下游 Keep-Alive 空闲超时阶梯以消灭偶发 `502/503 UC`**：核查 `/stats/prometheus | grep upstream_cx_destroy_remote_with_active_rq` 与业务容器框架配置。判据：该指标增量须为 `0`；强制执行 `下游调用方 < Envoy 上游池 idleTimeout（如 50 s） < 后端应用 keepAliveTimeout（如 65 s）`，预留 `10–15 s` 安全缓冲差。
 - [ ] **9. 治理千服务集群的 Sidecar 内存税**：执行 `istioctl proxy-config cluster <pod> | wc -l` 统计单个代理加载的上游集群数。判据：在超 `200` 个（尤其 `1,000+` 个）Service 的传统网格集群中，必须在 `istio-system` 部署全局默认 `Sidecar` CRD 裁剪 `egress.hosts`，将单 Pod 代理内存从 `120 MiB` 压回 `50 MiB` 左右，或规划迁入 Ambient 模式。
@@ -392,23 +392,23 @@ spec:
 
 [8] Envoy Proxy Documentation. Outlier Detection Architecture Overview (2025) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)
 
-[9] Rob Scott & John Howard. KEP-4444: TrafficDistribution Field for Kubernetes Services (Kubernetes Enhancements, 2024–2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/4444-service-traffic-distribution](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/4444-service-traffic-distribution)
+[9] Gaurav Kumar Ghildiyal & Rob Scott. KEP-4444: Traffic Distribution for Services (Kubernetes Enhancements, 2024–2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/4444-service-traffic-distribution](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/4444-service-traffic-distribution)
 
-[10] Istio Documentation. Locality Load Balancing and Failover Thresholds (2025) [https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)
+[10] Istio Documentation. Locality Load Balancing [https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)
 
-[11] Istio Documentation. Sidecar Traffic Redirection Architecture, Port Assignments (15001/15006/15008), and Resource Requirements (2025) [https://istio.io/latest/docs/ops/deployment/application-requirements/](https://istio.io/latest/docs/ops/deployment/application-requirements/)
+[11] Istio Documentation. Application Requirements — Port Assignments (15001/15006/15008) and Sidecar Constraints [https://istio.io/latest/docs/ops/deployment/application-requirements/](https://istio.io/latest/docs/ops/deployment/application-requirements/)
 
 [12] Istio Documentation. Performance and Scalability — Data Plane Latency and Memory Footprint (2025) [https://istio.io/latest/docs/ops/deployment/performance-and-scalability/](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)
 
-[13] Sergey Kanzhelev & Todd Neal. KEP-753: Sidecar Containers (restartPolicy: Always on Init Containers) (Kubernetes Enhancements, 2023–2024) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/753-sidecar-containers](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/753-sidecar-containers)
+[13] Sergey Kanzhelev, Matthias Bertschy, Joe Betz & Gunju Kim. KEP-753: Sidecar Containers (Kubernetes Enhancements, 2018–2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/753-sidecar-containers](https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/753-sidecar-containers)
 
 [14] Istio Project. Ambient Mode Overview, ztunnel Architecture, and Waypoint Proxies (GA) (2024–2025) [https://istio.io/latest/docs/ambient/overview/](https://istio.io/latest/docs/ambient/overview/)
 
 [15] Istio Project. HBONE (HTTP-Based Overlay Network Environment) Transport Specification (2024) [https://istio.io/latest/docs/ambient/architecture/hbone/](https://istio.io/latest/docs/ambient/architecture/hbone/)
 
-[16] CNCF SPIFFE Project. SPIFFE ID and X.509-SVID Specification (2024) [https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)
+[16] CNCF SPIFFE Project. The SPIFFE Identity and Verifiable Identity Document [https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)
 
-[17] Cilium Documentation. Cilium Service Mesh — Per-Node Envoy Architecture and Mutual Authentication (2025) [https://docs.cilium.io/en/stable/network/servicemesh/](https://docs.cilium.io/en/stable/network/servicemesh/)
+[17] Cilium Documentation. Envoy Proxy (Per-Node Deployment Architecture) [https://docs.cilium.io/en/stable/security/network/proxy/envoy/](https://docs.cilium.io/en/stable/security/network/proxy/envoy/)
 
 [18] Envoy Proxy Documentation. Access Logging — Command Operators and RESPONSE_FLAGS Reference (2025) [https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)
 

@@ -41,6 +41,6 @@
 <text x="712" y="419" font-size="12" fill="#646A73" text-anchor="middle">平滑时延与延迟确认</text>
 <rect x="864" y="376" width="280" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="1004" y="399" font-size="14" fill="#1F2329" text-anchor="middle">cwnd / rcv_space</text>
-<text x="1004" y="419" font-size="12" fill="#646A73" text-anchor="middle">发送窗与接收缓冲水位</text>
+<text x="1004" y="419" font-size="12" fill="#646A73" text-anchor="middle">发送窗与接收自调优基线</text>
 <text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：RFC 9113（HTTP/2）、RFC 9000（QUIC）与 Linux tcp_ofo_queue</text>
 </svg>

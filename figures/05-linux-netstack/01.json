@@ -18,7 +18,7 @@
     {
       "title": "NAPI 与软中断",
       "lines": [
-        "NET_RX_SOFTIRQ 预算 2000 μs",
+        "NET_RX_SOFTIRQ 预算 2 jiffies",
         "耗尽计 time_squeeze"
       ],
       "metric": "300 包",

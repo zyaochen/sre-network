@@ -49,7 +49,7 @@
     {
       "from": "客户端",
       "to": "CID 感知 L4 LB",
-      "text": "切 5G 源 IP 变，但带同一 8 B CID"
+      "text": "切 5G 源 IP 变，换用预发新 CID（含同后端 ID）"
     },
     {
       "from": "CID 感知 L4 LB",

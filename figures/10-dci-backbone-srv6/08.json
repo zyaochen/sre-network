@@ -90,5 +90,5 @@
       "tone": "risk"
     }
   ],
-  "source": "来源：RFC 5880 (BFD)、RFC 3209 (RSVP-TE) 与 RFC 9855 (TI-LFA)"
+  "source": "来源：机制见 RFC 5880 / 3209 / 9855，各档毫秒时长为典型工程示意值"
 }

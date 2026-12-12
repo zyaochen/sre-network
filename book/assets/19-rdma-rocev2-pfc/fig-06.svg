@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
 <text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
-<text x="114.4" y="155.9" font-size="14" fill="#1F2329">64 口 800G 交换机在 500 m 光纤下单优先级静态预留即吞掉 37.73 MiB，占 132 MiB 片上 SRAM 的 28.6%</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">64 口 800G 交换机在 500 m 光纤下单优先级静态预留即吞掉 39.56 MB (37.73 MiB)，占 165 MB 片上 SRAM 的 24.0%</text>
 <text x="318.1" y="216.9" font-size="14" fill="#1F2329" text-anchor="end">100 Gbps · 100 m 光纤 (35,690 B)</text>
 <rect x="332.1" y="198" width="827.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="332.1" y="198" width="42.2" height="28" rx="4" fill="#34C724" data-role="bar"/>

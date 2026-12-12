@@ -21,7 +21,7 @@
 <text x="430" y="303" font-size="12" fill="#646A73" text-anchor="middle">头端压入 SID 栈，中间节点零会话</text>
 <rect x="676" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="910" y="283" font-size="14" fill="#1F2329" text-anchor="middle">uSID 压缩与 TI-LFA</text>
-<text x="910" y="303" font-size="12" fill="#646A73" text-anchor="middle">56 B 编入 6 跳，预装无环备份下一跳</text>
+<text x="910" y="303" font-size="12" fill="#646A73" text-anchor="middle">40–64 B 编入 6 跳，预装无环备份下一跳</text>
 <polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="594,347 600,357 606,347" fill="#8F959E"/>
 <rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
@@ -40,7 +40,7 @@
 <text x="60" y="538.2" font-size="12" fill="#646A73">往返 9.79 ms</text>
 <rect x="196" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="430" y="515" font-size="14" fill="#1F2329" text-anchor="middle">DWDM 与 400ZR+ 彩光</text>
-<text x="430" y="535" font-size="12" fill="#646A73" text-anchor="middle">C 波段 96 波 × 400 Gbps，80 km EDFA</text>
+<text x="430" y="535" font-size="12" fill="#646A73" text-anchor="middle">C+L 波段 96 波 × 400 Gbps，80 km EDFA</text>
 <rect x="676" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
 <text x="910" y="515" font-size="14" fill="#1F2329" text-anchor="middle">SRLG 异路由审计</text>
 <text x="910" y="535" font-size="12" fill="#646A73" text-anchor="middle">核查 KMZ 管道坐标防同沟双断</text>

@@ -36,5 +36,5 @@
 <text x="416.4" y="390.5" font-size="13" fill="#646A73">25%</text>
 <line x1="408.4" y1="154" x2="408.4" y2="402" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="408.4" y="420" font-size="12" fill="#646A73" text-anchor="middle">理想均衡 25%</text>
-<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：RFC 2991 与两级取模极化算例</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：RFC 7938 第 6.1 节与两级取模极化算例</text>
 </svg>

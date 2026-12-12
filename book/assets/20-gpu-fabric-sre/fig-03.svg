@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
 <rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">逐包喷洒打平负载，接收网卡硬件重排消除乱序</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">交换机逐包自适应选路与目的 RNIC 片上乱序重排协同，将有效利用率从 60% 推至 95%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">交换机逐包自适应选路与目的 RNIC 片上乱序重排协同，厂商公布有效带宽最高可达 95%</text>
 <text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">源端网卡</text>
 <text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入向交换机</text>
 <text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">全 Spine 均摊</text>
@@ -51,5 +51,5 @@
 <text x="1086.4" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">写 HBM</text>
 <text x="230.2" y="328" font-size="12" fill="#646A73" text-anchor="middle">400G</text>
 <text x="959.8" y="328" font-size="12" fill="#646A73" text-anchor="middle">保序交付</text>
-<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Spectrum-X 架构文档 (2024) 与 UEC 1.0 传输规范 (2025)</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Spectrum-X 技术博客 (2023) 与 UEC 1.0 传输规范 (2025)</text>
 </svg>

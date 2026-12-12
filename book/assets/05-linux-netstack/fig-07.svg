@@ -9,7 +9,7 @@
 <line x1="460" y1="186" x2="460" y2="508" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="360" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
 <text x="460" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">SYN 半连接队列</text>
-<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">上限 tcp_max_syn_backlog</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">受 somaxconn 与 syn_backlog</text>
 <line x1="740" y1="186" x2="740" y2="508" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="640" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
 <text x="740" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Accept 全连接队列</text>

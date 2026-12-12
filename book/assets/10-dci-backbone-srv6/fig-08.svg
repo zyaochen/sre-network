@@ -38,5 +38,5 @@
 <line x1="1085.8" y1="328" x2="1085.8" y2="332" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1085.8" y="352" font-size="12" fill="#646A73" text-anchor="middle">600</text>
 <text x="1121.8" y="336.5" font-size="12" fill="#646A73"> ms</text>
-<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：RFC 5880 (BFD)、RFC 3209 (RSVP-TE) 与 RFC 9855 (TI-LFA)</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：机制见 RFC 5880 / 3209 / 9855，各档毫秒时长为典型工程示意值</text>
 </svg>

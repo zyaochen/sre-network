@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">传统三层树在东西向发卡弯路径上层层收敛丢包</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">占总量 70%–85% 以上的跨区东西向流量被迫上穿框式核心，历经 STP 阻塞与 20:1 带宽收敛</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">占八成以上的跨机架东西向流量被迫上穿框式核心，历经 STP 阻塞与 20:1 带宽收敛</text>
 <rect x="40" y="143.2" width="179.2" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="169.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="195.2" y="173.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
@@ -36,8 +36,8 @@
 <text x="765.6" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">聚折返</text>
 <text x="765.6" y="241.1" font-size="14" fill="#646A73">发卡弯路径横穿全</text>
 <text x="765.6" y="263.1" font-size="14" fill="#646A73">机房</text>
-<text x="765.6" y="285.1" font-size="14" fill="#646A73">占总流量</text>
-<text x="765.6" y="307.1" font-size="14" fill="#646A73">70%–85% 以上</text>
+<text x="765.6" y="285.1" font-size="14" fill="#646A73">实测占总流量八成</text>
+<text x="765.6" y="307.1" font-size="14" fill="#646A73">以上</text>
 <rect x="980.8" y="143.2" width="179.2" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="1136" cy="169.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="1136" y="173.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">5</text>
@@ -55,5 +55,5 @@
 <polygon points="729.6,232.2 739.6,238.2 729.6,244.2" fill="#8F959E"/>
 <polyline points="930.8,238.2 964.8,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="964.8,232.2 974.8,238.2 964.8,244.2" fill="#8F959E"/>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Al-Fares et al. (SIGCOMM 2008) 与 Andreyev (Meta 2014) 传统树形瓶颈分析</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Al-Fares et al. (SIGCOMM 2008)、Greenberg et al. (VL2, 2009) 与 Andreyev (Meta 2014) 综合整理；40×10G 为示意算例</text>
 </svg>

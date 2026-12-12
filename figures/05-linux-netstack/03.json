@@ -30,7 +30,7 @@
     [
       "softnet_stat",
       "第 3 列 time_squeeze",
-      "耗尽 300 包或 2000 μs 预算时驱动环里仍有待收包",
+      "耗尽 300 包或 2 jiffies 预算时驱动环里仍有待收包",
       "调大 net.core.netdev_budget 至 600 减少截断"
     ],
     [

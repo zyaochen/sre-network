@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "Overlay 把 1677 万租户域架在纯三层 ECMP 底座上",
+  "title": "Overlay 把 1678 万租户域架在纯三层 ECMP 底座上",
   "subtitle": "自顶向下为多租户逻辑平面、BGP EVPN 控制面、VTEP/DPU 封装面与 eBGP Underlay",
   "arrows": true,
   "layers": [
@@ -17,8 +17,8 @@
           "sub": "跨 VNI 分布式三层网关"
         },
         {
-          "label": "安全身份元数据",
-          "sub": "GENEVE TLV 携带策略标签",
+          "label": "隧道扩展元数据",
+          "sub": "GENEVE TLV 携带端口与网关上下文",
           "tone": "main"
         }
       ]

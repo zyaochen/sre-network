@@ -35,7 +35,7 @@
 <text x="369.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">内嵌 TLS 1.3</text>
 <text x="369.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">首次 1 RTT / 恢复 0 RTT</text>
 <rect x="494.7" y="376" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="607.6" y="409" font-size="14" fill="#1F2329" text-anchor="middle">包头与载荷全加密</text>
+<text x="607.6" y="409" font-size="14" fill="#1F2329" text-anchor="middle">载荷加密与包头保护认证</text>
 <rect x="732.6" y="376" width="225.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="845.5" y="409" font-size="14" fill="#1F2329" text-anchor="middle">阻断中间件篡改</text>
 <polyline points="507.2,451 507.2,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>

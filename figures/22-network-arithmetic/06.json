@@ -14,10 +14,10 @@
       "tone": "good"
     },
     {
-      "title": "默认 BGP 保活",
+      "title": "常见实现 BGP 保活",
       "lines": [
-        "60 s Keepalive 周期",
-        "黑洞持续整整三分钟"
+        "60 s Keepalive（RFC 4271 建议 30/90 s）",
+        "默认 Hold 黑洞可达三分钟"
       ],
       "metric": "180 s",
       "tone": "base"

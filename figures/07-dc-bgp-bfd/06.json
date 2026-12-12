@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "硬件 BFD 在 150 ms 内检出灰故障，避免 180 s 静默黑洞",
   "subtitle": "t = 0 ms 发生光模块单向劣化（物理 Carrier 未断）后的转发恢复对比",
-  "source": "来源：RFC 4271、RFC 5880 与 RFC 4724",
+  "source": "来源：常见实现默认定时器、RFC 4271、RFC 5880 与 RFC 4724",
   "axis": {
     "min": 0,
     "max": 350,
@@ -20,7 +20,7 @@
   },
   "lanes": [
     {
-      "label": "默认 Hold Timer (180 s)",
+      "label": "常见实现默认 Hold Timer (180 s)",
       "spans": [
         {
           "start": 0,

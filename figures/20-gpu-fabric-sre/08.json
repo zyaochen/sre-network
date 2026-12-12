@@ -13,7 +13,7 @@
         "tone": "risk",
         "children": [
           {"label": "KP4 FEC 越过悬崖", "sub": "Pre-FEC BER > 2.4e-4"},
-          {"label": "光模块秒级闪断", "sub": "日均 3–5 次 Flap 震荡"}
+          {"label": "光模块秒级闪断", "sub": "高频 Flap 震荡冲刷路由"}
         ]
       },
       {

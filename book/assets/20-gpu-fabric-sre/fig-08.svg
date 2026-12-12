@@ -20,7 +20,7 @@
 <polyline points="800,228.5 880,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="880" y="199" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
 <text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">光模块秒级闪断</text>
-<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">日均 3–5 次 Flap 震荡</text>
+<text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">高频 Flap 震荡冲刷路由</text>
 <polyline points="440,335 520,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="520" y="305.5" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
 <text x="620" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">主机总线降级</text>

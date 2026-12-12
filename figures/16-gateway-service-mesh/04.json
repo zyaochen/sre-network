@@ -53,7 +53,7 @@
     {
       "from": "Envoy Worker",
       "to": "客户端",
-      "text": "4. 查无活跃集群或端点，瞬回 503 NR / UH",
+      "text": "4. 查无活跃集群或端点，瞬回 503 NC / UH",
       "reply": true
     },
     {

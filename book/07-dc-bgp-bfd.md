@@ -9,10 +9,10 @@
 ## 导读 · 先给结论
 
 - **千台级 Clos 机房首选单跳 eBGP，淘汰大二层与链路状态泛洪**。OSPF 要求同区交换机维持一致的 LSDB，单口闪断即触发全区 LSA 泛洪[[3]](https://datatracker.ietf.org/doc/html/rfc2328)；eBGP 仅按受影响前缀发增量 `UPDATE`，天然支持逐跳策略过滤与多厂商互通[[1]](https://datatracker.ietf.org/doc/html/rfc7938) [[2]](https://datatracker.ietf.org/doc/html/rfc4271)。
-- **每柜 ToR 独占 32 位私有 ASN，同 Pod Spine 必须共享同一 ASN**。16 位私有 ASN 仅 1,023 个（`64512–65534`），百柜以上应启用 RFC 6996 的 32 位私有空间（`4200000000–4294967294`）[[4]](https://datatracker.ietf.org/doc/html/rfc6996)；同组 Spine 共享 ASN 可借 BGP 自环检查一步丢弃邻柜折返路由，杜绝路径打猎与 `allowas-in` 隐患[[1]](https://datatracker.ietf.org/doc/html/rfc7938)。
+- **每柜 ToR 独占 32 位私有 ASN，同 Pod Spine 必须共享同一 ASN**。16 位私有 ASN 仅 1,023 个（`64512–65534`），百柜以上应启用 RFC 6996 的 32 位私有空间（`4200000000–4294967294`）[[4]](https://datatracker.ietf.org/doc/html/rfc6996)；同组 Spine 共享 ASN 可借 BGP 自环检查一步丢弃邻柜折返路由，杜绝路径打猎[[1]](https://datatracker.ietf.org/doc/html/rfc7938)。
 - **BGP Unnumbered 配合 BGP to the Host 终结 `/31` 配址负担与 MLAG 脑裂**。借 IPv6 RA 发现对端 `fe80::` 地址，按 RFC 8950（Capability Code `5`）为 IPv4 前缀填 IPv6 下一跳[[7]](https://datatracker.ietf.org/doc/html/rfc8950) [[8]](https://datatracker.ietf.org/doc/html/rfc4861)；主机跑 FRR 或 Cilium 直连双 ToR 通告 `/32` VIP 与 `/24` 网段，把二层域锁在单根网线内[[19]](https://docs.frrouting.org/en/latest/bgp.html) [[20]](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)。
-- **两级交换机共用哈希种子会引发 ECMP 极化，让 Spine 单上联吞下 100% 流量**。Leaf 与 Spine 采用相同多项式与种子时，筛入同一 Spine 的子集流在第二跳会再次落入同一余数桶[[11]](https://datatracker.ietf.org/doc/html/rfc2991)；各层须注入异构 Hash Seed 或字节旋转，并开启 IPv6 流标签（RFC 6437）[[13]](https://datatracker.ietf.org/doc/html/rfc6437)。
-- **默认 180 秒 Hold Timer 扛不住光模块灰故障，须用硬件 BFD（150 ms）与 GSHUT（`65535:0`）兜底**。光功率衰减或单纤故障常不触发 `Carrier Down`，BGP 干等 `180 s` 超时[[2]](https://datatracker.ietf.org/doc/html/rfc4271)；ASIC 硬件 BFD 按 `50 ms × 3` 在 `150 ms` 摘除坏路[[14]](https://datatracker.ietf.org/doc/html/rfc5880)，计划维护先发 `65535:0` 排空再停进程[[17]](https://datatracker.ietf.org/doc/html/rfc8326)。
+- **两级交换机共用哈希种子会引发 ECMP 极化，让 Spine 单上联吞下 100% 流量**。Leaf 与 Spine 采用相同多项式与种子时，筛入同一 Spine 的子集流在第二跳会再次落入同一余数桶[[1]](https://datatracker.ietf.org/doc/html/rfc7938)；各层须注入异构 Hash Seed 或字节旋转，并开启 IPv6 流标签（RFC 6437）[[13]](https://datatracker.ietf.org/doc/html/rfc6437)。
+- **传统默认 180 秒 Hold Timer 扛不住光模块灰故障，须用硬件 BFD（150 ms）与 GSHUT（`65535:0`）兜底**。光功率衰减或单纤故障常不触发 `Carrier Down`，BGP 只能干等 `Hold Timer`（RFC 4271 建议默认 `90 s`，Cisco IOS 与 FRR 传统模式等常见实现默认 `180 s`）超时[[2]](https://datatracker.ietf.org/doc/html/rfc4271) [[19]](https://docs.frrouting.org/en/latest/bgp.html)；ASIC 硬件 BFD 按 `50 ms × 3` 在 `150 ms` 摘除坏路[[14]](https://datatracker.ietf.org/doc/html/rfc5880)，计划维护先发 `65535:0` 排空再停进程[[17]](https://datatracker.ietf.org/doc/html/rfc8326)。
 
 围绕 SRE 管网络的四个核心维度，本篇承接 [NET-06](./06-clos-topology.md) 构建控制面体系：连通与寻址拆解 RFC 7938 私有 ASN 编址、RFC 8950 无编号互联与主机 `/32` 路由；容量与排队量化同构哈希极化与大象流碰撞；故障域与收敛对比 180 秒超时、150 毫秒 BFD 摘流、120 秒 GR 保活与路径打猎抑制；可观测与护栏给出 `vtysh`、`ip route`、`ss`、`tcpdump` 判据与 GSHUT 变更流程。
 
@@ -52,15 +52,15 @@ eBGP 作为路径向量协议，仅向直连邻居通告筛选出的最优前缀
 RFC 6996 划分了两段私有自治系统号池（严禁泄露至公网 DFZ，边界须配 `remove-private-as`）[[4]](https://datatracker.ietf.org/doc/html/rfc6996)，由 RFC 6793 定义四字节扩展编码[[5]](https://datatracker.ietf.org/doc/html/rfc6793)：
 
 - **16 位私有 ASN**：`64512–65534`（`65535` 保留），共 $`65534 - 64512 + 1 = 1{,}023`$ 个。一旦突破千柜或推进 BGP to the Host 给万台主机分配独立 ASN 即刻枯竭。
-- **32 位私有 ASN**：`4200000000–4294967294`（`4294967295` 保留），共 $`4294967294 - 4200000000 + 1 = 94{,}967{,}295`$（约 9,496 万）个[[4]](https://datatracker.ietf.org/doc/html/rfc6996)。工程上可直接把机房、Pod、层级与槽位编码进十进制位——如 `4200001000` 表征 Pod 1 Spine 组，`4200001001–4200001064` 对应 Pod 1 内 64 台 ToR，`4200100001–4200100004` 对应核心层 4 个平面的 Super-Spine，`4210000011` 对应第 11 号裸金属主机，看一眼 `AS_PATH` 即可定位物理机柜[[10]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
+- **32 位私有 ASN**：`4200000000–4294967294`（`4294967295` 保留），共 $`4294967294 - 4200000000 + 1 = 94{,}967{,}295`$（约 9,497 万）个[[4]](https://datatracker.ietf.org/doc/html/rfc6996)。工程上可直接把机房、Pod、层级与槽位编码进十进制位——如 `4200001000` 表征 Pod 1 Spine 组，`4200001001–4200001064` 对应 Pod 1 内 64 台 ToR，`4200100001–4200100004` 对应核心层 4 个平面的 Super-Spine，`4210000011` 对应第 11 号裸金属主机，看一眼 `AS_PATH` 即可定位物理机柜[[10]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
 
 ### 1.3 RFC 7938 ASN 分配铁律：为什么同 Pod Spine 必须共享 ASN 而 ToR 必须独立
 
-RFC 7938 第 5.2 节给出了经受超大规模生产验证的 ASN 分配准则[[1]](https://datatracker.ietf.org/doc/html/rfc7938)：
+RFC 7938 第 5.2.1 节给出了经受超大规模生产验证的 ASN 分配准则[[1]](https://datatracker.ietf.org/doc/html/rfc7938)：
 
-1. **每台 ToR（Tier-1 Leaf）分配唯一独立 ASN**（如 `ToR-1` 用 `4200001001`，`ToR-2` 用 `4200001002`）。
-2. **同一 Pod 内所有 Spine（Tier-2）共享同一 ASN**（如 `Spine-1` 与 `Spine-2` 同为 `4200001000`）。
-3. **核心层 Super-Spine（Tier-3）按正交平面共享 ASN**（如 `4200100001–4200100004`）。
+1. **每台 ToR（RFC 7938 称 Tier 3）分配唯一独立 ASN**（如 `ToR-1` 用 `4200001001`，`ToR-2` 用 `4200001002`）。
+2. **同一 Pod 内所有 Spine（Tier 2）共享同一 ASN**（如 `Spine-1` 与 `Spine-2` 同为 `4200001000`）。
+3. **核心层 Super-Spine（Tier 1）共享单一 ASN**（RFC 7938 原文为全部 Tier 1 分配单个 ASN；部分多平面工程实现也会按正交平面分别共享，如 `4200100001–4200100004`）。
 
 推演单纤中断现场即可明白为何同组 Spine 必须共享 `4200001000`：`ToR-2`（`4200001002`）通告 `10.1.2.0/24`，正常时经 `Spine-1`、`Spine-2` 传至邻柜 `ToR-1`（`4200001001`），形成 2 跳路径 `4200001000 4200001002`。当 `ToR-2` 到 `Spine-2` 直连中断时：若两台 Spine 分设不同 ASN（如 `65101` 与 `65102`），`ToR-1` 会把 `4200001001 65101 4200001002` 倒灌给 `Spine-2`，导致 `Spine-2` 把去往 `ToR-2` 的流量往下砸给边缘接入交换机 `ToR-1` 绕行（违背无谷路由 Valley-Free 原则，打爆边缘带宽并诱发路径打猎）[[1]](https://datatracker.ietf.org/doc/html/rfc7938)。而共享 `4200001000` 时，`Spine-2` 见回传 `AS_PATH` 含自身 `4200001000`，按 RFC 4271 防环规则当场拒收[[2]](https://datatracker.ietf.org/doc/html/rfc4271)。
 
@@ -76,7 +76,7 @@ RFC 7938 第 5.2 节给出了经受超大规模生产验证的 ASN 分配准则[
 
 回顾 [NET-01](./01-l2-l3-mtu.md) 三层转发本质：IPv4 包发往下一跳时，IP 首部目的地址不变，二层帧头只需填入对端网卡 MAC 地址；下一跳 IP 仅用作 ARP 查表索引。BGP Unnumbered 组合两项标准省去接口 IPv4 地址[[6]](https://datatracker.ietf.org/doc/html/rfc5549) [[7]](https://datatracker.ietf.org/doc/html/rfc8950)：
 
-1. **IPv6 RA（RFC 4861）自动发现**：接口 `link up` 后自动生成 `fe80::/64` 链路本地地址，周期互发携带源 `fe80::` 与源 MAC 的 ICMPv6 RA[[8]](https://datatracker.ietf.org/doc/html/rfc4861)。主机内核收到 `ToR-1` 的 RA 后写入 NDP 表（`fe80::a1 -> MAC`），并通过 Netlink 通知 `frr` 向 `fe80::a1` 发起 `TCP 179` 建连。
+1. **IPv6 RA（RFC 4861）自动发现**：接口 `link up` 后自动生成 `fe80::/64` 链路本地地址；开启路由器通告（如 FRR 无编号接口或 `no ipv6 nd suppress-ra`）后，双方周期互发携带源 `fe80::` 与源 MAC 的 ICMPv6 RA[[8]](https://datatracker.ietf.org/doc/html/rfc4861) [[19]](https://docs.frrouting.org/en/latest/bgp.html)。主机内核收到 `ToR-1` 的 RA 后写入 NDP 表（`fe80::a1 -> MAC`），并通过 Netlink 通知 `frr` 向 `fe80::a1` 发起 `TCP 179` 建连。
 2. **RFC 8950（替代 RFC 5549）扩展下一跳编码**：`OPEN` 报文协商 Capability Code `5`（Extended Next Hop Encoding）[[7]](https://datatracker.ietf.org/doc/html/rfc8950)，在 `MP_REACH_NLRI` 中为 IPv4 前缀（如 `10.20.1.11/32` 或 `0.0.0.0/0`）直接填入 IPv6 链路本地地址（`fe80::b2` 或 `fe80::a1`）充当 `NEXT_HOP`。
 
 ![BGP Unnumbered 借 IPv6 RA 零配置承载 IPv4 路由](assets/07-dc-bgp-bfd/fig-04.svg)
@@ -124,10 +124,10 @@ P(at least one ECMP collision) = 36.60%
 
 16 路 ECMP 并发 8 条大象流碰撞率达 `87.92%`（64 路仍达 `36.60%`），但只要流数增至数千条短连接，单跳均匀哈希即可抹平偏差。
 
-然而级联哈希极化连一万条随机细流都抹不平[[11]](https://datatracker.ietf.org/doc/html/rfc2991)。考察三级 Clos（Leaf → 4 台 Spine `Spine-0..3` → 每台 Spine 4 条上联 `上联口 0..3`）：若 Leaf 与 Spine 共用出厂默认哈希函数与种子 $`H(x)`$：
+然而级联哈希极化连一万条随机细流都抹不平[[1]](https://datatracker.ietf.org/doc/html/rfc7938)。考察三级 Clos（Leaf → 4 台 Spine `Spine-0..3` → 每台 Spine 4 条上联 `上联口 0..3`）：若 Leaf 与 Spine 共用出厂默认哈希函数与种子 $`H(x)`$：
 1. **第一跳（Leaf）**：10,000 条流按 $`H(x) \bmod 4`$ 分流，余数为 `0` 的 2,500 条流全部进入 `Spine-0`（Leaf 四口各占 `25%`）。
 2. **第二跳（`Spine-0`）**：抵达 `Spine-0` 的流天然全部满足 $`H(x) \equiv 0 \pmod 4`$，再用同一 $`H(x) \bmod 4`$ 算上联口，结果 100% 恒为 `0`。
-3. **极化后果**：`Spine-0` 的 `上联口 0` 独吞 `100%` 流量，`上联口 1`、`上联口 2`、`上联口 3` 全部跌至 `0%`，废掉 75% 核心带宽（即便 6 口对 4 口非整倍数，$`H(x) \bmod 6 = 0`$ 对 4 取模也只落入偶数口 `0`、`2`，废掉 50% 以上带宽）[[11]](https://datatracker.ietf.org/doc/html/rfc2991) [[10]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
+3. **极化后果**：`Spine-0` 的 `上联口 0` 独吞 `100%` 流量，`上联口 1`、`上联口 2`、`上联口 3` 全部跌至 `0%`，废掉 75% 核心带宽（即便 6 口对 4 口非整倍数，$`H(x) \bmod 6 = 0`$ 对 4 取模也只落入偶数口 `0`、`2`，废掉 50% 带宽）[[1]](https://datatracker.ietf.org/doc/html/rfc7938) [[10]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
 
 ![两级交换机共用哈希种子会让单条上联吃下 100% 流量](assets/07-dc-bgp-bfd/fig-05.svg)
 
@@ -147,11 +147,11 @@ P(at least one ECMP collision) = 36.60%
 
 ### 4.1 为什么默认 180 秒 Hold Timer 会让灰故障酿成三分钟瘫痪
 
-BGP-4（RFC 4271）默认每 `60 s` 发一次约 `60 B` 的 `KEEPALIVE` 帧，默认 `Hold Timer` 高达 `180 s`[[2]](https://datatracker.ietf.org/doc/html/rfc4271)。拔网线触发 `Carrier Down` 时，`bgp fast-external-fallover` 可毫秒级断连；但光模块机房逾半数属于物理载波不掉的灰故障——如单纤断裂未透传远端故障、激光器老化致 BER 升至 $`10^{-4}`$ 击穿 FEC，或白盒转发芯片假死。此时接口仍处 `UP/LOWER_UP`，从 `t = 0 ms` 起上游 FIB 会把业务流量持续灌入黑洞整整 `180 s`（`180,000 ms`）。
+RFC 4271 建议默认 `Hold Timer` 为 `90 s`（`KEEPALIVE` 间隔为其 1/3 即 `30 s`，报文体长 `19 B`，封装 IPv4/TCP 后约 `59 B`）[[2]](https://datatracker.ietf.org/doc/html/rfc4271)，而 Cisco IOS、FRR 传统模式等常见实现的默认 `Hold Timer` 高达 `180 s`（每 `60 s` 发一次 `KEEPALIVE`）[[19]](https://docs.frrouting.org/en/latest/bgp.html)。拔网线触发 `Carrier Down` 时，`bgp fast-external-fallover` 可毫秒级断连；但机房中常出现物理载波未掉的灰故障——如单纤断裂未透传远端故障、激光器老化致 BER 升至 $`10^{-4}`$ 击穿 FEC，或白盒转发芯片假死。此时接口仍处 `UP/LOWER_UP`，从 `t = 0 ms` 起上游 FIB 会把业务流量持续灌入黑洞整整 `180 s`（`180,000 ms`）。
 
 ### 4.2 BFD（RFC 5880 / RFC 5882）毫秒级检测算术与过激参数陷阱
 
-BFD（RFC 5880 / RFC 5882）将连通性探活下沉为轻量 UDP `3784` 异步探测帧（固定头 24 B）[[14]](https://datatracker.ietf.org/doc/html/rfc5880) [[15]](https://datatracker.ietf.org/doc/html/rfc5882)。协商周期取两端收发上限最大值，超时公式为：
+BFD（基础协议 RFC 5880、通用应用 RFC 5882；单跳 IP 封装见 [RFC 5881](https://datatracker.ietf.org/doc/html/rfc5881)）将连通性探活下沉为轻量 UDP `3784` 异步探测帧（固定头 24 B）[[14]](https://datatracker.ietf.org/doc/html/rfc5880) [[15]](https://datatracker.ietf.org/doc/html/rfc5882)。协商周期取两端收发上限最大值，超时公式为：
 
 $$\text{T}_{\text{detect}} = \text{Negotiated\_RX\_Interval} \times \text{Detect\_Mult}$$
 
@@ -190,7 +190,7 @@ BFD detection 30 ms
 
 ### 4.5 禁用 Route Flap Damping 与防收敛微环路
 
-数据中心内部必须 100% 禁用 BGP Route Flap Damping[[1]](https://datatracker.ietf.org/doc/html/rfc7938)，防止单根烂光纤闪断三次将整柜 `/24` 惩罚黑洞半小时；闪断隔离应在物理层做单口 `err-disable`（10 秒闪断超 5 次锁死单口）。同时 Spine 层严禁配指向 Leaf 的默认或超网路由，ToR 执行 `/24` 聚合时保留自动 `blackhole` 路由，防止离线主机 `/32` 消失时数据包在 Spine-Leaf 间打转耗尽 `TTL`[[10]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
+数据中心内部不建议启用 BGP Route Flap Damping[[1]](https://datatracker.ietf.org/doc/html/rfc7938)，防止单根劣化光纤反复闪断将整柜 `/24` 路由惩罚压制；闪断隔离应在物理层做单口 `err-disable`（10 秒闪断超 5 次锁死单口）。同时 Spine 层严禁配指向 Leaf 的默认或超网路由，ToR 执行 `/24` 聚合时保留自动 `blackhole` 路由，防止离线主机 `/32` 消失时数据包在 Spine-Leaf 间打转耗尽 `TTL`[[10]](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)。
 
 ## 第 5 章 · FRR 实战配置与 BGP 会话排障
 
@@ -291,10 +291,10 @@ B>* 0.0.0.0/0 [20/0] via fe80::a1, eth0, weight 1, 14d03h12m
 
 ### 5.3 会话卡在 `Active` 或建邻 180 秒准时掉线：五大高频现场拆解
 
-BGP 状态机（RFC 4271 第 8 节）里的 `Active` 并非「连接正常」，它代表本端正反复重发 TCP `SYN` 却建连失败[[2]](https://datatracker.ietf.org/doc/html/rfc4271)。五类高频根因如下：
+BGP 状态机（RFC 4271 第 8.2.2 节）里的 `Active` 并非「连接正常」，它代表本端尚未完成 TCP 建连，正监听对端入站 TCP 连接并等待 `ConnectRetryTimer` 超时后切回 `Connect` 重试建连[[2]](https://datatracker.ietf.org/doc/html/rfc4271)。五类高频根因如下：
 
 1. **`Idle (PfxCt)` 熔断锁死**：触发对端 `maximum-prefix` 上限保护被强断锁死，需清理多余重分发后执行 `clear bgp`。
-2. **`Connect` / `Active` 循环（TCP 179 或 RA 阻断）**：无编号接口先查 `ip -6 neigh show dev eth0` 是否有带 `router` 标记的对端 `fe80::`（空则说明交换机未开 `ipv6 nd send-ra`）；再跑 `ss -tnp '( sport = :179 or dport = :179 )'`，停在 `SYN-SENT` 查防火墙拦截 `TCP 179`，秒收 `RST` 则对端未监听该口。
+2. **`Connect` / `Active` 循环（TCP 179 或 RA 阻断）**：无编号接口先查 `ip -6 neigh show dev eth0` 是否有带 `router` 标记的对端 `fe80::`（空则说明交换机未开启 RA 通告，如 FRR 端未配 `no ipv6 nd suppress-ra`）；再跑 `ss -tnp '( sport = :179 or dport = :179 )'`，停在 `SYN-SENT` 查防火墙拦截 `TCP 179`，秒收 `RST` 则对端未监听该口。
 3. **`Active` 伴随 GTSM `TTL` 丢包（`TTL < 255`）**：一端开启 `ttl-security hops 1`（要求 `TTL == 255`）[[18]](https://datatracker.ietf.org/doc/html/rfc5082) 而中间跨了路由跳或对端配了 `ebgp-multihop`，`tcpdump -ni eth0 -vv tcp port 179` 可见入站 `SYN` 的 `TTL=254` 被内核静默丢弃。
 4. **`OpenSent` / `OpenConfirm` 秒退（`NOTIFICATION Code 2`）**：TCP 已通但 `OPEN` 参数冲突（ASN 错、克隆机器 `router-id` 撞车或不支持 Code `5`），查 `vtysh -c "show bgp neighbor eth0"` 读出具体子码。
 5. **秒进 `Established`，却在 `180 s` 后准时断连（MTU 9000 对 1500 黑洞）**：一端配巨型帧 `MTU 9000`，对端留在 `MTU 1500`。握手与 `60 B` 左右的 `KEEPALIVE` 小包畅通无阻，但同步全表时拼装的近 `9000 B`（`DF=1`）巨型 `UPDATE` 段被对端二层当作超长帧静默丢弃（见 [NET-01](./01-l2-l3-mtu.md)），阻塞 TCP 发送队列直至 `180 s` `Hold Timer` 超时断连[[2]](https://datatracker.ietf.org/doc/html/rfc4271)。跑 `ping -M do -s 8972 <peer_ip>`（IPv6 用 `ping -6 -M do -s 8952 fe80::a1%eth0`）若 `8972` 字节 100% 丢包即当场坐实。
@@ -303,13 +303,11 @@ BGP 状态机（RFC 4271 第 8 节）里的 `Active` 并非「连接正常」，
 
 ### 5.4 两起典型数据中心路由故障复盘
 
-> 说明：本节案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
+#### 复盘一：【示意】宿主机照搬 `10 ms × 3` 软件 BFD 引发集群路由雪崩
 
-#### 复盘一：宿主机照搬 `10 ms × 3` 软件 BFD 引发集群路由雪崩
+某 200 节点裸金属集群在宿主机部署 FRR（`bgpd` 与用户态 `bfdd`）直连双 ToR[[19]](https://docs.frrouting.org/en/latest/bgp.html)，误在主机套用交换机间的 `10 ms × 3 = 30 ms` BFD。镜像解压期数十台主机软中断与 I/O 冲高使 BFD 线程延迟 `35–50 ms`，ToR 判定掉线并撤销数十个 `/24`；50 ms 后主机重连重灌路由打满 ToR CPU 至 95%，连锁震荡 12 分钟。回调至 `100 ms × 3 = 300 ms`、绑核并置 `CS6` 后根治。
 
-某 200 节点裸金属集群启用 Cilium BGP Control Plane 直连双 ToR[[20]](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)，误在主机套用交换机间的 `10 ms × 3 = 30 ms` BFD。镜像解压期数十台主机软中断与 I/O 冲高使 BFD 线程延迟 `35–50 ms`，ToR 判定掉线并撤销数十个 `/24`；50 ms 后主机重连重灌路由打满 ToR CPU 至 95%，连锁震荡 12 分钟。回调至 `100 ms × 3 = 300 ms`、绑核并置 `CS6` 后根治。
-
-#### 复盘二：扩容 Spine 漏配异构 Hash Seed，总水位 35% 却单口满载丢包
+#### 复盘二：【示意】扩容 Spine 漏配异构 Hash Seed，总水位 35% 却单口满载丢包
 
 某三级 Clos 扩容新 Pod 后，跨 Pod RPC p99 从 `2 ms` 升至 `45 ms`，重传率 `0.8%`。核心总利用率仅 `35%`，逐口查 `ethtool` 发现新白盒 Spine 漏配异构 Hash Seed，沿用与 Leaf 相同的默认多项式与种子 `0`：每台 Spine 16 条 100 Gbps 上联中 4 口打满 `99.8%` 丢包，余 12 口低于 `5%`。在线注入异构 Hash Seed 与字节偏移后，16 口 1 秒内均衡至 `33%–37%`，p99 回落至 `2 ms`。
 
@@ -320,7 +318,7 @@ BGP 状态机（RFC 4271 第 8 节）里的 `Active` 并非「连接正常」，
 ![机房路由排障先分层定界会话、FIB 下一跳与哈希偏斜](assets/07-dc-bgp-bfd/fig-09.svg)
 
 - [ ] **1. 核查 BGP 状态机与队列**：跑 `vtysh -c "show bgp summary"`。判据：`State/PfxRcd` 必为正整数（`Established`），`InQ/OutQ` 为 `0`；锁在 `Idle (PfxCt)` 则查 `maximum-prefix` 熔断。
-- [ ] **2. 排查无编号口 IPv6 RA 与 `fe80::` 邻居**：跑 `ip -6 addr show dev <iface>` 与 `ip -6 neigh show dev <iface>`。判据：本端有 `fe80::/64`，邻居表见带 `router` 的对端 `fe80::`；缺失则抓 `tcpdump -ni <iface> icmp6` 查交换机 `ipv6 nd send-ra`。
+- [ ] **2. 排查无编号口 IPv6 RA 与 `fe80::` 邻居**：跑 `ip -6 addr show dev <iface>` 与 `ip -6 neigh show dev <iface>`。判据：本端有 `fe80::/64`，邻居表见带 `router` 的对端 `fe80::`；缺失则抓 `tcpdump -ni <iface> icmp6` 查交换机是否启用 RA 通告（FRR 为 `no ipv6 nd suppress-ra`）。
 - [ ] **3. 验证 TCP 179 与 GTSM `TTL=255`**：跑 `ss -tnp '( sport = :179 or dport = :179 )'` 与 `tcpdump -ni <iface> -vv tcp port 179`。判据：无 `SYN-SENT` 重传（核查 `nftables` 放行 `TCP 179` 与 ICMPv6 `133–136`）；`ttl-security hops 1` 入站 `TTL` 必为 `255`（见 `TTL=254` 说明跨跳）。
 - [ ] **4. 用不分片巨型包排除 `180 s` 掉线的 MTU 黑洞**：`OutQ > 0` 且 180 秒断连时，查 `ip link show <iface>` 并跑 `ping -M do -s 8972 <peer_ip>`（无编号口跑 `ping -6 -M do -s 8952 <fe80::peer>%<iface>`）。判据：双端 MTU 一致（同为 `9000` 或 `1500`），`8972 B` 探测 `0%` 丢包。
 - [ ] **5. 核查 BFD 状态与分级参数**：跑 `vtysh -c "show bfd peers"` 与 `ss -unp '( sport = :3784 or dport = :3784 )'`。判据：上联均绑 `Status: up` 的 BFD，灰故障切流 `<= 300 ms`（防 `180 s` 或 `> 1 s` 黑洞）；ASIC 硬件配 `50 ms × 3 = 150 ms`，主机 `bfdd` 配 `100 ms × 3 = 300 ms`，禁配未绑核 `10 ms × 3`。
@@ -350,15 +348,15 @@ BGP 状态机（RFC 4271 第 8 节）里的 `Active` 并非「连接正常」，
 
 [4] Jon Mitchell. Autonomous System (AS) Reservation for Private Use. RFC 6996 (2013) [https://datatracker.ietf.org/doc/html/rfc6996](https://datatracker.ietf.org/doc/html/rfc6996)
 
-[5] Qaizar Vohra & Enke Chen. BGP Support for Four-Octet Autonomous System (AS) Number Space. RFC 6793 (2012) [https://datatracker.ietf.org/doc/html/rfc6793](https://datatracker.ietf.org/doc/html/rfc6793)
+[5] Quaizar Vohra & Enke Chen. BGP Support for Four-Octet Autonomous System (AS) Number Space. RFC 6793 (2012) [https://datatracker.ietf.org/doc/html/rfc6793](https://datatracker.ietf.org/doc/html/rfc6793)
 
-[6] Fernando Le Faucheur & Eric Rosen. Advertising IPv4 Network Layer Reachability Information with an IPv6 Next Hop. RFC 5549 (2009) [https://datatracker.ietf.org/doc/html/rfc5549](https://datatracker.ietf.org/doc/html/rfc5549)
+[6] Francois Le Faucheur & Eric Rosen. Advertising IPv4 Network Layer Reachability Information with an IPv6 Next Hop. RFC 5549 (2009) [https://datatracker.ietf.org/doc/html/rfc5549](https://datatracker.ietf.org/doc/html/rfc5549)
 
-[7] Susan Hares, Russ White & Dinesh Dutt. Advertising IPv4 Network Layer Reachability Information (NLRI) with an IPv6 Next Hop. RFC 8950 (2020) [https://datatracker.ietf.org/doc/html/rfc8950](https://datatracker.ietf.org/doc/html/rfc8950)
+[7] Stephane Litkowski, Swadesh Agrawal, Krishna Muddenahally Ananthamurthy & Keyur Patel. Advertising IPv4 Network Layer Reachability Information (NLRI) with an IPv6 Next Hop. RFC 8950 (2020) [https://datatracker.ietf.org/doc/html/rfc8950](https://datatracker.ietf.org/doc/html/rfc8950)
 
 [8] Thomas Narten, Erik Nordmark, William Simpson & Hesham Soliman. Neighbor Discovery for IP version 6 (IPv6). RFC 4861 (2007) [https://datatracker.ietf.org/doc/html/rfc4861](https://datatracker.ietf.org/doc/html/rfc4861)
 
-[9] Andrey Andreev et al. Introducing data center fabric, the next-generation Facebook data center network. Meta Engineering Blog (2014) [https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)
+[9] Alexey Andreyev. Introducing data center fabric, the next-generation Facebook data center network. Meta Engineering Blog (2014) [https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)
 
 [10] Dinesh G. Dutt. BGP in the Data Center. O'Reilly Media (2017) [https://www.oreilly.com/library/view/bgp-in-the/9781491983416/](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)
 
@@ -378,7 +376,7 @@ BGP 状态机（RFC 4271 第 8 节）里的 `Active` 并非「连接正常」，
 
 [18] Vijay Gill, John Heasley, David Meyer, Pekka Savola (Ed.) & Carlos Pignataro. The Generalized TTL Security Mechanism (GTSM). RFC 5082 (2007) [https://datatracker.ietf.org/doc/html/rfc5082](https://datatracker.ietf.org/doc/html/rfc5082)
 
-[19] FRRouting Project. FRR User Guide: BGP & BFD Daemons Documentation (2025) [https://docs.frrouting.org/en/latest/bgp.html](https://docs.frrouting.org/en/latest/bgp.html)
+[19] FRRouting Project. FRR User Guide: BGP Documentation [https://docs.frrouting.org/en/latest/bgp.html](https://docs.frrouting.org/en/latest/bgp.html)
 
 [20] Cilium Authors. Cilium BGP Control Plane Documentation (2025) [https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)
 

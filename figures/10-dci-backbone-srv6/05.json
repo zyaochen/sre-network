@@ -20,13 +20,13 @@
       "label": "Microsoft SWAN (预留 10% 腾挪余量)",
       "value": 90,
       "tone": "main",
-      "note": "留 s=10% 余量执行多步无拥塞转发表更新"
+      "note": "无拥塞级上限 90%（后台流填满余量可达最优 98%）"
     },
     {
-      "label": "Google B4 (集中式分级水填充 TE)",
+      "label": "Google B4 (集中式分级公平 TE)",
       "value": 98,
       "tone": "good",
-      "note": "在线 RPC 高优保底，弹性复制压满近 100%"
+      "note": "热点链路压满近 100%（全网长期均值 70%，图取示意值）"
     }
   ],
   "ref": {

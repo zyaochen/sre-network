@@ -54,7 +54,7 @@
         {
           "id": "stack",
           "title": "GRO / IP / TCP",
-          "sub": "单轮上限 300 包或 2000 μs",
+          "sub": "单轮上限 300 包或 2 jiffies",
           "tone": "base"
         }
       ]

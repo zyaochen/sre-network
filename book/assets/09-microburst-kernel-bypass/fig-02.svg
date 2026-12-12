@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 474" width="1200" height="474">
 <rect x="0" y="0" width="1200" height="474" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">商用浅缓冲芯片按端口摊薄仅数 MiB，远小于广域网深缓冲</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">数据中心商用交换芯片片上 SRAM 与骨干路由器片外 HBM 缓冲规格对比</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">商用浅缓冲芯片按 100G 口摊薄不足 1 MB，远小于广域网深缓冲</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">数据中心商用交换芯片片上 SRAM 与骨干路由器片外 HBM 缓冲规格对比（全双工容量口径）</text>
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
 <text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
-<text x="114.4" y="155.9" font-size="14" fill="#1F2329">交换带宽翻 16 倍时片上 SRAM 仅增约 4 倍，单口微秒级吸收余量随代际持续收窄</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">交换带宽翻 16 倍时片上 SRAM 仅增约 5 倍，单口微秒级吸收余量随代际持续收窄</text>
 <rect x="40" y="198" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="199" width="1118" height="43" rx="11" fill="#F5F6F7"/>
 <rect x="41" y="230" width="1118" height="12" fill="#F5F6F7"/>
@@ -18,29 +18,29 @@
 <line x1="41" y1="368" x2="1159" y2="368" stroke="#F98E8B" stroke-width="1"/>
 <rect x="40" y="198" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="225" font-size="14" fill="#1F2329" font-weight="bold">芯片世代与角色</text>
-<text x="499.5" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">总交换容量</text>
-<text x="585" y="225" font-size="14" fill="#1F2329" font-weight="bold">缓冲介质与总量</text>
-<text x="873.8" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">每 100G 口均摊</text>
-<text x="1059.9" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">100G 满载排空时间</text>
+<text x="504.4" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全双工总容量</text>
+<text x="596.8" y="225" font-size="14" fill="#1F2329" font-weight="bold">缓冲介质与总量</text>
+<text x="876.9" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">每 100G 口均摊</text>
+<text x="1060.9" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">100G 满载排空时间</text>
 <text x="58" y="267.9" font-size="14" fill="#1F2329">Broadcom Trident 3（ToR）</text>
-<text x="499.5" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">3.2 Tbps</text>
-<text x="585" y="267.9" font-size="14" fill="#1F2329">片上 SRAM 32 MiB</text>
-<text x="873.8" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">1.00 MiB</text>
-<text x="1059.9" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">83.9 μs</text>
+<text x="504.4" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">3.2 Tbps</text>
+<text x="596.8" y="267.9" font-size="14" fill="#1F2329">片上 SRAM 32 MB</text>
+<text x="876.9" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">1.00 MB</text>
+<text x="1060.9" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">80.0 μs</text>
 <text x="58" y="309.9" font-size="14" fill="#1F2329">Broadcom Tomahawk 3（Leaf/Spine）</text>
-<text x="499.5" y="309.9" font-size="14" fill="#1F2329" text-anchor="middle">12.8 Tbps</text>
-<text x="585" y="309.9" font-size="14" fill="#1F2329">片上 SRAM 64 MiB</text>
-<text x="873.8" y="309.9" font-size="14" fill="#1F2329" text-anchor="middle">0.50 MiB</text>
-<text x="1059.9" y="309.9" font-size="14" fill="#1F2329" text-anchor="middle">41.9 μs</text>
+<text x="504.4" y="309.9" font-size="14" fill="#1F2329" text-anchor="middle">12.8 Tbps</text>
+<text x="596.8" y="309.9" font-size="14" fill="#1F2329">片上 SRAM 64 MB</text>
+<text x="876.9" y="309.9" font-size="14" fill="#1F2329" text-anchor="middle">0.50 MB</text>
+<text x="1060.9" y="309.9" font-size="14" fill="#1F2329" text-anchor="middle">40.0 μs</text>
 <text x="58" y="351.9" font-size="14" fill="#D83931" font-weight="bold">Broadcom Tomahawk 5（高密 Spine）</text>
-<text x="499.5" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">51.2 Tbps</text>
-<text x="585" y="351.9" font-size="14" fill="#D83931" font-weight="bold">片上 SRAM 132 MiB</text>
-<text x="873.8" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">0.26 MiB</text>
-<text x="1059.9" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">21.6 μs</text>
+<text x="504.4" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">51.2 Tbps</text>
+<text x="596.8" y="351.9" font-size="14" fill="#D83931" font-weight="bold">片上 SRAM 165 MB</text>
+<text x="876.9" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">0.32 MB</text>
+<text x="1060.9" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">25.8 μs</text>
 <text x="58" y="393.9" font-size="14" fill="#1F2329">Broadcom Jericho2（广域边界路由）</text>
-<text x="499.5" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">10.0 Tbps</text>
-<text x="585" y="393.9" font-size="14" fill="#1F2329">片外 HBM 8 GiB</text>
-<text x="873.8" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">81.92 MiB</text>
-<text x="1059.9" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">6.87 ms</text>
+<text x="504.4" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">4.8 Tbps</text>
+<text x="596.8" y="393.9" font-size="14" fill="#1F2329">片外 HBM 8 GB</text>
+<text x="876.9" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">166.7 MB</text>
+<text x="1060.9" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">13.3 ms</text>
 <text x="40" y="450" font-size="12" fill="#646A73" data-role="source">来源：Broadcom 公开芯片规格书与本文端口折算</text>
 </svg>

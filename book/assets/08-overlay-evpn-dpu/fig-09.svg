@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 819" width="1200" height="819">
 <rect x="0" y="0" width="1200" height="819" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Overlay 异常九成落在 MTU 黑洞、控制面震荡与卸载错配四类根因</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Overlay 常见异常多落在 MTU 黑洞、控制面震荡与卸载错配四类根因</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">排障先按表象分流：大包挂起、双向死寂、间歇闪断还是单流吞吐暴跌</text>
 <rect x="115.2" y="412" width="209.7" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
 <text x="220" y="436.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">Overlay 隧道通信故障</text>

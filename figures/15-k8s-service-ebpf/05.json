@@ -33,12 +33,12 @@
     {
       "from": "cgroup/connect4",
       "to": "BPF Service Map",
-      "text": "2. 查 lb4_services_v2 哈希表选定后端"
+      "text": "2. 查 cilium_lb4_services_v2 哈希表选定后端"
     },
     {
       "from": "BPF Service Map",
       "to": "cgroup/connect4",
-      "text": "3. 返回 10.244.2.8:8080（UDP 另写逆向表）",
+      "text": "3. 返回 10.244.2.8:8080（写逆向表供还原）",
       "reply": true
     },
     {

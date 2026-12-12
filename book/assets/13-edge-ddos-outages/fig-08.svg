@@ -32,5 +32,5 @@
 <text x="908.4" y="210.1" font-size="16" fill="#1F2329" font-weight="bold">最小宣告底线与独立带外</text>
 <text x="908.4" y="231.6" font-size="13" fill="#646A73">硬锁 75% 活跃 PoP 防撤空</text>
 <text x="908.4" y="251.6" font-size="13" fill="#646A73">异构 AS + 卫星/LTE 逃生控制台</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：SIGCOMM 2015 Batfish 论文、JUNOS/FRR 运维规范与大厂 NRE 实践</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：USENIX NSDI 2015 Batfish 论文、JUNOS 运维规范与网络工程实践</text>
 </svg>

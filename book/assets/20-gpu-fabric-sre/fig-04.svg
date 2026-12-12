@@ -78,6 +78,6 @@
 <text x="1240" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">免全网 PFC</text>
 <line x1="993" y1="380" x2="1240" y2="380" stroke="#EFF0F1" stroke-width="1"/>
 <text x="993" y="404" font-size="14" fill="#646A73">利用率</text>
-<text x="1240" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">90%–95%+</text>
-<text x="40" y="474" font-size="12" fill="#646A73" data-role="source">来源：AWS SRD (IEEE Micro 2020)、NVIDIA Spectrum-X (2024) 与 UEC 1.0 规范 (2025)</text>
+<text x="1240" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">多路径高利用率</text>
+<text x="40" y="474" font-size="12" fill="#646A73" data-role="source">来源：AWS SRD (IEEE Micro 2020)、NVIDIA Spectrum-X (2023) 与 UEC 1.0 规范 (2025)</text>
 </svg>

@@ -8,8 +8,8 @@
 
 ## 导读 · 先给结论
 
-- **建连超时不能交给内核缺省的 `tcp_syn_retries=6` 兜底**。按 RFC 6298 初始重传超时（RTO）1 s 与指数退避规则 [[2]](https://datatracker.ietf.org/doc/html/rfc6298)，6 次 SYN 重传累计耗时高达 127 s [[3]](https://docs.kernel.org/networking/ip-sysctl.html)；业务客户端应显式设置 1–2 s 连接超时，否则单台下游黑洞即可在数十秒内占满上游工作线程池。
-- **`TIME_WAIT` 是协议设计的安全护栏，`CLOSE_WAIT` 堆积则是 100% 的应用代码缺陷**。主动关闭方驻留 60 s `TIME_WAIT` 用于防旧包串入新五元组并兜底末次 ACK [[1]](https://datatracker.ietf.org/doc/html/rfc9293)，高并发出向客户端开启 `tcp_tw_reuse=1`（配合时间戳）即可安全复用；而被动关闭方卡在 `CLOSE_WAIT` 代表应用读到 `0 B`（EOF）后漏调 `close()`，改任何 `sysctl` 都无法回收。
+- **建连超时不能交给内核缺省的 `tcp_syn_retries=6` 兜底**。按 RFC 6298 初始重传超时（RTO）1 s 与指数退避规则 [[2]](https://datatracker.ietf.org/doc/html/rfc6298)，Linux 6.5 之前默认 6 次 SYN 指数重传累计耗时 127 s（Linux 6.5 起叠加默认 4 次 1 s 线性重试 `tcp_syn_linear_timeouts=4`，最终超时增至 131 s）[[3]](https://docs.kernel.org/networking/ip-sysctl.html)；业务客户端应显式设置 1–2 s 连接超时，否则单台下游黑洞即可在数十秒内占满上游工作线程池。
+- **`TIME_WAIT` 是协议设计的安全护栏，`CLOSE_WAIT` 持续堆积则指向本端应用进程未关闭套接字**。主动关闭方驻留 `TIME_WAIT`（RFC 9293 定义为 `2 MSL` 即 4 分钟，Linux 硬编码为 `60 s`）用于防旧包串入新五元组并兜底末次 ACK [[1]](https://datatracker.ietf.org/doc/html/rfc9293)，高并发出向客户端开启 `tcp_tw_reuse=1`（配合时间戳）即可安全复用；而被动关闭方卡在 `CLOSE_WAIT` 代表应用读到 `0 B`（EOF）后漏调 `close()`，改任何 `sysctl` 都无法回收。
 - **跨地域长肥管道（LFN）跑不满带宽，常见根因是有效接收窗口 `rwnd` 小于 BDP**。10 Gbps × 50 ms RTT 专线的带宽时延积为 $`62,500,000\text{ B}`$（`59.60 MiB`）；若中间防火墙剥离 SYN 包的窗口缩放选项，16 位原版窗口上限 `65,535 B` 会把单流锁死在 `10.49 Mbps` [[7]](https://datatracker.ietf.org/doc/html/rfc7323)；即便窗口缩放正常，Linux 默认 `6 MiB` 接收缓冲上限扣掉内核元数据折算后有效窗仅 `3 MiB`，单流也只能跑到 `503.32 Mbps`。
 - **同机房 RPC 的 40 ms 与 200 ms 尾延迟尖刺，分别来自「Nagle 撞延迟确认」与「尾包丢失退化 RTO」**。写-写-读小包模式未开 `TCP_NODELAY` 会触发 `ato:40` 的 40 ms 死锁 [[11]](https://datatracker.ietf.org/doc/html/rfc896) [[13]](https://www.stuartcheshire.org/papers/NagleDelayedAck/)；突发响应末尾丢包凑不齐 3 个重复 ACK（dupACK）时，若无 RACK-TLP（RFC 8985）在约 2 RTT 发出尾丢包探测包，连接只能硬等 `200 ms` 的 `TCP_RTO_MIN` [[10]](https://datatracker.ietf.org/doc/html/rfc8985)。
 - **广域有损链路选 `BBR + fq`，机房浅缓冲东西向网络选 `DCTCP + ECN`**。按 Mathis 宏观公式，RTT 为 50 ms 且随机丢包率仅 `0.1%` 时，传统丢包驱动算法的单流上限即跌至 `7.39 Mbps` [[14]](https://dl.acm.org/doi/10.1145/263932.264023)；BBR 转向测量瓶颈带宽 `BtlBw` 与最小传播往返时延 `RTprop` 并配合 `sch_fq` 步调发包（Pacing），可在有损长肥链路上贴近物理容量运行 [[17]](https://queue.acm.org/detail.cfm?id=3022184)。
@@ -51,13 +51,13 @@ TcpExtListenOverflows           1842               0.0
 TcpExtListenDrops               1842               0.0
 ```
 
-注意 `ss -lnt` 在 `LISTEN` 状态下的字段语义与 `ESTABLISHED` 截然不同：`Send-Q` 显示全连接队列最大容量（`4096`），`Recv-Q` 显示当前积压未 `accept()` 的连接数（`4097` 代表已溢出）[[21]](https://man7.org/linux/man-pages/man7/tcp.7.html)。
+注意 `ss -lnt` 在 `LISTEN` 状态下的字段语义与 `ESTABLISHED` 截然不同：`Send-Q` 显示全连接队列最大容量（`4096`），`Recv-Q` 显示当前积压未 `accept()` 的连接数（`4097` 代表已溢出；内核判满条件为 `sk_ack_backlog > sk_max_ack_backlog`，故实测上限常多 1）。
 
 握手刚完成进入第 1 个数据传输 RTT 时，发送端尚未测得路径容量，发包上限由初始拥塞窗口（`initcwnd`）决定。Linux 自 2.6.39 起采纳 RFC 6928，将默认 `initcwnd` 从早期的 2–4 段提升至 10 段 [[4]](https://datatracker.ietf.org/doc/html/rfc6928)。以标准以太网 IPv4 `MSS = 1460 B` 计算（可用 `python3 tools/arith.py initcwnd 10 1460` 复算，见 [NET-22](./22-network-arithmetic.md)），首窗无需等待对端 ACK 即可一次性并发注入 10 段共 `14,600 B`（`14.3 KiB`）载荷，足以在单个 RTT 内装下绝大多数 API JSON 响应与首屏 HTML；若还想省掉握手本身的 1 个 RTT，RFC 7413 定义了 TCP Fast Open（TFO，`net.ipv4.tcp_fastopen=3`）在重连 `SYN` 中携带 Cookie 与幂等数据，但公网中间盒丢弃未知 TCP 选项的比例依然不可忽视 [[6]](https://datatracker.ietf.org/doc/html/rfc7413)。
 
 ### 1.2 缺省 6 次 SYN 指数退避：把单节点宕机放大为 127 秒线程雪崩
 
-当目标主机掉电、安全组采用 `DROP` 静默丢包，或路由黑洞吞掉 `SYN` 包时，客户端收不到 `SYN+ACK` 也收不到 `RST`。RFC 6298 规定未采样 RTT 前的初始 RTO 为 1 秒，每次超时重传后等待窗口翻倍 [[2]](https://datatracker.ietf.org/doc/html/rfc6298)。Linux 内核默认 `net.ipv4.tcp_syn_retries = 6` [[3]](https://docs.kernel.org/networking/ip-sysctl.html)，即首次发出 `SYN`（`t = 0 s`）后最多重传 6 次：
+当目标主机掉电、安全组采用 `DROP` 静默丢包，或路由黑洞吞掉 `SYN` 包时，客户端收不到 `SYN+ACK` 也收不到 `RST`。RFC 6298 规定未采样 RTT 前的初始 RTO 为 1 秒，每次超时重传后等待窗口翻倍 [[2]](https://datatracker.ietf.org/doc/html/rfc6298)。Linux 内核默认 `net.ipv4.tcp_syn_retries = 6` [[3]](https://docs.kernel.org/networking/ip-sysctl.html)。在 Linux 6.5 之前（或将 `tcp_syn_linear_timeouts` 设为 `0`）的纯指数退避下，首次发出 `SYN`（`t = 0 s`）后最多重传 6 次（Linux 6.5 起默认新增 `tcp_syn_linear_timeouts = 4`，会在指数退避前先做 4 次 1 s 线性重传，使末次重传延至 `67 s`、最终超时延至 `131 s`）：
 
 - **前 4 次发包**（初始包 + 重传 #1..#3）：分别在 `0 s`、`1 s`、`3 s`、`7 s` 发出，对应等待窗口 `1 s`、`2 s`、`4 s`、`8 s`，到 `t = 15 s` 结束；
 - **第 4–5 次重传**：在 `15 s` 发出重传 `#4` 等 `16 s` 至 `31 s`，在 `31 s` 发出重传 `#5` 等 `32 s` 至 `63 s`；
@@ -65,7 +65,7 @@ TcpExtListenDrops               1842               0.0
 
 ![缺省 6 次 SYN 指数退避会让调用线程阻塞 127 秒](assets/03-tcp-congestion/fig-02.svg)
 
-在同步阻塞调用模型或固定大小连接池中，127 秒与 2 秒止损是生死之别：假设上游服务每秒仅有 10 个请求路由到一台掉电下游节点，若业务代码未显式配置连接超时（如 Go `net.Dialer{Timeout: 2 * time.Second}` 或 `curl --connect-timeout 2`），127 秒内将累计积压 $`10 \times 127 = 1,270`$ 个阻塞线程，直接拖垮整台调用方。线上护栏应双管齐下：客户端 SDK 强制设 `1–2 s` 建连超时，同时把机房节点 `net.ipv4.tcp_syn_retries` 与服务端回包 `net.ipv4.tcp_synack_retries` 收敛至 `2` 或 `3`（`3` 次重试耗时 `1 + 2 + 4 + 8 = 15 s`，`2` 次耗时 `7 s`）[[3]](https://docs.kernel.org/networking/ip-sysctl.html)。
+在同步阻塞调用模型或固定大小连接池中，127 秒与 2 秒止损是生死之别：假设上游服务每秒仅有 10 个请求路由到一台掉电下游节点，若业务代码未显式配置连接超时（如 Go `net.Dialer{Timeout: 2 * time.Second}` 或 `curl --connect-timeout 2`），127 秒内将累计积压 $`10 \times 127 = 1,270`$ 个阻塞线程，直接拖垮整台调用方。线上护栏应双管齐下：客户端 SDK 强制设 `1–2 s` 建连超时，同时把机房节点 `net.ipv4.tcp_syn_retries`（Linux 6.5+ 需同步收紧 `tcp_syn_linear_timeouts`）与服务端回包 `net.ipv4.tcp_synack_retries` 收敛至 `2` 或 `3`（纯指数退避下 `3` 次重试耗时 `1 + 2 + 4 + 8 = 15 s`，`2` 次耗时 `7 s`；`tcp_syn_linear_timeouts` 不影响被动侧 `SYN+ACK`）[[3]](https://docs.kernel.org/networking/ip-sysctl.html)。
 
 ### 1.3 四次挥手：`TIME_WAIT` 护栏与 `CLOSE_WAIT` 句柄泄漏定界
 
@@ -81,7 +81,7 @@ TCP 是全双工字节流，两个方向的关闭彼此独立，完整挥手需�
 线上遇到数万非 `ESTABLISHED` 连接堆积时，按状态所处一端即可瞬间定界责任方：
 
 - **`TIME_WAIT`（主动关连接方，Linux 硬编码 `TCP_TIMEWAIT_LEN = 60 s`）**：承担两项不可替代的职责 [[1]](https://datatracker.ietf.org/doc/html/rfc9293)——一是防止上一段连接延迟在网络中的迷途旧包串入相同五元组的新连接；二是若末次 `ACK` 在途中丢失，被动方重传 `FIN` 时主动方仍在场重发 `ACK`（否则会直接回 `RST` 让被动方误报传输异常）。服务端主动断开大量短连接产生几万个 `TIME_WAIT`，每条仅占约 `256 B` 专用 `inet_timewait_sock`，几乎不耗内存；实际危险的是反向代理或压测机作为出向客户端连同一后端 `IP:Port` 时耗尽 `ip_local_port_range` 临时端口。正确解法是优先启用 HTTP Keep-Alive / 连接池，并在两端同开 `net.ipv4.tcp_timestamps=1` 的前提下设置 `net.ipv4.tcp_tw_reuse=1`（Linux 4.12 已彻底移除在 NAT 下引发静默丢 SYN 的 `tcp_tw_recycle`，切勿在旧配置模板中搜寻该废弃项）[[3]](https://docs.kernel.org/networking/ip-sysctl.html) [[7]](https://datatracker.ietf.org/doc/html/rfc7323)。
-- **`CLOSE_WAIT`（被动关连接方，驻留时长无上限、随进程存活）**：只要进入 `CLOSE_WAIT`，说明网络层面的 `FIN` 已送达且内核已回 `ACK`，卡住的唯一原因是用户态进程读到 EOF（`0 B`）后在异常分支漏调 `close()`，或业务线程死锁未能走到关闭逻辑。每条 `CLOSE_WAIT` 都死死占住一个进程文件描述符（FD），积满 `ulimit -n` 后整进程将报 `Too many open files`。排障直接敲 `ss -tanp state close-wait` 抓出进程 PID 与 FD 编号修代码，任何内核网络参数都救不了 `CLOSE_WAIT`。
+- **`CLOSE_WAIT`（被动关连接方，驻留时长无上限、随进程存活）**：只要进入 `CLOSE_WAIT`，说明网络层面的 `FIN` 已送达且内核已回 `ACK`，持续堆积通常源于用户态进程读到 EOF（`0 B`）后在异常分支漏调 `close()`，或业务线程阻塞/死锁未能走到关闭逻辑（协议允许的半关闭场景下，本端未发完数据时也会合法停留在该状态）。每条 `CLOSE_WAIT` 都死死占住一个进程文件描述符（FD），积满 `ulimit -n` 后整进程将报 `Too many open files`。排障直接敲 `ss -tanp state close-wait` 抓出进程 PID 与 FD 编号修代码，任何内核网络参数都救不了 `CLOSE_WAIT`。
 - **`FIN_WAIT_2`（主动关连接方，默认 `net.ipv4.tcp_fin_timeout = 60 s`）**：与对端的 `CLOSE_WAIT` 呈镜像配对——本端已调用 `close()` 彻底脱离应用层引用（孤儿套接字），内核替它最多等 60 s 对端 `FIN` 即回收；若应用层只调了 `shutdown(SHUT_WR)` 仍持有 FD，则不受 `tcp_fin_timeout` 限制，需同步核查对端是否堆积 `CLOSE_WAIT` [[3]](https://docs.kernel.org/networking/ip-sysctl.html)。
 
 ## 第 2 章 · 带宽时延积（BDP）与窗口缩放决定了长肥管道的容量上限
@@ -123,7 +123,7 @@ Linux 默认开启 `net.ipv4.tcp_window_scaling = 1`，线上仍会踩中两类�
 
 - `net.ipv4.tcp_rmem`：TCP 接收缓冲区三元组，现代发行版典型默认上限 `max` 为 `6,291,456 B`（`6 MiB`）；
 - `net.ipv4.tcp_wmem`：TCP 发送缓冲区三元组（发送端需要把已发出但尚未收到 `ACK` 的字节一直留在 `sk_wmem_queued` 中以备重传，故 `tcp_wmem` 的 `max` 同样需要大于 BDP），典型默认上限为 `4 MiB`；
-- `net.core.rmem_max` / `net.core.wmem_max`：仅当应用程序显式调用 `setsockopt(SO_RCVBUF / SO_SNDBUF)` 时充当上限，并且一旦应用手动调了 `SO_RCVBUF`，Linux 会直接关闭该连接的内核窗口自调优 [[21]](https://man7.org/linux/man-pages/man7/tcp.7.html)——这是自研传输组件写死 `SO_RCVBUF=256KB` 把专线限死的常见反模式。
+- `net.core.rmem_max` / `net.core.wmem_max`：仅当应用程序显式调用 `setsockopt(SO_RCVBUF / SO_SNDBUF)` 时充当上限，并且一旦应用手动调了 `SO_RCVBUF`，Linux 会直接关闭该连接的内核窗口自调优 [[3]](https://docs.kernel.org/networking/ip-sysctl.html)——这是自研传输组件写死 `SO_RCVBUF=256KB` 把专线限死的常见反模式。
 
 更关键的工程细节在于 `net.ipv4.tcp_adv_win_scale` [[3]](https://docs.kernel.org/networking/ip-sysctl.html)：内核套接字缓冲区不仅存放纯粹的 TCP 载荷，还要存放每个 `struct sk_buff`（`skb`）描述符与协议头开销。默认 `tcp_adv_win_scale = 1`（现代高版本内核中部分调整为按比例预留，传统标准计算以 `1/2` 为保守工程基线）会将接收缓冲区的 `1 / 2^1 = 50%` 划作内核 `skb` 元数据预留，只有剩余 50% 作为有效应用通告窗口 `rwnd`。
 
@@ -169,29 +169,29 @@ SACK 配 `3 dupACK` 有一个必要前提：丢失的数据段后面需要有至
 
 ![尾包丢失凑不齐 3 个重复 ACK，RACK-TLP 免去 200 ms 死等](assets/03-tcp-congestion/fig-05.svg)
 
-为彻底消除尾包黑洞与重传二次丢失，Google 提出并标准化为 RFC 8985 的 RACK-TLP 算法 [[10]](https://datatracker.ietf.org/doc/html/rfc8985)（Linux `net.ipv4.tcp_recovery = 1` 与 `net.ipv4.tcp_early_retrans = 3`，现代内核默认开启）将两套机制合二为一：
+为大幅减少尾包黑洞与重传二次丢失触发 RTO 的概率，Google 提出并标准化为 RFC 8985 的 RACK-TLP 算法 [[10]](https://datatracker.ietf.org/doc/html/rfc8985)（Linux `net.ipv4.tcp_recovery = 1` 与 `net.ipv4.tcp_early_retrans = 3`，现代内核默认开启）将两套机制合二为一：
 
 1. **TLP（Tail Loss Probe，尾丢包探测）**：只要连接有在途未确认数据且应用层暂无新数据可发，发送端立即挂载一个短周期探测定时器 PTO（Probe Timeout），基准时长取 `2 × SRTT`（同机房 `RTT = 1 ms` 下 PTO 约 `2 ms`；若在途仅有单段未确认，为避开对端延迟确认误报会叠加延迟确认裕量）[[10]](https://datatracker.ietf.org/doc/html/rfc8985)。`2 ms` 到期未见 `ACK`，服务端不等 `200 ms` RTO，直接主动重发末尾段 `Seg 4` 作为 TLP 探测包；客户端收到后回传 `ACK 5`，全程仅约 `3 ms` 即完成尾包恢复。
-2. **RACK（Recent ACKnowledgment，基于时间的丢包判定）**：放弃死数「3 个重复 ACK」的包序号规则，改为记录每个数据包（含重传包）的微秒级发送时间戳。只要任意一个更晚发出的分段被 `ACK` 或 `SACK` 确认，且距某个更早发出但仍未确认的分段已过去 `SRTT + reordering_window`（初始乱序窗口设为 `min_RTT / 4`，检测到真实网络乱序如 ECMP 多路径时差时自动放宽），内核立即判定早发分段已丢失并触发快速重传 [[10]](https://datatracker.ietf.org/doc/html/rfc8985)。哪怕重传包本身又丢了一次，后续 TLP 探测包带回的 SACK 也能让 RACK 继续工作，避免跌入 `200 ms` RTO 泥潭。
+2. **RACK（Recent ACKnowledgment，基于时间的丢包判定）**：放弃死数「3 个重复 ACK」的包序号规则，改为记录每个数据包（含重传包）的微秒级发送时间戳。只要任意一个更晚发出的分段被 `ACK` 或 `SACK` 确认，且距某个更早发出但仍未确认的分段已过去 `RACK.rtt + reordering_window`（`RACK.rtt` 为最近一次送达分段的 RTT，基础乱序窗口为 `min_RTT / 4`，经 DSACK 检测到真实网络乱序时按 `(N+1) × min_RTT / 4` 自动放宽并以 `SRTT` 为上限），内核立即判定早发分段已丢失并触发快速重传 [[10]](https://datatracker.ietf.org/doc/html/rfc8985)。哪怕重传包本身又丢了一次，后续 TLP 探测包带回的 SACK 也能让 RACK 继续工作，避免跌入 `200 ms` RTO 泥潭。
 
 生产环境可通过 `nstat` 验证 TLP 与 RACK 是否正在替业务兜底：
 
 ```bash
-$ nstat -az | grep -E 'TcpExtTCPLossProbe|TcpExtTCPRackRecovery|TcpExtRetransSegs'
-TcpExtRetransSegs               14920              0.0
-TcpExtTCPLossProbe              9318               0.0
+$ nstat -az | grep -E 'TcpRetransSegs|TcpExtTCPLossProbe|TcpExtTCPSackRecovery'
+TcpRetransSegs                  14920              0.0
+TcpExtTCPLossProbes             9318               0.0
 TcpExtTCPLossProbeRecovery      8741               0.0
-TcpExtTCPRackRecovery           4102               0.0
+TcpExtTCPSackRecovery           4102               0.0
 ```
 
-若定制网关或同机房专网确需进一步压低极端双丢包场景下的最小 RTO，还可通过路由表项级选项 `ip route change ... rto_min 5ms` 局部下调指定网段的最小 RTO，无需改动内核编译宏 [[21]](https://man7.org/linux/man-pages/man7/tcp.7.html)。
+若定制网关或同机房专网确需进一步压低极端双丢包场景下的最小 RTO，还可通过路由表项级选项 `ip route change ... rto_min 5ms`（Linux 2.6.23+，详见 `ip-route(8)` 手册）局部下调指定网段的最小 RTO，无需改动内核编译宏。
 
 ### 3.3 Nagle 算法撞上 Delayed ACK：40 ms 周期性毛刺与 `TCP_NODELAY`
 
-当同机房 RPC 没有一丁点重传（`retrans = 0`），抓包却看到请求与响应之间精准卡顿 `40 ms`，凶手必定是 Nagle 算法（RFC 896）与 延迟确认（Delayed ACK，RFC 1122）的跨端死锁 [[11]](https://datatracker.ietf.org/doc/html/rfc896) [[12]](https://datatracker.ietf.org/doc/html/rfc1122) [[13]](https://www.stuartcheshire.org/papers/NagleDelayedAck/)：
+当同机房 RPC 没有重传（`retrans = 0`），抓包却看到连续小包分段与对端纯 `ACK` 之间反复精准卡顿 `40 ms`（且伴随 `ato:40`），典型根因是 Nagle 算法（RFC 896）与延迟确认（Delayed ACK，RFC 1122）的跨端死锁 [[11]](https://datatracker.ietf.org/doc/html/rfc896) [[12]](https://datatracker.ietf.org/doc/html/rfc1122) [[13]](https://www.stuartcheshire.org/papers/NagleDelayedAck/)：
 
 - **发送端 Nagle 规则**：为减少 1980 年代 Telnet 每敲一个字符发一个 41 B 包的广域网浪费，Nagle 规定——若当前连接已有在途未确认字节（`unacked > 0`），所有后续不足 `1 MSS` 的小块写入都扣在发送缓冲区攒包，直到对端 `ACK` 把在途数据清零，或缓冲区攒够整整 `1 MSS` [[11]](https://datatracker.ietf.org/doc/html/rfc896)。
-- **接收端 Delayed ACK 规则**：为减少纯 `ACK` 空包数量，接收端收到数据包后不立刻回 `ACK`，优先等待最多几十毫秒，期盼本端业务恰好有响应数据回传时「顺风车捎带确认」（Piggyback），或者等收到第 2 个全尺寸数据包时「隔包确认」。在 Linux 内核中，延迟确认超时下限 `TCP_DELACK_MIN` 恰好为 `40 ms`（在 `ss -ti` 输出中直接显示为 `ato:40`）[[21]](https://man7.org/linux/man-pages/man7/tcp.7.html)。
+- **接收端 Delayed ACK 规则**：为减少纯 `ACK` 空包数量，接收端收到数据包后不立刻回 `ACK`，优先等待最多几十毫秒，期盼本端业务恰好有响应数据回传时「顺风车捎带确认」（Piggyback），或者等收到第 2 个全尺寸数据包时「隔包确认」。在 Linux 内核中（`HZ >= 100` 时 `include/net/tcp.h` 定义 `TCP_DELACK_MIN = HZ / 25`），延迟确认超时下限恰好为 `40 ms`（在 `ss -ti` 输出中显示为 `ato:40`）。
 
 两者单独看都合理，一旦业务代码写出 「`write` 头 + `write` 体 + `read` 响应」（Write-Write-Read）序列就会正面撞车 [[13]](https://www.stuartcheshire.org/papers/NagleDelayedAck/)：
 
@@ -252,11 +252,11 @@ CUBIC 做了两项关键改进 [[16]](https://datatracker.ietf.org/doc/html/rfc9
 由于 `BtlBw`（需填满管道测最大交付率）与 `RTprop`（需排空队列测最小往返时延）无法同时直接观测，BBR 通过维护滑动时间窗内的最大交付速率与最小 RTT，驱动四状态循环 [[17]](https://queue.acm.org/detail.cfm?id=3022184)：
 
 1. **`STARTUP`（指数探顶）**：以约 `2 / ln 2 ≈ 2.89` 的发包增益快速拉升速率；当连续 3 个 RTT 观测到的有效交付速率（Delivery Rate）增幅低于 25% 时，判定已触及瓶颈带宽 `BtlBw`（无需等到丢包）；
-2. **`DRAIN`（排空积压）**：立即把排空期增益降至 `0.75`，主动降低发包速率抽干 `STARTUP` 尾端多灌入交换机队列的超额包，使在途字节回落至 `1 BDP`；
+2. **`DRAIN`（排空积压）**：立即把排空期增益降至 `STARTUP` 增益的倒数（`ln 2 / 2 ≈ 0.35`），主动降低发包速率抽干 `STARTUP` 尾端多灌入交换机队列的超额包，使在途字节回落至 `1 BDP`；
 3. **`PROBE_BW`（稳态巡航）**：绝大多数时间驻留于此，按 8 相位增益数组 `[1.25, 0.75, 1, 1, 1, 1, 1, 1]` 循环——先用 `1.25` 增益轻探是否有新增空闲带宽，若未涨带宽而只涨了 RTT，下一拍立刻用 `0.75` 把刚制造的微队列排空，其余 6 拍按 `1.0` 贴合 `BtlBw` 匀速巡航，在深缓冲链路上始终把在途量收敛在 `1–2 BDP`（上限受 `cwnd_gain = 2` 兜底以容忍 ACK 聚合）；
 4. **`PROBE_RTT`（时延校准）**：若连续 10 秒未采样到更低的 RTT（例如底层路由改道），短暂将在途窗口压至 4 段维持 `200 ms`，排空队列刷新真实 `RTprop`。
 
-工程要求：开 BBR 应同步配置 `fq`（Fair Queue）队列规则做步调发包（Pacing）。如果内核仅算出目标窗口，却在网卡中断收到一大串聚合 ACK 的微秒内把上百个分段密集突发打出去，沿途浅缓冲交换机或云厂商限速器会在微秒级内溢出丢包。BBR 依靠 Pacing 按 `pacing_rate = pacing_gain × BtlBw` 精确计算相邻两包的纳秒级发送间隔，把突发削平为均匀水流。在 Linux 生产节点启用 BBR 的标准配对命令为 [[3]](https://docs.kernel.org/networking/ip-sysctl.html)：
+工程要求：开 BBR 应同步配置 `fq`（Fair Queue）队列规则做步调发包（Pacing）。如果内核仅算出目标窗口，却在网卡中断收到一大串聚合 ACK 的微秒内把上百个分段密集突发打出去，沿途浅缓冲交换机或云厂商限速器会在微秒级内溢出丢包。BBR 依靠 Pacing 按 `pacing_rate = pacing_gain × BtlBw` 精确计算相邻两包的纳秒级发送间隔，把突发削平为均匀水流。在 Linux 生产节点启用 BBR 的标准配对命令如下（`tcp_congestion_control` 见 [[3]](https://docs.kernel.org/networking/ip-sysctl.html)，`net.core.default_qdisc` 属内核 `sysctl/net` 文档）：
 
 ```bash
 $ sudo sysctl -w net.core.default_qdisc=fq
@@ -311,17 +311,15 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 1. **握手与路径协商组（`cubic wscale:9,9 mss:1448 pmtu:1500`）**：首词显示当前拥塞算法（`cubic` 或 `bbr`）；`wscale:9,9` 代表出向与入向窗口缩放左移位数均为 9（倍率 $`2^9 = 512`$），若缺失该字段说明握手漏开了窗口缩放 [[7]](https://datatracker.ietf.org/doc/html/rfc7323)；`mss:1448` 则是 `1500 B` MTU 扣掉 `20 B` IP 头、`20 B` TCP 头与 `12 B` 时间戳选项后的净载荷。
 2. **时延与定时器组（`rto:252 rtt:50.412/0.816 ato:40`）**：`rtt` 斜杠前后分别是平滑往返时延 `SRTT = 50.412 ms` 与均方差抖动 `0.816 ms`；`rto:252` 是当前动态重传超时 `252 ms`（同机房短 RTT 下常贴着底线 `rto:204` 即约 `200 ms`）；`ato:40` 是延迟确认超时 `40 ms`。
-3. **在途窗口与重传组（`Send-Q`、`cwnd:180`、`unacked:180`、`retrans:0/18`、`rcv_space`）**：`ESTABLISHED` 状态下 `Send-Q`（`260,640 B`）是已写入内核但尚未收到 `ACK` 的总字节，`Recv-Q` 是内核已收妥但应用层尚未 `read()` 取走的积压字节（若 `Recv-Q` 长期高企，100% 是对端或本端进程消费卡死）；`unacked:180` 是当前在途未确认段数，`retrans:0/18` 斜杠前是当前正在重传的段数，斜杠后是连接存续期累计重传总段数；`rcv_space` 则是本端接收缓冲区高水位。
-4. **三大官方定界计数器（Linux 4.9+ 诊断工具）**[[21]](https://man7.org/linux/man-pages/man7/tcp.7.html)：
+3. **在途窗口与重传组（`Send-Q`、`cwnd:180`、`unacked:180`、`retrans:0/18`、`rcv_space`）**：`ESTABLISHED` 状态下 `Send-Q`（`260,640 B`）是已写入内核但尚未收到 `ACK` 的总字节，`Recv-Q` 是本端内核已收妥但本端应用层尚未 `read()` 取走的积压字节（若 `Recv-Q` 长期高企，说明本端进程消费过慢或阻塞）；`unacked:180` 是当前在途未确认段数，`retrans:0/18` 斜杠前是当前正在重传的段数，斜杠后是连接存续期累计重传总段数；`rcv_space` 则是内核接收缓冲区自调优辅助变量（记录上一 RTT 内拷贝到用户态的字节数基线，初始值常为 `10 × MSS`）。
+4. **三大官方定界计数器（`app_limited` 自 Linux 4.9、`rwnd_limited` 与 `sndbuf_limited` 自 Linux 4.10 引入）**：
    - `app_limited`：发送队列经常为空，`unacked` 远小于 `cwnd`——上游应用自己喂包太慢，网络毫无瓶颈；
    - `rwnd_limited:14820ms(69.3%)`：像上面示例一样，活跃发送时间里高达 69.3% 被对端接收窗口卡死——立刻去调大接收端 `tcp_rmem` 或排查接收进程慢读；
    - `sndbuf_limited:xxxms(xx%)`：发送端自己的 `tcp_wmem` 或 `SO_SNDBUF` 太小装不下 BDP——调大发送端 `tcp_wmem`。
 
 ### 5.3 三起典型故障复盘
 
-> 说明：本节案例按引用文献描述的机制构造，场景与数字为示意，不对应某一起公开事故。
-
-#### 案例一：边界防火墙剥离 `WSopt` 致 10 Gbps 跨地域专线锁死 10 Mbps
+#### 【示意】案例一：边界防火墙剥离 `WSopt` 致 10 Gbps 跨地域专线锁死 10 Mbps
 
 现象：两座核心机房新开通 `10 Gbps` 裸纤波分专线（实测 `ping` RTT 稳定 `50.1 ms`，`0%` 丢包），对象存储同步任务单线程吞吐始终钉死在 `10.1–10.4 Mbps`，开 16 并发也跑不满 `200 Mbps`。
 
@@ -329,7 +327,7 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 处置：在边界防火墙策略中放行 TCP Kind 3/4/5/8（窗口缩放、SACK 与时间戳），并将两端存储节点 `tcp_rmem` / `tcp_wmem` 上限调至 `128 MiB`（`134,217,728 B`，有效窗口越过 `59.60 MiB` BDP），单流实测直达 `9.41 Gbps`（线速 `10000 Mbps` 扣除协议头开销）。
 
-#### 案例二：自研网关漏开 `TCP_NODELAY` 引发全站 P99 恒定 40 ms 台阶
+#### 【示意】案例二：自研网关漏开 `TCP_NODELAY` 引发全站 P99 恒定 40 ms 台阶
 
 现象：某 API 网关从开源组件切至自研 C++ 框架后，CPU 与带宽双双下降，但所有 POST 接口的 P99 延迟从 `2.3 ms` 齐刷刷跳升至 `42.5 ms`，每分钟告警不断。
 
@@ -337,7 +335,7 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 处置：在网关套接字初始化处统一补加 `TCP_NODELAY = 1`，并将头部与包体改为 `writev()` 一次提交内核，发布后 P99 迅速回落至 `1.9 ms`。
 
-#### 案例三：外部回调黑洞撞上 `tcp_syn_retries=6` 耗尽 400 工作线程
+#### 【示意】案例三：外部回调黑洞撞上 `tcp_syn_retries=6` 耗尽 400 工作线程
 
 现象：订单中心某晚突发全接口 `503 Service Unavailable`，但数据库与缓存监控全部空闲。
 
@@ -351,7 +349,7 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 ![用 ss -ti 三步分流：先判应用饥饿、接收窗受限还是丢包降窗](assets/03-tcp-congestion/fig-09.svg)
 
-- [ ] **1. 全局盘点各状态连接水位**：执行 `ss -s` 与 `ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c`。判据：`SYN-SENT` 上升查下游黑洞与建连超时；`CLOSE-WAIT` 持续非零且随时间只增不减，100% 判定为本机进程漏调 `close()`。
+- [ ] **1. 全局盘点各状态连接水位**：执行 `ss -s` 与 `ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c`。判据：`SYN-SENT` 上升查下游黑洞与建连超时；`CLOSE-WAIT` 持续非零且随时间只增不减，应直接排查本机进程漏调 `close()` 或工作线程阻塞无法回收套接字。
 - [ ] **2. 核查监听套接字半连接与全连接队列溢出**：执行 `ss -lnt` 核对 `Recv-Q / Send-Q`，并间隔 5 秒跑两次 `nstat -az | grep -E 'TcpExtListenOverflows|TcpExtListenDrops|TcpExtSyncookiesSent'`。判据：`TcpExtListenOverflows` 增量必须为 `0`；若增长，调大 `net.core.somaxconn`（如 `4096` 或 `65535`）与应用 `listen backlog`，并排查进程 GC 停顿。
 - [ ] **3. 收敛建连指数退避与客户端超时护栏**：核查 `sysctl net.ipv4.tcp_syn_retries net.ipv4.tcp_synack_retries` 及客户端 SDK 配置。判据：禁止放任业务依赖内核默认 `6` 次重试（耗时 `127 s`）；客户端显式设 `1–2 s` 建连超时，机房节点将 `tcp_syn_retries` 设为 `2` 或 `3`。
 - [ ] **4. 定位 `CLOSE_WAIT` 泄漏进程与高并发 `TIME_WAIT` 端口池**：执行 `ss -tanp state close-wait` 抓出泄漏句柄的 PID；出向短连接客户端查 `sysctl net.ipv4.ip_local_port_range net.ipv4.tcp_tw_reuse net.ipv4.tcp_timestamps`。判据：出向高并发节点设端口池 `10240 65535`，并在 `tcp_timestamps=1` 下启用 `tcp_tw_reuse=1`（严禁寻找已废弃的 `tcp_tw_recycle`）。
@@ -359,10 +357,10 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 - [ ] **6. 排查 Nagle 撞延迟确认的 `40 ms` 毛刺**：在 `ss -ti` 中核查 `ato:40` 与 `unacked:1`，并用 `tcpdump -ni <iface> -ttt port <port>` 检查两次小包发送间隔。判据：若无重传却反复出现约 `40 ms` 静默等待，立即为客户端/网关套接字开启 `TCP_NODELAY` 并用 `writev()` 合并小包写入。
 - [ ] **7. 校验双向窗口缩放（`wscale`）是否被中间盒剥离**：执行 `ss -tni dst <peer>` 检查 `wscale:<snd>,<rcv>`，必要时在两端同抓三次握手 `SYN` 包。判据：高速链路必须出现双向 `wscale`；若缺失，有效窗口锁死 `65,535 B`（`50 ms` 下最多跑 `10.49 Mbps`），需启用两端 `tcp_window_scaling=1` 并清理沿途防火墙 TCP 选项过滤规则。
 - [ ] **8. 按真实 BDP 复算并对齐收发缓冲区上限**：执行 `python3 tools/arith.py bdp <Gbps> <RTT_ms>` 算出管道 BDP，对比两端 `sysctl net.ipv4.tcp_rmem net.ipv4.tcp_wmem` 第 3 列最大值。判据：考虑到 `tcp_adv_win_scale` 元数据折算，缓冲区最大值应设为 `≥ 2 × BDP`（如 `10 Gbps × 50 ms` 专线 BDP 为 `59.60 MiB`，默认 `6 MiB` 缓冲仅跑 `503.32 Mbps`，需调至 `128 MiB` 并检查应用代码未写死过小的 `SO_RCVBUF`）。
-- [ ] **9. 核查 SACK 与 RACK-TLP 尾丢包恢复状态**：执行 `sysctl net.ipv4.tcp_sack net.ipv4.tcp_dsack net.ipv4.tcp_recovery net.ipv4.tcp_early_retrans` 与 `nstat -az | grep -E 'TCPLossProbe|TCPRackRecovery|TCPTimeouts'`。判据：`tcp_sack=1`、`tcp_recovery=1` 且 `tcp_early_retrans=3` 必须开启，确保尾包丢失在约 `2 RTT` 触发 TLP 探测，避免跌入 `200 ms` `TCP_RTO_MIN` 死等。
+- [ ] **9. 核查 SACK 与 RACK-TLP 尾丢包恢复状态**：执行 `sysctl net.ipv4.tcp_sack net.ipv4.tcp_dsack net.ipv4.tcp_recovery net.ipv4.tcp_early_retrans` 与 `nstat -az | grep -E 'TCPLossProbe|TCPSackRecovery|TCPTimeouts'`。判据：`tcp_sack=1`、`tcp_recovery=1` 且 `tcp_early_retrans=3` 必须开启，确保尾包丢失在约 `2 RTT` 触发 TLP 探测，避免跌入 `200 ms` `TCP_RTO_MIN` 死等。
 - [ ] **10. 量化路径丢包率并复算 Mathis 吞吐上界**：观察 `ss -ti` 中 `retrans` 与 `segs_out` 比值估算丢包率 $`p`$，执行 `python3 tools/arith.py mathis 1460 <RTT_ms> <loss_pct>`。判据：若跨城 `50 ms` 链路存在 `≥ 0.01%–0.1%` 随机丢包（CUBIC 上限跌至 `23.36–7.39 Mbps`）且确认非本跳物理错包（见 [NET-01](./01-l2-l3-mtu.md)），应切换拥塞控制算法而非盲目调大缓冲区。
 - [ ] **11. 广域与跨城长肥链路启用 `BBR + fq` 步调发包**：执行 `sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc` 与 `tc -s qdisc show dev <iface>`。判据：公网南北向与有损跨城专线配对设置 `default_qdisc=fq` 与 `tcp_congestion_control=bbr`，核实 `tc` 输出为 `qdisc fq`；可控浅缓冲机房东西向网络若交换机已配水线，则按规划成套启用 `DCTCP + ECN`（严禁泄露至公网）。
-- [ ] **12. 评估高丢包场景下的 HTTP/2 / gRPC 传输层队头阻塞**：执行 `nstat -az | grep TcpExtOfoQueue` 观察乱序队列驻留频率，核查单条连接承载的并发流数。判据：当路径丢包率 `> 0.5%` 且 `TcpExtOfoQueue` 高速增长时，单条 TCP 连接丢 1 包即阻塞全部并发流；RPC 侧应拆分为多条底层连接池（如 4–8 条），南北向弱网入口评估升级 HTTP/3（QUIC）。
+- [ ] **12. 评估高丢包场景下的 HTTP/2 / gRPC 传输层队头阻塞**：执行 `nstat -az | grep TcpExtTCPOFOQueue` 观察乱序队列驻留频率，核查单条连接承载的并发流数。判据：当路径丢包率 `> 0.5%` 且 `TcpExtTCPOFOQueue` 高速增长时，单条 TCP 连接丢 1 包即阻塞全部并发流；RPC 侧应拆分为多条底层连接池（如 4–8 条），南北向弱网入口评估升级 HTTP/3（QUIC）。
 
 ## 延伸阅读
 
@@ -386,7 +384,7 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 [6] Yuchung Cheng, Jerry Chu, Sivasankar Radhakrishnan & Arvind Jain. TCP Fast Open. RFC 7413 (2014) [https://datatracker.ietf.org/doc/html/rfc7413](https://datatracker.ietf.org/doc/html/rfc7413)
 
-[7] David Borman, Bob Braden, Van Jacobson & Richard Scheffenegger (Eds.). TCP Extensions for High Performance. RFC 7323 (2014) [https://datatracker.ietf.org/doc/html/rfc7323](https://datatracker.ietf.org/doc/html/rfc7323)
+[7] David Borman, Bob Braden, Van Jacobson & Richard Scheffenegger (Ed.). TCP Extensions for High Performance. RFC 7323 (2014) [https://datatracker.ietf.org/doc/html/rfc7323](https://datatracker.ietf.org/doc/html/rfc7323)
 
 [8] Matt Mathis, Jamshid Mahdavi, Sally Floyd & Allyn Romanow. TCP Selective Acknowledgment Options. RFC 2018 (1996) [https://datatracker.ietf.org/doc/html/rfc2018](https://datatracker.ietf.org/doc/html/rfc2018)
 
@@ -404,7 +402,7 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 [15] Mark Allman, Vern Paxson & Ethan Blanton. TCP Congestion Control. RFC 5681 (2009) [https://datatracker.ietf.org/doc/html/rfc5681](https://datatracker.ietf.org/doc/html/rfc5681)
 
-[16] Lisong Xu, Sangtae Ha, Injong Rhee, Vidhi Goel & Lars Eggert (Eds.). CUBIC for Fast and Long-Distance Networks. RFC 9438 (2023) [https://datatracker.ietf.org/doc/html/rfc9438](https://datatracker.ietf.org/doc/html/rfc9438)
+[16] Lisong Xu, Sangtae Ha, Injong Rhee, Vidhi Goel & Lars Eggert (Ed.). CUBIC for Fast and Long-Distance Networks. RFC 9438 (2023) [https://datatracker.ietf.org/doc/html/rfc9438](https://datatracker.ietf.org/doc/html/rfc9438)
 
 [17] Neal Cardwell, Yuchung Cheng, C. Stephen Gunn, Soheil Hassas Yeganeh & Van Jacobson. BBR: Congestion-Based Congestion Control. ACM Queue (2016) [https://queue.acm.org/detail.cfm?id=3022184](https://queue.acm.org/detail.cfm?id=3022184)
 

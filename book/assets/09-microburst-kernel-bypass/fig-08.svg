@@ -34,7 +34,7 @@
 <text x="471.3" y="188.6" font-size="13" fill="#646A73">驱动 eBPF + 零拷贝</text>
 <line x1="441.3" y1="213" x2="758.7" y2="213" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="247" font-size="14" fill="#646A73">64B 包率</text>
-<text x="758.7" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">16.0–24.0 Mpps</text>
+<text x="758.7" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">最高 24.0 Mpps（DROP）</text>
 <line x1="441.3" y1="261" x2="758.7" y2="261" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="285" font-size="14" fill="#646A73">大包吞吐</text>
 <text x="758.7" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Multi-Buffer 线速</text>
@@ -56,7 +56,7 @@
 <text x="852.7" y="191.6" font-size="13" fill="#646A73">VFIO 接管 + 轮询</text>
 <line x1="822.7" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="247" font-size="14" fill="#646A73">64B 包率</text>
-<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">60.0 Mpps 级</text>
+<text x="1140" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">43.5 Mpps 级（同平台）</text>
 <line x1="822.7" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="285" font-size="14" fill="#646A73">大包吞吐</text>
 <text x="1140" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">亚微秒确定性</text>

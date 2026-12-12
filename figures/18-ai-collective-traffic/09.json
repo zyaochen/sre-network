@@ -25,7 +25,7 @@
       },
       {
         "label": "双机骤降至 18 GB/s",
-        "sub": "GDRDMA 零拷贝失效",
+        "sub": "GDRDMA 失效或绕行 Root Complex",
         "tone": "risk",
         "emph": true,
         "children": [

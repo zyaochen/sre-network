@@ -41,13 +41,13 @@
     ],
     [
       "NR",
-      "404 / 503",
+      "404",
       "No route configured（路由匹配期）",
-      "Host 头失配，或 RDS 早于 CDS 热身送达竞态"
+      "Host 头或路径未命中路由（查无集群为 503 NC）"
     ],
     [
       "DC",
-      "- / 499",
+      "0",
       "Downstream connection termination（下游断）",
       "客户端超时主动断连，网格在途调用随之取消"
     ],

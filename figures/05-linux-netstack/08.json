@@ -91,5 +91,5 @@
     ],
     "tone": "main"
   },
-  "source": "来源：Linux 5.17+ SKB_DROP_REASON (LWN 884104) 与内核网络可观测体系"
+  "source": "来源：Linux 5.17+ SKB_DROP_REASON (Commit c504e5c2f964) 与内核网络可观测体系"
 }

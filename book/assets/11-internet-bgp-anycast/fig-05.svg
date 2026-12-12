@@ -14,47 +14,45 @@
 <line x1="41" y1="366" x2="1159" y2="366" stroke="#EFF0F1" stroke-width="1"/>
 <line x1="41" y1="428" x2="1159" y2="428" stroke="#EFF0F1" stroke-width="1"/>
 <text x="58" y="225" font-size="14" fill="#1F2329" font-weight="bold">BGP 异常类型</text>
-<text x="175.7" y="225" font-size="14" fill="#1F2329" font-weight="bold">代表事故与攻击手法</text>
-<text x="433.4" y="225" font-size="14" fill="#1F2329" font-weight="bold">LPM 前缀特征</text>
-<text x="663.8" y="225" font-size="14" fill="#1F2329" font-weight="bold">RPKI ROA (RFC 6811)</text>
-<text x="879.7" y="225" font-size="14" fill="#1F2329" font-weight="bold">完整工程根治组合</text>
-<text x="58" y="266.9" font-size="14" fill="#1F2329">同长源站</text>
-<text x="58" y="288.9" font-size="14" fill="#1F2329">劫持</text>
-<text x="175.7" y="266.9" font-size="14" fill="#1F2329">攻击者冒充源 AS 宣告他人</text>
-<text x="175.7" y="288.9" font-size="14" fill="#1F2329">/24</text>
-<text x="433.4" y="266.9" font-size="14" fill="#1F2329">同为 /24，拼</text>
-<text x="433.4" y="288.9" font-size="14" fill="#1F2329">AS_PATH 跳数</text>
-<text x="663.8" y="277.9" font-size="14" fill="#2EA121" font-weight="bold">Invalid 直接丢弃</text>
-<text x="879.7" y="277.9" font-size="14" fill="#1F2329">签发精准 ROA + 上游开启 ROV</text>
+<text x="161.5" y="225" font-size="14" fill="#1F2329" font-weight="bold">代表事故与攻击手法</text>
+<text x="501.7" y="225" font-size="14" fill="#1F2329" font-weight="bold">LPM 前缀特征</text>
+<text x="725.9" y="225" font-size="14" fill="#1F2329" font-weight="bold">RPKI ROA (RFC 6811)</text>
+<text x="915.7" y="225" font-size="14" fill="#1F2329" font-weight="bold">完整工程根治组合</text>
+<text x="58" y="266.9" font-size="14" fill="#1F2329">同长源</text>
+<text x="58" y="288.9" font-size="14" fill="#1F2329">站劫持</text>
+<text x="161.5" y="277.9" font-size="14" fill="#1F2329">攻击者冒充源 AS 宣告他人 /24</text>
+<text x="501.7" y="266.9" font-size="14" fill="#1F2329">同为 /24，拼</text>
+<text x="501.7" y="288.9" font-size="14" fill="#1F2329">AS_PATH 跳数</text>
+<text x="725.9" y="277.9" font-size="14" fill="#2EA121" font-weight="bold">Invalid 直接丢弃</text>
+<text x="915.7" y="266.9" font-size="14" fill="#1F2329">签发精准 ROA + 上游开启</text>
+<text x="915.7" y="288.9" font-size="14" fill="#1F2329">ROV</text>
 <text x="58" y="328.9" font-size="14" fill="#1F2329">子前缀</text>
 <text x="58" y="350.9" font-size="14" fill="#1F2329">劫持</text>
-<text x="175.7" y="328.9" font-size="14" fill="#1F2329">2008 巴基斯坦电信发 /24</text>
-<text x="175.7" y="350.9" font-size="14" fill="#1F2329">压制 /22</text>
-<text x="433.4" y="328.9" font-size="14" fill="#1F2329">更长 /24 命中 LPM</text>
-<text x="433.4" y="350.9" font-size="14" fill="#1F2329">100% 吸流</text>
-<text x="663.8" y="328.9" font-size="14" fill="#D83931" font-weight="bold">maxLength 过宽即</text>
-<text x="663.8" y="350.9" font-size="14" fill="#D83931" font-weight="bold">漏防</text>
-<text x="879.7" y="328.9" font-size="14" fill="#1F2329">ROA 严设 maxLength 等于宣告</text>
-<text x="879.7" y="350.9" font-size="14" fill="#1F2329">长度</text>
-<text x="58" y="390.9" font-size="14" fill="#1F2329">无谷路由</text>
-<text x="58" y="412.9" font-size="14" fill="#1F2329">泄露</text>
-<text x="175.7" y="390.9" font-size="14" fill="#1F2329">2019 AS33154 经 AS701</text>
-<text x="175.7" y="412.9" font-size="14" fill="#1F2329">泄露 /21</text>
-<text x="433.4" y="390.9" font-size="14" fill="#1F2329">拆 /21 明细则命中</text>
-<text x="433.4" y="412.9" font-size="14" fill="#1F2329">LPM 全吸</text>
-<text x="663.8" y="390.9" font-size="14" fill="#1F2329">保留原源 AS 时难单靠</text>
-<text x="663.8" y="412.9" font-size="14" fill="#1F2329">ROV 拦</text>
-<text x="879.7" y="390.9" font-size="14" fill="#1F2329">ASPA 路径验签 + IRR 过滤 +</text>
-<text x="879.7" y="412.9" font-size="14" fill="#1F2329">max-prefix</text>
-<text x="58" y="452.9" font-size="14" fill="#1F2329">伪造路径</text>
-<text x="58" y="474.9" font-size="14" fill="#1F2329">劫持</text>
-<text x="175.7" y="452.9" font-size="14" fill="#1F2329">末尾填合法源 AS、篡改中</text>
-<text x="175.7" y="474.9" font-size="14" fill="#1F2329">间跳</text>
-<text x="433.4" y="452.9" font-size="14" fill="#1F2329">伪造 1 跳直连诱骗周</text>
-<text x="433.4" y="474.9" font-size="14" fill="#1F2329">边 AS</text>
-<text x="663.8" y="452.9" font-size="14" fill="#1F2329">Valid 无法识破中间跳</text>
-<text x="663.8" y="474.9" font-size="14" fill="#1F2329">篡改</text>
-<text x="879.7" y="452.9" font-size="14" fill="#1F2329">ASPA 客户锥校验 + 对等口入站</text>
-<text x="879.7" y="474.9" font-size="14" fill="#1F2329">白名单</text>
+<text x="161.5" y="339.9" font-size="14" fill="#1F2329">2008 巴基斯坦电信发 /24 压制 /22</text>
+<text x="501.7" y="328.9" font-size="14" fill="#1F2329">更长 /24 命中 LPM 压</text>
+<text x="501.7" y="350.9" font-size="14" fill="#1F2329">倒 /22</text>
+<text x="725.9" y="328.9" font-size="14" fill="#D83931" font-weight="bold">maxLength 过宽</text>
+<text x="725.9" y="350.9" font-size="14" fill="#D83931" font-weight="bold">即漏防</text>
+<text x="915.7" y="328.9" font-size="14" fill="#1F2329">ROA 严设 maxLength 等于</text>
+<text x="915.7" y="350.9" font-size="14" fill="#1F2329">宣告长度</text>
+<text x="58" y="390.9" font-size="14" fill="#1F2329">无谷路</text>
+<text x="58" y="412.9" font-size="14" fill="#1F2329">由泄露</text>
+<text x="161.5" y="390.9" font-size="14" fill="#1F2329">2019 DQE(AS33154) 拆 /21 经</text>
+<text x="161.5" y="412.9" font-size="14" fill="#1F2329">AS396531 漏至 AS701</text>
+<text x="501.7" y="390.9" font-size="14" fill="#1F2329">拆 /21 明细后在收到路</text>
+<text x="501.7" y="412.9" font-size="14" fill="#1F2329">径处压倒 /20</text>
+<text x="725.9" y="390.9" font-size="14" fill="#1F2329">保留原源 AS 时难</text>
+<text x="725.9" y="412.9" font-size="14" fill="#1F2329">单靠 ROV 拦</text>
+<text x="915.7" y="390.9" font-size="14" fill="#1F2329">ASPA 路径验签 + IRR 过滤</text>
+<text x="915.7" y="412.9" font-size="14" fill="#1F2329">+ max-prefix</text>
+<text x="58" y="452.9" font-size="14" fill="#1F2329">伪造路</text>
+<text x="58" y="474.9" font-size="14" fill="#1F2329">径劫持</text>
+<text x="161.5" y="463.9" font-size="14" fill="#1F2329">末尾填合法源 AS、篡改中间跳</text>
+<text x="501.7" y="452.9" font-size="14" fill="#1F2329">伪造 1 跳直连诱骗周</text>
+<text x="501.7" y="474.9" font-size="14" fill="#1F2329">边 AS</text>
+<text x="725.9" y="452.9" font-size="14" fill="#1F2329">Valid 无法识破中间</text>
+<text x="725.9" y="474.9" font-size="14" fill="#1F2329">跳篡改</text>
+<text x="915.7" y="452.9" font-size="14" fill="#1F2329">ASPA 客户锥校验 + 对等口</text>
+<text x="915.7" y="474.9" font-size="14" fill="#1F2329">入站白名单</text>
 <text x="40" y="530" font-size="12" fill="#646A73" data-role="source">来源：RFC 6480、RFC 6811、RFC 7908、RFC 9319 与 IETF SIDROPS ASPA 规范</text>
 </svg>

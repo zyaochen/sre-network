@@ -8,11 +8,11 @@
 
 ## 导读 · 先给结论
 
-- **控制面瓶颈先于数据面爆发，`EndpointSlice` 按 `100` 端点分片把五千节点单次推送流量压低 `98%`**。单体 `Endpoints` 把同一 Service 的全部后端塞进单个对象，在 `5,000` 节点、`5,000` 副本场景下，1 个 Pod 状态翻转就会向全网广播约 `1.5 MB` 对象（合计 `7,500 MB`）；`EndpointSlice`（KEP-752）将其切为每片上限 `100` 端点的独立切片，单次仅推送约 `30 KB` 增量分片（全网 `150 MB`） [[2]](https://www.kubernetes.dev/resources/keps/752/) [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)。
-- **在 `10,000+` Service 规模下，`iptables` 败在 $`O(N)`$ 线性查链与全量锁表重刷，内核原生替代首选 `nftables` 模式（K8s `v1.33` GA）**。`iptables` 首包平均遍历 `5,000` 条服务链，且 `iptables-restore` 全表重写常耗时 `3–5 s` [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy)；`IPVS` 虽降为 $`O(1)`$ 哈希却伴随 `kube-ipvs0` 虚拟接口污染与 `TIME_WAIT` 复用 `1 s` 丢包老坑 [[6]](https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/) [[7]](https://docs.kernel.org/networking/ipvs-sysctl.html)；`nftables` 借助判决映射表（`vmap`）实现 $`O(1)`$ 分发与增量原子事务更新 [[5]](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)。
-- **Cilium eBPF 在 `connect()` 系统调用期改写目标套接字地址，使东西向流量在线缆上实现零 NAT 与零 ClusterIP `conntrack`**。数据包级 DNAT 要在正反向路径逐包改写 IP/端口并维护连接跟踪；挂载于 cgroup v2 的 `cgroup/connect4` 与 `cgroup/sendmsg4` 在发起系统调用时直接把 `sockaddr_in` 从 `ClusterIP:Port` 换成 `PodIP:targetPort`，首个 `SYN` 直接发往真实后端 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) [[11]](https://docs.kernel.org/bpf/programs.html)。
+- **控制面瓶颈先于数据面爆发，`EndpointSlice` 按 `100` 端点分片把五千节点单次推送流量压低 `98%`**。单体 `Endpoints` 把同一 Service 的全部后端塞进单个对象，按每端点约 `300 B` 估算（示意算例），在 `5,000` 节点、`5,000` 副本场景下，1 个 Pod 状态翻转就会向全网广播约 `1.5 MB` 对象（合计 `7,500 MB`）；`EndpointSlice`（KEP-752）将其切为每片上限 `100` 端点的独立切片 [[2]](https://www.kubernetes.dev/resources/keps/752/) [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)，同口径下单次仅推送约 `30 KB` 增量分片（全网 `150 MB`）。
+- **在 `10,000+` Service 规模下，`iptables` 败在 $`O(N)`$ 线性查链与全量锁表重刷，内核原生替代首选 `nftables` 模式（K8s `v1.33` GA）**。`iptables` 首包平均遍历约 `5,000` 条服务链，且 `iptables-restore` 更新规模仍随服务数呈 $`O(N)`$ 增长（大规模集群常需配 `minSyncPeriod` 节流）[[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy)；`IPVS` 虽降为 $`O(1)`$ 哈希 [[6]](https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/)，却伴随 `kube-ipvs0` 虚拟接口污染与旧内核 `TIME_WAIT` 复用 `1 s` 丢包老坑 [[7]](https://docs.kernel.org/networking/ipvs-sysctl.html) [[21]](https://github.com/kubernetes/kubernetes/issues/81775)；`nftables` 借助判决映射表（`vmap`）实现 $`O(1)`$ 分发与增量原子事务更新 [[5]](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)。
+- **Cilium eBPF 在 `connect()` 系统调用期改写目标套接字地址，使东西向流量在线缆上实现零 NAT 与零 ClusterIP `conntrack`**。数据包级 DNAT 要在正反向路径逐包改写 IP/端口并维护连接跟踪；挂载于 cgroup v2 的 `cgroup/connect4` 与 `cgroup/sendmsg4` 在发起系统调用时直接把 `sockaddr_in` 从 `ClusterIP:Port` 换成 `PodIP:targetPort`，首个 `SYN` 直接发往真实后端 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) [[11]](https://docs.kernel.org/bpf/libbpf/program_types.html)。
 - **南北向保留源 IP 切忌盲开 `externalTrafficPolicy: Local`，高吞吐入口优先采用 eBPF DSR（直接服务器返回）**。`Cluster` 策略跨机转发多 `1` 跳且强制 `SNAT` 抹掉真实源 IP；`Local` 策略实现 `0` 跨机跳并保源 IP，但无本地副本节点直接丢包，未联动 `healthCheckNodePort` 必致黑洞或单副本过载 [[12]](https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/)；Cilium eBPF DSR 用 IPv4 选项或 Geneve 头部透传客户端地址，由后端节点以 VIP 为源直回客户端 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
-- **滚动发布报 `502` 与 gRPC 负载偏斜要分别靠 `preStop` 延迟摘流与七层请求级均衡治理**。删除 Pod 时 Kubelet 发 `SIGTERM` 早于全网 `EndpointSlice` 摘流收敛（约 `3 s`），过早关端口必让在途请求撞上 `RST` [[14]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) [[15]](https://learnk8s.io/graceful-shutdown)；而所有四层 Service 仅在新建连接时选路，单连接复用 `10,000 RPS` 的 gRPC 必须改用 `dns:///` 直连 Headless Service、配置 `MAX_CONNECTION_AGE` 周期重连或接入七层网格 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。
+- **滚动发布报 `502` 与 gRPC 负载偏斜要分别靠 `preStop` 延迟摘流与七层请求级均衡治理**。删除 Pod 时 Kubelet 发 `SIGTERM` 与全网 `EndpointSlice` 摘流并行执行，后者收敛通常滞后数秒，过早关端口易让在途请求撞上 `RST` [[14]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) [[15]](https://learnk8s.io/graceful-shutdown)；而所有四层 Service 仅在新建连接时选路，单连接复用 `10,000 RPS` 的 gRPC 必须改用 `dns:///` 直连 Headless Service、配置 `MAX_CONNECTION_AGE` 周期重连或接入七层网格 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。
 
 将全书四个核心维度落到 Kubernetes 服务转发：连通与寻址拆解无网卡、不回 ARP 的虚拟 `ClusterIP` 如何在内核钩子或套接字入口被翻译为 `PodIP:targetPort` 并维持回程路径对称；容量与排队核算 `5,000` 副本控制面 Watch 广播带宽、`10,000` 服务规则同步耗时与 `nf_conntrack` 内存占用；故障域与收敛量化滚动缩容异步窗口、UDP 陈旧状态锁死与 HTTP/2 长连接粘滞引发的单点过载；可观测与护栏建立从 `EndpointSlice` 三态条件、内核映射表核验到 `preStop` 生命周期防呆闭环。
 
@@ -46,14 +46,14 @@
 按每端点序列化体积 $`b \approx 300\text{ B}`$ 核算这场 $`O(N^2)`$ 控制面风暴（示意算例）：
 
 - **单体体积触顶 etcd 上限**：当后端副本数 $`M = 5,000`$ 时，单个 `Endpoints` 体积达 $`5,000 \times 300\text{ B} = 1,500,000\text{ B} \approx 1.5\text{ MB}`$，逼近 etcd 默认 `1.5 MiB`（`1,572,864 B`）单请求上限。
-- **单次变更的 API Server 出口流量** $`B_{\text{single}} = N \times M \times b`$：在 `1,000` 节点 / `1,000` 副本下，单 Pod 翻转广播 `300 MB`；在 `2,500` 节点 / `2,500` 副本下升至 `1,875 MB`；到了 `5,000` 节点 / `5,000` 副本集群，仅 1 个 Pod 探针翻转就要广播 $`5,000 \times 1.5\text{ MB} = 7,500\text{ MB}`$（`7.5 GB`） [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)。
+- **单次变更的 API Server 出口流量** $`B_{\text{single}} = N \times M \times b`$：在 `1,000` 节点 / `1,000` 副本下，单 Pod 翻转广播 `300 MB`；在 `2,500` 节点 / `2,500` 副本下升至 `1,875 MB`；到了 `5,000` 节点 / `5,000` 副本集群，仅 1 个 Pod 探针翻转就要广播 $`5,000 \times 1.5\text{ MB} = 7,500\text{ MB}`$（`7.5 GB`）；官方博文以 `3,000` 节点 / `5,000` 副本（单对象 `1.5 MB`）为例算得单次 `4.5 GB`、整轮滚动超 `22 TB` [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)。
 - **完整滚动发布一轮累计广播量**：`5,000` 副本完整发版一轮（保守计至少 `5,000` 次端点变更），控制面出口累计推送：
 
 $$
 B_{\text{rollout}} \ge 5,000 \times 7,500\text{ MB} = 37,500,000\text{ MB} = 37.5\text{ TB}
 $$
 
-这足以把 `10 Gbps` 控制面网卡占满数小时，引发 `kube-apiserver` OOM 与全集群节点反序列化 CPU 雪崩 [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)。
+按 `10 Gbps` 带宽折算传输 `37.5 TB` 需约 `8.3` 小时，极易打满控制面出口带宽并引发 `kube-apiserver` 与节点侧资源过载。
 
 ![EndpointSlice 分片把五千节点单次推送压低 98%](assets/15-k8s-service-ebpf/fig-02.svg)
 
@@ -61,7 +61,7 @@ $$
 
 Kubernetes 在 `v1.21` 正式 GA 了 `discovery.k8s.io/v1` `EndpointSlice`（KEP-752） [[2]](https://www.kubernetes.dev/resources/keps/752/)，用三项机制终结了广播风暴：
 
-1. **默认上限 `100` 端点/片，单次推送开销直降 `98%`**：控制器按标签 `kubernetes.io/service-name: <svc>` 切分后端（默认 `--max-endpoints-per-slice=100`）。`5,000` 副本被拆为 `50` 个约 `30 KB`（`0.03 MB`）的切片，单 Pod 变更仅重推所属的 1 个切片——在 `1,000`、`2,500`、`5,000` 节点算例下，单次广播流量分别从 `300 MB`、`1,875 MB`、`7,500 MB` 压低至 `30 MB`、`75 MB`、`150 MB` [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)。
+1. **默认上限 `100` 端点/片，单次推送开销直降 `98%`**：控制器按标签 `kubernetes.io/service-name: <svc>` 切分后端（默认 `--max-endpoints-per-slice=100`）。`5,000` 副本被拆为 `50` 个约 `30 KB`（`0.03 MB`）的切片，单 Pod 变更仅重推所属的 1 个切片——在上述 `1,000`、`2,500`、`5,000` 节点示意算例下，单次广播流量分别从 `300 MB`、`1,875 MB`、`7,500 MB` 压低至 `30 MB`、`75 MB`、`150 MB`（机制依据见 [[2]](https://www.kubernetes.dev/resources/keps/752/) [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)）。
 2. **贪心装箱防写放大**：删除端点时不跨片挪动合并，仅在新增端点时优先填入未满切片。
 3. **显式三态条件（`ready` / `serving` / `terminating`）与可用区拓扑字段**：精准区分未就绪新实例与优雅退出中的兜底实例（支撑 KEP-1669 与本可用区优先路由）[[2]](https://www.kubernetes.dev/resources/keps/752/) [[13]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1669-proxy-terminating-endpoints)：
 
@@ -84,9 +84,9 @@ endpoints:
   zone: ap-southeast-1a
 ```
 
-注意兼容红线：控制面虽仍同步镜像旧 `v1.Endpoints`，但设有 `1000` 端点硬截断上限（超限打上 `endpoints.kubernetes.io/over-capacity: truncated` 注解并丢弃多余 Pod IP）。若有老旧自研网关仍订阅旧接口，服务扩过 `1000` 副本时多出的实例将永远分不到流量 [[3]](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)。
+注意兼容红线：控制面虽仍同步镜像旧 `v1.Endpoints`，但设有 `1000` 端点硬截断上限（超限打上 `endpoints.kubernetes.io/over-capacity: truncated` 注解并丢弃多余 Pod IP）。若有老旧自研网关仍订阅旧接口，服务扩过 `1000` 副本时多出的实例将永远分不到流量 [[2]](https://www.kubernetes.dev/resources/keps/752/)。
 
-## 第 2 章 · kube-proxy 三代内核实现对比：iptables 线性链、IPVS 哈希表与 nftables（K8s 1.31+ GA）
+## 第 2 章 · kube-proxy 三代内核实现对比：iptables 线性链、IPVS 哈希表与 nftables（K8s v1.33 GA）
 
 拿到 `EndpointSlice` 后，节点 `kube-proxy` 需将转发规则写入 Linux 内核。官方树内先后演进了三代内核后端：`iptables` 模式、`IPVS` 模式，以及经 `v1.29` Alpha、`v1.31` Beta 演进并在 `v1.33` 正式 GA 的 `nftables` 模式（KEP-3866） [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy) [[5]](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)。
 
@@ -114,8 +114,8 @@ endpoints:
 三个核心细节决定了它的行为与规模上限：
 
 1. **递减条件概率 `1/k` 保证均摊**：规则顺序短路求值，第 $`i`$ 条面对前 $`i-1`$ 条漏下的流量，截留概率必设为 $`p_i = \frac{1}{K - i + 1}`$。$`K=3`$ 时依次填 `0.3333`（$`1/3`$）、`0.5`（$`1/2`$）与无条件命中（$`1`$），第 2 副本全局命中率即 $`(1 - 1/3) \times 1/2 = 1/3`$，严格等权。
-2. **Hairpin 自访问与 `0x4000` 标记**：若 `10.244.1.5` 访问 `ClusterIP` 恰好分回自身，无源地址伪装会导致网桥同口拒发或容器 TCP 栈因回包源地址不符原目标 `10.96.0.10` 而发 `RST`。`KUBE-MARK-MASQ` 为自访问包打上 `0x4000` 标记，由 `POSTROUTING` 执行 `MASQUERADE` 迫使回包经宿主机还原 [[1]](https://kubernetes.io/docs/reference/networking/virtual-ips/)。
-3. **首包 $`O(N)`$ 线性遍历与 `iptables-restore` 全表锁死**：`nat` 表仅首包（TCP `SYN` 或 UDP 首包）遍历，后续包直查 `nf_conntrack`（每流约 `320 B`，见 [NET-05](./05-linux-netstack.md)）；但在 `10,000` 个 Service 集群中，每个新 `SYN` 在 `KUBE-SERVICES` 链平均需线性比对 `5,000` 条规则。更关键的是传统 `iptables` 无增量接口，哪怕只改 1 个端点，`kube-proxy` 也必须争抢 `xtables.lock`、调用 `iptables-restore` 把十几万条规则整表重刷入内核，单次耗时常超 `3–5 s` [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy)。
+2. **Hairpin 自访问与 `0x4000` 标记**：若 `10.244.1.5` 访问 `ClusterIP` 恰好分回自身，无源地址伪装会导致网桥同口拒发或容器 TCP 栈因回包源地址不符原目标 `10.96.0.10` 而发 `RST`。`KUBE-MARK-MASQ` 为自访问包打上 `0x4000` 标记（对应 `kube-proxy --iptables-masquerade-bit` 默认值 `14`），由 `POSTROUTING` 执行 `MASQUERADE` 迫使回包经宿主机还原。
+3. **首包 $`O(N)`$ 线性遍历与 `iptables-restore` 全表锁死**：`nat` 表仅首包（TCP `SYN` 或 UDP 首包）遍历，后续包直查 `nf_conntrack`（每流约 `320 B`，见 [NET-05](./05-linux-netstack.md)）；但在 `10,000` 个 Service 集群中，每个新 `SYN` 在 `KUBE-SERVICES` 链平均需线性比对 `5,000` 条规则。更关键的是传统 `iptables` 缺乏真正的增量事务接口：早期 `kube-proxy` 每次改动都需重写全表，自 K8s `v1.26`（KEP-3453）起虽跳过了大部分未变更规则，但送入 `iptables-restore` 的更新仍随服务数呈 $`O(N)`$ 增长，且 `iptables-legacy` 内核侧仍需争抢 `xtables.lock` 整表替换，大规模集群往往不得不依赖 `minSyncPeriod` 节流 [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy) [[5]](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)。
 
 ### 2.2 `IPVS` 模式：$`O(1)`$ 哈希调度器、`kube-ipvs0` 副作用与 `TIME_WAIT` 1 秒超时老坑
 
@@ -135,7 +135,7 @@ TCP  10.96.0.10:80 rr
 
 1. **`kube-ipvs0` 绑满全网虚地址污染路由**：IPVS 挂载于 `LOCAL_IN`，要先让内核认定目的 IP 属本机路由（`RTN_LOCAL`），故不得不创建虚拟接口 `kube-ipvs0` 绑上全部数万个 `ClusterIP`。这不仅拖慢扫接口的监控组件，若宿主机 BGP 守护进程（FRR/BIRD）漏配接口过滤，还会把虚地址误宣告进物理交换机。
 2. **残留 `iptables` 补丁与双份连接表**：SNAT、Hairpin 与端口白名单仍依赖 `ipset` + `KUBE-FIREWALL` 等 `iptables` 链，且开启 `net.ipv4.vs.conntrack=1` 后需同时维护 IPVS 与 `nf_conntrack` 两套状态表 [[6]](https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/)。
-3. **`conn_reuse_mode` 引发精准 `1 s` 建连超时毛刺**：高并发短连接开启 `tcp_tw_reuse=1` 复用源端口时，若命中 IPVS 尚处 `120 s` `TIME_WAIT` 的旧表项，在 Linux `4.1–5.8` 内核中 `conn_reuse_mode=1` 与 `expire_nodest_conn=1` 组合会静默丢弃首个 `SYN`，迫使客户端苦等 `1 s`（初始 RTO）重传才建连成功（Linux `5.9+` 已修复） [[7]](https://docs.kernel.org/networking/ipvs-sysctl.html)。
+3. **`conn_reuse_mode` 引发精准 `1 s` 建连超时毛刺**：高并发短连接开启 `tcp_tw_reuse=1` 复用源端口时，若命中 IPVS 尚处 `120 s` `TIME_WAIT` 的旧表项，在 Linux `4.6–5.8` 主线内核（含回补提交 `f719e3754ee2` 的旧发行版内核）中，`conn_reuse_mode=1` 与 `net.ipv4.vs.conntrack=1` 组合会因旧 Netfilter 连接跟踪尚未过期而静默丢弃首个 `SYN`，迫使客户端等 `1 s`（初始 RTO）重传才建连成功（Linux `5.9+` 提交 `f0a5e4d7a594` 已修复） [[7]](https://docs.kernel.org/networking/ipvs-sysctl.html) [[21]](https://github.com/kubernetes/kubernetes/issues/81775)。
 
 ### 2.3 `nftables` 模式（KEP-3866）：判决映射表（`vmap`）与原子增量更新
 
@@ -158,13 +158,13 @@ table ip kube-proxy {
 }
 ```
 
-扩缩容时 `kube-proxy` 仅通过 Netlink 提交针对变更 `map` 元素的增量原子事务，万级服务下规则同步从数秒降至数十毫秒 [[5]](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)。迁移前须验证第三方 CNI 不强依赖旧 `KUBE-SERVICES` 链，并执行 `kube-proxy --cleanup` 清空旧 `iptables` 残留以防双重匹配。
+扩缩容时 `kube-proxy` 通过 `nft` 原子事务（底层由 `libnftables` 经 Netlink 下发）仅提交变更服务与端点的增量更新，避免全局锁争用且更新规模仅与变更数成正比 [[4]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy) [[5]](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)。迁移前须验证第三方 CNI 不强依赖旧 `KUBE-SERVICES` 链，并执行 `kube-proxy --cleanup` 清空旧 `iptables` 残留以防双重匹配。
 
 ![四代服务转发实现在查表复杂度与更新开销上拉开代差](assets/15-k8s-service-ebpf/fig-04.svg)
 
 ## 第 3 章 · eBPF kube-proxy 替换（Cilium Socket-Level LB）：在 connect() 那一刻就把目的地址换掉
 
-纵观第 2 章的三代 `kube-proxy` 实现，无论 `iptables`、`IPVS` 还是 `nftables`，都在网络层对已成型的 `sk_buff` 数据包做目的地址转换（Packet-Level DNAT）。只要在包级做转换，就免不了逐包改写、双向路径强制对称与连接跟踪表开销。Cilium 的云原生 eBPF 数据面换了切入点：既然虚拟 `ClusterIP` 只是给应用看的名字，直接在系统调用 `connect()` 入口把目标地址换成真实 `PodIP`，就能把数据包级 NAT 彻底省掉 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) [[10]](https://github.com/cilium/cilium/releases/tag/v1.10.0)。
+纵观第 2 章的三代 `kube-proxy` 实现，无论 `iptables`、`IPVS` 还是 `nftables`，都在网络层对已成型的 `sk_buff` 数据包做目的地址转换（Packet-Level DNAT）。只要在包级做转换，就免不了逐包改写、双向路径强制对称与连接跟踪表开销。Cilium 的云原生 eBPF 数据面换了切入点：既然虚拟 `ClusterIP` 只是给应用看的名字，直接在系统调用 `connect()` 入口把目标地址换成真实 `PodIP`，就能把数据包级 NAT 彻底省掉 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) [[10]](https://github.com/cilium/cilium/blob/main/bpf/bpf_sock.c)。
 
 ### 3.1 为什么数据包级 DNAT 每一跳都在交「隐性过路税」
 
@@ -178,15 +178,15 @@ table ip kube-proxy {
 
 ### 3.2 `cgroup/connect4` 与 `cgroup/sendmsg4`：在系统调用入口无感替换
 
-Linux `4.17+` 提供了挂载于 cgroup v2 的 `bpf_sock_addr` 钩子（`cgroup/connect4`、`cgroup/sendmsg4`、`cgroup/recvmsg4`、`cgroup/getpeername4`）[[11]](https://docs.kernel.org/bpf/programs.html)。开启 `kubeProxyReplacement=true` 后，Cilium 将 eBPF 程序挂在宿主机根 cgroup v2 目录（如 `/run/cilium/cgroupv2`）上，接管全机所有容器发起的套接字调用 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)：
+Linux 陆续提供了挂载于 cgroup v2 的 `bpf_sock_addr` 钩子（`cgroup/connect4` 始于 `4.17`、`cgroup/sendmsg4` 始于 `4.18`、`cgroup/recvmsg4` 始于 `5.2`、`cgroup/getpeername4` 始于 `5.8`）[[11]](https://docs.kernel.org/bpf/libbpf/program_types.html)。开启 `kubeProxyReplacement=true` 后，Cilium 将 eBPF 程序挂在宿主机根 cgroup v2 目录（如 `/run/cilium/cgroupv2`）上，接管全机所有容器发起的套接字调用 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)：
 
 ![Cilium 在 connect 阶段改地址，线缆全程零 NAT](assets/15-k8s-service-ebpf/fig-05.svg)
 
 - **TCP 流量（一次改写，全程零 NAT）**：
   1. 进程调用 `connect(fd, 10.96.0.10:80)`，内核刚进入 `sys_connect()`，尚未分配 `sk_buff` 或发 `SYN`。
-  2. `cgroup/connect4` 拦截 `struct bpf_sock_addr *ctx`，以 $`O(1)`$ 查 BPF 哈希表 `lb4_services_v2`。未命中则几十纳秒直通放行；命中则从后端表选出 `10.244.2.8:8080` [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) [[10]](https://github.com/cilium/cilium/releases/tag/v1.10.0)。
-  3. 程序原地覆写 `ctx->user_ip4 = 10.244.2.8` 与 `ctx->user_port = 8080`，并以 64 位 `bpf_get_socket_cookie(ctx)` 为键在 `lb4_reverse_sk` 记录原虚地址（供 `getpeername4` 向用户态透明返回 `10.96.0.10:80`）。
-  4. 容器 TCP 栈直接建立 `{10.244.1.4:51234 <-> 10.244.2.8:8080}` 原生连接，线缆上跑的首个 `SYN` 到末尾 `FIN` 全是纯正 Pod-to-Pod 报文——零逐包改写、零 `ClusterIP` 连接跟踪，Hairpin 自访问也自然退化为普通本地自连，无需 `0x4000` 伪装 SNAT [[10]](https://github.com/cilium/cilium/releases/tag/v1.10.0)。
+  2. `cgroup/connect4` 拦截 `struct bpf_sock_addr *ctx`，以 $`O(1)`$ 查 BPF 哈希表 `cilium_lb4_services_v2`。未命中则直接放行；命中则从后端表选出 `10.244.2.8:8080` [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) [[10]](https://github.com/cilium/cilium/blob/main/bpf/bpf_sock.c)。
+  3. 程序原地覆写 `ctx->user_ip4 = 10.244.2.8` 与 `ctx->user_port = 8080`，并以 64 位 `bpf_get_socket_cookie(ctx)` 为键在 `cilium_lb4_reverse_sk` 记录原虚地址（供 `getpeername4` 向用户态透明返回 `10.96.0.10:80`）。
+  4. 容器 TCP 栈直接建立 `{10.244.1.4:51234 <-> 10.244.2.8:8080}` 原生连接，线缆上跑的首个 `SYN` 到末尾 `FIN` 全是纯正 Pod-to-Pod 报文——零逐包改写、零 `ClusterIP` 连接跟踪，Hairpin 自访问也自然退化为普通本地自连，无需 `0x4000` 伪装 SNAT [[10]](https://github.com/cilium/cilium/blob/main/bpf/bpf_sock.c)。
 - **UDP 流量（`sendmsg4` + `recvmsg4` 成对还原）**：
   无连接 UDP 客户端（如 `glibc` DNS 解析器）常不调 `connect()` 而直接调 `sendto()`。Cilium 用 `cgroup/sendmsg4` 将每次发包目标改为 CoreDNS `PodIP:53` 并记录 `socket_cookie`；回包被 `recvfrom()` 读取时，由 `cgroup/recvmsg4` 把源地址还原为 `10.96.0.10:53`，防止 DNS 客户端因响应源 IP 不符而拒收 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
 
@@ -218,7 +218,7 @@ $ bpftool cgroup tree /run/cilium/cgroupv2 | grep -E 'connect4|sendmsg4|recvmsg4
 2. **`externalTrafficPolicy: Local`（本地直达：保源 IP，0 跨机跳，强依赖探针）**：
    严禁跨机转发（0 跨机跳），仅交本机 Pod 处理，无需 `SNAT` 即可完整保留源 IP [[12]](https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/)。但有两处硬伤：① 无本地副本的节点收到包直接丢弃，外部 LB 要对接自动生成的 `healthCheckNodePort`（有就绪副本回 `200`，无则回 `503`），若裸机静态 ECMP 未配探针会导致大面积黑洞；② 外部 LB 按节点等权轮询，跑 `1` 个副本的节点与跑 `4` 个副本的节点分到相等流量，导致前者单 Pod 负载高达后者的 `4 倍`（须配 `topologySpreadConstraints` 拉齐每节点副本数）。
 3. **Cilium eBPF XDP / TC + DSR（直接服务器返回：全节点接流 + 保源 IP + 旁路回程）**：
-   入口 `Node-1` 在 XDP 或 `tc` 层选定 `Node-2` 的 `Pod-B` 后不做 SNAT，在路由模式下把原始 `VIP:Port` 塞入 IPv4 Option（或 IPv6 扩展头），在隧道模式下塞入 Geneve 可变长 TLV 头（`dsrDispatch=geneve`，故开启隧道 DSR 需将定长 VXLAN 换为 Geneve，见 [NET-08](./08-overlay-evpn-dpu.md)）单跳发往 `Node-2`；`Node-2` 剥离元数据记入本地表交给 `Pod-B`（看到真实客户端 IP），回包时由 `Node-2` eBPF 直接将源地址改写为 `VIP:Port` 发回外部客户端，绕开 `Node-1` [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。（注：公有云 VPC 若开启源地址防欺骗拦截非本机 IP 发包，可配 `loadBalancer.mode=hybrid` 或关闭弹性网卡 Source/Dest Check。）
+   入口 `Node-1` 在 XDP 或 `tc` 层选定 `Node-2` 的 `Pod-B` 后不做 SNAT，在路由模式下把原始 `VIP:Port` 塞入 IPv4 Option（或 IPv6 扩展头），在隧道模式下塞入 Geneve 可变长 TLV 头（`dsrDispatch=geneve`，故开启隧道 DSR 需将定长 VXLAN 换为 Geneve，见 [NET-08](./08-overlay-evpn-dpu.md)）单跳发往 `Node-2`；`Node-2` 剥离元数据记入本地表交给 `Pod-B`（看到真实客户端 IP），回包时由 `Node-2` eBPF 直接将源地址改写为 `VIP:Port` 发回外部客户端，绕开 `Node-1` [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。（注：公有云 VPC 若开启源地址防欺骗拦截以 VIP 为源的 DSR 回包，需关闭弹性网卡 Source/Dest Check，或退回默认的 `loadBalancer.mode=snat`；`loadBalancer.mode=hybrid` 仅将 UDP 改为 SNAT、TCP 仍走 DSR，无法绕过 VPC 源地址检查。）
 
 ## 第 4 章 · Pod 滚动发布的「零停机」为什么还是报 502 / Connection Reset
 
@@ -233,7 +233,7 @@ $ bpftool cgroup tree /run/cilium/cgroupv2 | grep -E 'connect4|sendmsg4|recvmsg4
 对照时序轴（示意时序，横轴 `0 s` 至 `16 s`，刻度 `0`、`3`、`8`、`12`、`16 s`）：
 
 - **本机杀进程链路（百毫秒级）**：宿主机 `kubelet` Watch 到 Pod 进入 `Terminating`，若未配 `preStop`，立即向容器 `PID 1` 发送 `SIGTERM`。主流框架（Nginx、Tomcat、Go `http.Server.Shutdown`）收到信号在 $`t = 0..1\text{ s}`$ 内立即关闭监听套接字，拒绝一切新建连接。
-- **全网数据面摘流链路（耗时约 `3 s`）**：`endpointslice-controller` 将该端点标为 `ready: false, terminating: true` 写回 etcd（约至 $`t = 1\text{ s}`$），随后全集群节点的 `kube-proxy`、Cilium 以及直接订阅 `EndpointSlice` 的 Ingress / Envoy 网关经节流窗口异步更新规则，直到约 $`t = 3\text{ s}`$ 全网才摘除该旧 `PodIP` [[15]](https://learnk8s.io/graceful-shutdown)。
+- **全网数据面摘流链路（耗时约 `3 s`）**：`endpointslice-controller` 将该端点标为 `ready: false, terminating: true` 写回 etcd（约至 $`t = 1\text{ s}`$），随后全集群节点的 `kube-proxy`、Cilium 以及直接订阅 `EndpointSlice` 的 Ingress / Envoy 网关经节流窗口异步更新规则，直到约 $`t = 3\text{ s}`$（示意耗时）全网才摘除该旧 `PodIP` [[15]](https://learnk8s.io/graceful-shutdown)。
 
 在 $`t = 1\text{ s}`$ 到 $`t = 3\text{ s}`$ 这 `2 s` 空窗期内，尚未同步完规则的远端节点和入口网关继续把新建 `SYN` 或复用请求打向已关闭监听端口的旧 Pod，直接撞上内核 `TCP RST`，网关随即抛出 `502`。
 
@@ -242,7 +242,7 @@ $ bpftool cgroup tree /run/cilium/cgroupv2 | grep -E 'connect4|sendmsg4|recvmsg4
 1. **配置 `preStop: sleep 5–10 s`（图中取 `sleep 8 s`）推迟关栈**：
    `kubelet` 严格保证先跑完 `preStop` 再发 `SIGTERM`，而控制面摘流在 $`t = 0\text{ s}`$ 已同步启动 [[14]](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)。在 $`t = 0..8\text{ s}`$ 内进程未收信号，照常接纳并处理 $`t = 0..3\text{ s}`$ 漂来的在途请求；到 $`t = 8\text{ s}`$ 发 `SIGTERM` 时全网早已摘流完毕，随后经 $`t = 8..12\text{ s}`$ 至 $`t = 14\text{ s}`$ 排空存量长连接（发 HTTP/2 `GOAWAY` 或 `Connection: close`），于 $`t = 14..16\text{ s}`$ 零报错退出。
 2. **留足总宽限期并严防 `/bin/sh` 吞信号**：
-   `terminationGracePeriodSeconds`（默认 `30 s`）从 $`t = 0\text{ s}`$ 起算，要大于 `preStop + 最大慢请求排空耗时`。同时容器 `command` 必须用数组格式 `["/app/server"]` 让业务直任 `PID 1`，杜绝 `sh -c` 吞掉 `SIGTERM` 导致等满 `30 s` 被 `SIGKILL` 硬杀 [[15]](https://learnk8s.io/graceful-shutdown)。
+   `terminationGracePeriodSeconds`（默认 `30 s`）从 $`t = 0\text{ s}`$ 起算，要大于 `preStop + 最大慢请求排空耗时`。同时容器 `command` 应使用 exec 数组格式 `["/app/server"]` 让业务进程直接作为 `PID 1` 接收信号，避免经 `sh -c` 启动时壳进程不转发 `SIGTERM`、等满 `30 s` 后被 `SIGKILL` 强制终止。
 3. **启用 KEP-1669（`ProxyTerminatingEndpoints`）兜底空窗**：
    在 `externalTrafficPolicy: Local` 节点最后一个副本进入 `Terminating`、而外部云 LB 探针（需 `10 s`）尚未摘流时，KEP-1669（K8s `v1.28` GA）让 `kube-proxy` 自动回退使用 `serving: true && terminating: true` 的退出中 Pod 继续兜底接流，堵死云 LB 探针延迟黑洞 [[13]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1669-proxy-terminating-endpoints)。
 
@@ -263,7 +263,7 @@ spec:
 
 ### 4.3 无状态 UDP 服务（CoreDNS / QUIC）重启后的陈旧 `conntrack` 黑洞
 
-UDP 无连接状态机，若客户端复用固定源端口向 `ClusterIP:53` 高频发包，首次响应后宿主机 `nf_conntrack` 会将该五元组升为 `[ASSURED]`，超时拉长至 `nf_conntrack_udp_timeout_stream = 120 s`（旧内核达 `180 s`，未确认态 `30 s`）[[1]](https://kubernetes.io/docs/reference/networking/virtual-ips/) [[18]](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)。当后端 CoreDNS Pod 重建消亡后，只要客户端重试间隔短于 `120 s`，每次重试包都会直接命中旧 `conntrack` 条目发往死亡 IP，顺带把该死亡条目的倒计时重新刷满 `120 s`，形成永久自锁黑洞。新版 `kube-proxy` 会在端点移除时调 Netlink 删表，异常残留时可手动执行 `conntrack -D -p udp` 清除；而 Cilium `cgroup/sendmsg4` 每次发包实时查 BPF Map，天然免疫该问题 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
+UDP 无连接状态机，若客户端复用固定源端口向 `ClusterIP:53` 高频发包，双向通信持续活跃后（旧内核首次响应即置位，现行内核 `net/netfilter/nf_conntrack_proto_udp.c` 需流建立超过 `2 s` 仍活跃），宿主机 `nf_conntrack` 会将该五元组升为 `[ASSURED]`，超时从默认 `nf_conntrack_udp_timeout = 30 s` 拉长至 `nf_conntrack_udp_timeout_stream = 120 s`（旧内核曾为 `180 s`）[[18]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。当后端 CoreDNS Pod 重建消亡后，只要客户端重试间隔短于 `120 s`，每次重试包都会直接命中旧 `conntrack` 条目发往死亡 IP，顺带把该死亡条目的倒计时重新刷满 `120 s`，形成永久自锁黑洞。新版 `kube-proxy` 会在端点移除时调 Netlink 删表，异常残留时可手动执行 `conntrack -D -p udp` 清除；而 Cilium 对无连接 UDP 经 `cgroup/sendmsg4` 每次发包实时查 BPF Map，可避开该问题（若客户端通过 `connect()` 建立已连接 UDP 套接字，则仍在 `cgroup/connect4` 绑定后端，后端销毁时需依赖 Cilium Socket Termination 清理）[[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
 
 ## 第 5 章 · 四层连接复用导致负载严重倾斜：gRPC / HTTP/2 长连接为什么打不匀 ClusterIP
 
@@ -280,7 +280,7 @@ HTTP/1.1 因单连接串行处理，高并发连接池需频繁建立成百上�
 ### 5.2 三种工程破局方案对比
 
 1. **Headless Service（`clusterIP: None`）+ 客户端 `dns:///` 轮询**：
-   无头服务让 CoreDNS 直接返回全部就绪 `PodIP` 的 `A` 记录集合 [[1]](https://kubernetes.io/docs/reference/networking/virtual-ips/)；gRPC 客户端必须显式声明 `round_robin`（默认 `pick_first` 仍只连首 IP），由 SDK 为每个 `PodIP` 建独立子连接按请求轮询 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/) [[17]](https://grpc.io/docs/guides/custom-load-balancing/)：
+   无头服务让 CoreDNS 直接返回全部就绪 `PodIP` 的 `A` 记录集合 [[20]](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services)；gRPC 客户端必须显式声明 `round_robin`（默认 `pick_first` 仍只连首 IP），由 SDK 为每个 `PodIP` 建独立子连接按请求轮询 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/) [[17]](https://grpc.io/docs/guides/custom-load-balancing/)：
 
 ```go
 conn, err := grpc.NewClient(
@@ -290,7 +290,7 @@ conn, err := grpc.NewClient(
 ```
 
 2. **服务端配置 `MAX_CONNECTION_AGE` 周期平滑换连（零客户端改造首选）**：
-   保留普通 `ClusterIP`，在 gRPC 服务端设置 `MaxConnectionAge`（如 `2–5 分钟`，内置 `±10%` 抖动防惊群）[[17]](https://grpc.io/docs/guides/custom-load-balancing/)。到期后服务端发送 `HTTP/2 GOAWAY` 帧，客户端无损排空在途 RPC 后自动重调 `connect(ClusterIP)`，触发内核按最新 `EndpointSlice` 重新均摊：
+   保留普通 `ClusterIP`，在 gRPC 服务端设置 `MaxConnectionAge`（如 `2–5 分钟`，内置 `±10%` 抖动防惊群）[[19]](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)。到期后服务端发送 `HTTP/2 GOAWAY` 帧，客户端无损排空在途 RPC 后自动重调 `connect(ClusterIP)`，触发内核按最新 `EndpointSlice` 重新均摊：
 
 ```go
 srv := grpc.NewServer(grpc.KeepaliveParams(keepalive.ServerParameters{
@@ -337,11 +337,11 @@ srv := grpc.NewServer(grpc.KeepaliveParams(keepalive.ServerParameters{
 [2] Rob Scott & freehan. KEP-752: EndpointSlice API (Kubernetes Enhancement Proposals, 2019–2021) [https://www.kubernetes.dev/resources/keps/752/](https://www.kubernetes.dev/resources/keps/752/)
 [3] Rob Scott. Scaling Kubernetes Networking With EndpointSlices (Kubernetes Blog, 2020) [https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/](https://kubernetes.io/blog/2020/09/02/scaling-kubernetes-networking-with-endpointslices/)
 
-[4] Dan Winship. KEP-3866: Make kube-proxy iptables faster, and introduce an nftables backend (Kubernetes Enhancements, 2023–2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy)
+[4] Dan Winship. KEP-3866: Add an nftables-based kube-proxy backend (Kubernetes Enhancements, 2023–2025) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3866-nftables-proxy)
 
-[5] Dan Winship. NFTables mode for kube-proxy (Kubernetes v1.33 GA Blog, 2025) [https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)
+[5] Dan Winship. NFTables mode for kube-proxy (Kubernetes Blog, 2025) [https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/)
 
-[6] Jun Du, Haibin Xie & Quinton Hoole. IPVS-Based In-Cluster Load Balancing Deep Dive (Kubernetes Blog, 2018) [https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/](https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/)
+[6] Jun Du, Haibin Xie & Wei Liang. IPVS-Based In-Cluster Load Balancing Deep Dive (Kubernetes Blog, 2018) [https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/](https://kubernetes.io/blog/2018/07/09/ipvs-based-in-cluster-load-balancing-deep-dive/)
 
 [7] Linux Kernel Organization. IPVS Sysctl Variables — conn_reuse_mode and expire_nodest_conn (2024) [https://docs.kernel.org/networking/ipvs-sysctl.html](https://docs.kernel.org/networking/ipvs-sysctl.html)
 
@@ -349,22 +349,28 @@ srv := grpc.NewServer(grpc.KeepaliveParams(keepalive.ServerParameters{
 
 [9] Cilium Documentation. Kubernetes Without kube-proxy — Socket-Level LB, XDP Acceleration and DSR (2025) [https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
 
-[10] Cilium Authors. Cilium 1.10.0 Release Notes: eBPF Host-Routing and Socket-Level Load Balancing (GitHub, 2021) [https://github.com/cilium/cilium/releases/tag/v1.10.0](https://github.com/cilium/cilium/releases/tag/v1.10.0)
-[11] Linux Kernel Organization. BPF cgroup Socket Address Hooks — cgroup/connect4 and cgroup/sendmsg4 (2024) [https://docs.kernel.org/bpf/programs.html](https://docs.kernel.org/bpf/programs.html)
+[10] Cilium Authors. bpf/bpf_sock.c — Socket-Level Load Balancing eBPF Implementation (GitHub, Cilium) [https://github.com/cilium/cilium/blob/main/bpf/bpf_sock.c](https://github.com/cilium/cilium/blob/main/bpf/bpf_sock.c)
+[11] Linux Kernel Organization. Program Types and ELF Sections — BPF_PROG_TYPE_CGROUP_SOCK_ADDR (Linux Kernel Documentation) [https://docs.kernel.org/bpf/libbpf/program_types.html](https://docs.kernel.org/bpf/libbpf/program_types.html)
 
 [12] Kubernetes Documentation. Create an External Load Balancer — Preserving the Client Source IP (2025) [https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/](https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/)
 
-[13] Andrew Sy Kim. KEP-1669: Proxy Terminating Endpoints (Kubernetes Enhancements, 2020–2022) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1669-proxy-terminating-endpoints](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1669-proxy-terminating-endpoints)
+[13] Andrew Sy Kim. KEP-1669: Proxy Terminating Endpoints (Kubernetes Enhancements, 2020–2023) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1669-proxy-terminating-endpoints](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1669-proxy-terminating-endpoints)
 
 [14] Kubernetes Documentation. Pod Lifecycle — Pod Termination and preStop Hooks (2025) [https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 
-[15] Daniele Polencic. Graceful Shutdown and Zero Downtime Deployments in Kubernetes (Learnk8s, 2023) [https://learnk8s.io/graceful-shutdown](https://learnk8s.io/graceful-shutdown)
+[15] Daniele Polencic. Graceful shutdown in Kubernetes (LearnKube / Learnk8s, 2024) [https://learnk8s.io/graceful-shutdown](https://learnk8s.io/graceful-shutdown)
 
 [16] William Morgan. gRPC Load Balancing on Kubernetes without Tears (Kubernetes Blog, 2018) [https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)
 
-[17] gRPC Project. gRPC Custom Load Balancing Policies and MAX_CONNECTION_AGE Keepalive Specification (2024) [https://grpc.io/docs/guides/custom-load-balancing/](https://grpc.io/docs/guides/custom-load-balancing/)
+[17] gRPC Project. Custom Load Balancing Policies (gRPC Documentation) [https://grpc.io/docs/guides/custom-load-balancing/](https://grpc.io/docs/guides/custom-load-balancing/)
 
-[18] Marek Majkowski. Conntrack Tales — One Thousand and One Flows (Cloudflare Blog, 2020) [https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/](https://blog.cloudflare.com/conntrack-tales-one-thousand-and-one-flows/)
+[18] Linux Kernel Organization. Netfilter Conntrack Sysfs variables (Linux Kernel Documentation) [https://docs.kernel.org/networking/nf_conntrack-sysctl.html](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
+
+[19] gRPC Project. gRPC Proposal A9: Server-side Connection Management [https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md](https://github.com/grpc/proposal/blob/master/A9-server-side-conn-mgt.md)
+
+[20] Kubernetes Documentation. Service — Headless Services [https://kubernetes.io/docs/concepts/services-networking/service/#headless-services](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services)
+
+[21] Kubernetes Issue #81775 & Linux Kernel Commit f0a5e4d7a594. IPVS conn_reuse_mode 1s SYN delay on TIME_WAIT port reuse (2019–2020) [https://github.com/kubernetes/kubernetes/issues/81775](https://github.com/kubernetes/kubernetes/issues/81775)
 
 ---
 

@@ -22,8 +22,8 @@
 <circle cx="700" cy="150" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
 <text x="700" y="154.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
 <text x="496" y="159.9" font-size="14" fill="#D83931" font-weight="bold">交换机浅阈值检测</text>
-<text x="496" y="182.6" font-size="13" fill="#646A73">瞬时队列 ＞ K（如 65 包）即改写</text>
-<text x="496" y="202.6" font-size="13" fill="#646A73">CE=11</text>
+<text x="496" y="182.6" font-size="13" fill="#646A73">瞬时队列 ＞ K（10G 口约 65 包）</text>
+<text x="496" y="202.6" font-size="13" fill="#646A73">即改写 CE=11</text>
 <rect x="860" y="128" width="240" height="96" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="1080" cy="150" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="1080" y="154.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3</text>
