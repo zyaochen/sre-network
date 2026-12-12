@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
 <rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">飞行记录仪叠加二分压测，3 分钟内揪出慢卡并热备自愈</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">万卡训练从 NCCL 通信挂死到自动摘除污染节点、切入热备续训的五步运维闭环</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">飞行记录仪叠加成对压测，目标 3 分钟隔离慢卡并热备自愈</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">万卡训练从 NCCL 通信挂死到隔离异常节点、切入热备续训的五步参考预算示例</text>
 <rect x="40" y="128" width="179.2" height="252" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
 <text x="195.2" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
@@ -61,5 +61,5 @@
 <polygon points="729.6,248 739.6,254 729.6,260" fill="#8F959E"/>
 <polyline points="930.8,254 964.8,254" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="964.8,248 974.8,254 964.8,260" fill="#8F959E"/>
-<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：MegaScale (NSDI 2024) 容错系统与 Kubernetes Kueue 弹性训练实践</text>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：参考 MegaScale (NSDI 2024) 容错思路与本文示例时间预算</text>
 </svg>

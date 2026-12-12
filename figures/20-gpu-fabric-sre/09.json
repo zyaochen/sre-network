@@ -1,7 +1,7 @@
 {
   "type": "flow",
-  "title": "飞行记录仪叠加二分压测，3 分钟内揪出慢卡并热备自愈",
-  "subtitle": "万卡训练从 NCCL 通信挂死到自动摘除污染节点、切入热备续训的五步运维闭环",
+  "title": "飞行记录仪叠加成对压测，目标 3 分钟隔离慢卡并热备自愈",
+  "subtitle": "万卡训练从 NCCL 通信挂死到隔离异常节点、切入热备续训的五步参考预算示例",
   "numbered": true,
   "steps": [
     {
@@ -36,5 +36,5 @@
       "tone": "good"
     }
   ],
-  "source": "来源：MegaScale (NSDI 2024) 容错系统与 Kubernetes Kueue 弹性训练实践"
+  "source": "来源：参考 MegaScale (NSDI 2024) 容错思路与本文示例时间预算"
 }

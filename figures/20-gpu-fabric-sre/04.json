@@ -54,9 +54,9 @@
         {"k": "选路", "v": "多路径逐包喷洒"},
         {"k": "乱序", "v": "乱序窗口+选重传"},
         {"k": "无损", "v": "免全网 PFC"},
-        {"k": "利用率", "v": "90%–95%+"}
+        {"k": "利用率", "v": "多路径高利用率"}
       ]
     }
   ],
-  "source": "来源：AWS SRD (IEEE Micro 2020)、NVIDIA Spectrum-X (2024) 与 UEC 1.0 规范 (2025)"
+  "source": "来源：AWS SRD (IEEE Micro 2020)、NVIDIA Spectrum-X (2023) 与 UEC 1.0 规范 (2025)"
 }
