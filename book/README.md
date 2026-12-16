@@ -77,6 +77,7 @@
 | GPU 算力池化、万卡训练编排、在线推理显存、模型网关与 Agent 平台运维 | NET-18–20 只讲 GPU Fabric 拓扑与 RoCEv2/IB 拥塞，训练调度与推理控制面外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
 | JVM/Go/Python/Node.js 内存与 GC、应用侧 HTTP/gRPC/DNS/TLS 客户端 SDK 与进程内并发 | NET-03、NET-04、NET-16 聚焦协议机制与服务端网关，应用客户端连接池与编解码外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
 | IaC 状态管理、CI/CD 自依赖、GitOps 多集群、容量压测与区域级冷启动 | NET-11、NET-13 只讲网络切流与路由变更护栏，全栈交付平台与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
+| 全球多 CDN 调度、HTTP 缓存与源站防线、V8/Wasm 边缘计算、移动端弱网与离线同步、95 计费 FinOps | NET-11 讲骨干 BGP 与 Anycast 网络底座，上层边缘内容分发、多 CDN 切流与端侧韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | PCIe / NVLink 硬件细节、CUDA 内核、NCCL 源码与 GPU 硬件可靠性 | NET-18 至 NET-20 聚焦集群网络拓扑、RoCEv2/IB、包喷洒与网络侧排障 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) 第 11、13、17、18、20 章 |
 | PD 分离推理调度器、NIXL / Mooncake 引擎内部实现 | NET-20 算清 KV Cache 跨网传输带宽与时延需求 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) 第 14、15 章，[LLM 系列](https://zyaochen.github.io/llm-atlas/) LLM-71 |
 | nginx 四层/七层代理配置与源码实现 | NET-04、NET-16 讲协议层与云原生 Gateway API 选型 | [nginx 运维、开发与云原生](https://zyaochen.github.io/nginx-devops/) |
