@@ -37,6 +37,7 @@
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组网络算术（光速时延、BDP、Mathis 吞吐上限、微突发缓冲、Clos 端口、ECMP 碰撞率、conntrack 内存、PFC 水线、集合通信与 KV 传输耗时），仅依赖 Python 标准库 |
+| `calc/01.py`–`calc/20.py` | 对应 NET-01 至 NET-20 的逐章可执行算例脚本（纯 Python 标准库），支持无参数文字对账报告、`--selftest` 严格断言自检与 `--json` 结构化输出 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -46,6 +47,7 @@ python3 -m unittest discover -s tools     # check_book 与 arith 单测
 python3 -m unittest discover -s docs-site # MkDocs 构建钩子单测
 python3 tools/check_book.py --all         # 全部 23 份 Markdown 门禁检查
 python3 tools/arith.py ecmp 16 8          # 复算示例：16 条等价路径跑 8 条大象流的哈希碰撞率
+for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done  # 全部 20 章逐章算例自检
 ```
 
 CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。
@@ -53,7 +55,7 @@ CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并
 ## 限制
 
 - **事实只用公开来源**：IETF RFC、IEEE / ITU-T / IBTA / UEC 标准、SIGCOMM / NSDI / OSDI 论文、Linux 内核文档和各家公开的故障报告，不包含任何特定雇主或私有系统的未公开信息。所有案例小节标题均按统一口径标注来源类型：`【公开事故】`（运营方一手复盘）、`【公开事故·媒体报道】`（媒体或监管/执法文件）、`【厂商公告】`（厂商安全公告或官方工程实践）、`【公开事件·审计报告】`（独立测试/社区缺陷调查）、`【示意】`（按公开机制构造的推演）。
-- **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文已写明前提条件与失效边界，不替代真实硬件压测。
+- **算例为理论模型与示意参数**：可由 `tools/arith.py` 与 `calc/01.py`–`calc/20.py` 复算，正文已写明前提条件与失效边界，不替代真实硬件压测。
 - **Runbook 命令上线前需演练**：不同 Linux 内核版本、CNI 插件与交换机芯片（如 Trident / Tomahawk / Spectrum）计数器名称和阈值存在差异，生产变更前请先在实验环境核验。
 - **配图排版引擎未随本仓开源**：渲染好的 SVG 已全部提交在 `book/assets/` 下，克隆即可离线阅读。
 
