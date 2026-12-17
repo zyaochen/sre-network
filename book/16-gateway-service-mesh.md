@@ -345,6 +345,12 @@ spec:
 
 将 Envoy 上游池 `idleTimeout` 设为 `50 s`、后端 `keepAliveTimeout` 调至 `65 s`（Node.js `headersTimeout` 设 `66 s`）后，由空闲超时倒序竞态引发的偶发 `503 UC` 即可消除。
 
+### 4.3 【公开事故】GitHub 美中区 Istio Sidecar 并发饱和触发 `4` 台 HAProxy 耗尽与重试风暴（`2026-08-17`，`7 h 47 min`）
+
+`2026-08-17 13:28`–`21:15 UTC`（总计 `7 h 47 min`），GitHub.com 的 Web、API、认证（SAML/OIDC、SCIM）、Actions 与 Copilot 出现大面积错误与延迟飙升，峰值期间 Web/API 报错率约 `20%`，归档与原始内容下载报错率约 `50%`（多数服务于 `16:36 UTC` 恢复，Actions 降级至约 `18:03 UTC`，Copilot Token Service 于 `21:02 UTC` 完全恢复） [[20]](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)。
+
+直接起因发生在美中数据中心创下流量新高时：一个 Istio Sidecar Pod 触及自身并发上限，但由于自动扩缩策略只监控宿主应用服务指标、未覆盖 Sidecar 并发与容量上限，导致该 Sidecar 未能及时扩容 [[20]](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)。局部饱和迅速级联，最终使 `4` 台 HAProxy 负载均衡节点耗尽流表上限、劣化认证网关路径，并被网关侧的乐观重试进一步放大并压垮内部负载均衡器；同步暂停这 `4` 台节点上的 HAProxy 后，平台即刻出现大面积恢复 [[20]](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)。而在将流量迁往美东弗吉尼亚节点期间，单个内部端点响应延迟触发了 VS Code 客户端潜伏的重试缺陷，把 Copilot Token Service 流量从常态 `7–9K RPS` 放大约 `10` 倍至 `70–100K RPS`；团队通过临时收紧网关重试、在负载均衡层对入站令牌请求返回 `403` 截断重试循环并按站点逐步放量才彻底恢复 [[20]](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)。这起事故直指网格与网关运维的两条底线：自动扩缩指标必须纳入 Sidecar 代理自身并发上限，且网关与客户端重试必须锁定重试预算与退避防线。
+
 ## 第 5 章 · Runbook：网关与服务网格 502/503/504 排障与 mTLS 灰度迁移清单
 
 遇到南北网关或东西网格突增 `502/503/504`、路由不生效、代理内存上涨或推进全集群零信任 mTLS 加密时，按以下四路定界树与 12 项核查清单逐项收敛：
@@ -411,6 +417,8 @@ spec:
 [18] Envoy Proxy Documentation. Access Logging — Command Operators and RESPONSE_FLAGS Reference (2025) [https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage)
 
 [19] Istio Documentation. Mutual TLS Migration (PERMISSIVE to STRICT PeerAuthentication) (2025) [https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)
+
+[20] GitHub Status. Incident Report for GitHub.com (August 17, 2026) [https://www.githubstatus.com/incidents/zkxwbgr0cnmx](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)
 
 ---
 

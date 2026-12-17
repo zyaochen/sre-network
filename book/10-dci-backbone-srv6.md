@@ -279,6 +279,12 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 
 其中第 4 级 `CS1` 拾荒者队列（Scavenger Class）是关键隔离手段 [[19]](https://datatracker.ietf.org/doc/html/rfc4594)。应用侧在备份进程（`rsync`、`rclone` 或对象存储复制 SDK）调用 `setsockopt(fd, IPPROTO_IP, IP_TOS, &tos, sizeof(tos))` 写入 `0x20`，或由宿主机 eBPF `cgroup/sockops` 按容器标签染色为 `DSCP 8`。骨干空闲时，`CS1` 可借用 `95%` 以上专线带宽快速完成备份；高峰期在线 RPC（`AF31`）与控制心跳（`EF`）涌入时，路由器硬件调度器在微秒级优先排空高优 VOQ，将 `CS1` 压回 `5%` 配额，兼顾 `90%+` 专线利用率与在线 RPC 低时延。
 
+### 5.4 【公开事故】AWS 东京区 Direct Connect 收敛优化协议触发潜伏缺陷中断逾 `6 h`（`2021-09-02`）
+
+`2021-09-02 07:30`–`13:42 JST`（总计 `6 h 12 min`，客户于 `12:30 JST` 起逐步观测到恢复），AWS 东京区域（`ap-northeast-1`）的 Direct Connect 专线出现间歇性断连与丢包激增 [[21]](https://aws.amazon.com/message/17908/)。区域内可用区互通、公网入站连接、作为专线备份的 AWS VPN 以及其他区域的 Direct Connect 均未受影响，体现了异构备份链路的隔离价值 [[21]](https://aws.amazon.com/message/17908/)。
+
+`07:30 JST` 内部告警锁定 Direct Connect 接入点至东京数据中心 VPC 路径中某一冗余网络层内多台设备转发异常。由于异常设备比例高于常态，常规自动摘除流程停止自动剔除并转交人工排查；工程师虽先后摘除并重置故障设备，同层其他设备仍不断复发相同故障，导致容量难以维持 [[21]](https://aws.amazon.com/message/17908/)。至 `12:00 JST` 前团队将根因指向一项于 `2021` 年 `1` 月引入、旨在优化光纤切断与低频收敛事件的协议特性——该特性已在全区平稳运行 `8` 个月，却因网络设备操作系统内存在潜伏缺陷，在遇到符合极罕见报文特征的合法客户流量时持续触发故障 [[21]](https://aws.amazon.com/message/17908/)。团队先在单一可用区禁用该协议确认持久恢复，随即推向整个东京区并于 `13:42 JST` 彻底恢复正常。这起事故提醒 DCI 架构师：物理双专线之外还须保留异构协议备份路径（如公网 IPsec VPN），防止同构网络设备操作系统缺陷在单层冗余设备间横向复发。
+
 ---
 
 ## 第 6 章 · Runbook：DCI 专线选型验收、SRLG 同沟审计与跨机房丢包抖动排障清单
@@ -349,6 +355,8 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 [19] Jozef Babiarz, Kwok Ho Chan & Fred Baker. Configuration Guidelines for DiffServ Service Classes. RFC 4594 (2006) [https://datatracker.ietf.org/doc/html/rfc4594](https://datatracker.ietf.org/doc/html/rfc4594)
 
 [20] Chi-Yao Hong, Subhasree Mandal, Mohammad Al-Fares, Min Zhu, Richard Alimi, Kondapa Naidu B., Chandan Bhagat, Sourabh Jain, Jay Kaimal, Shiyu Liang, Kirill Mendelev, Steve Padgett, Faro Rabe, Saikat Ray, Malveeka Tewari, Matt Tierney, Monika Zahn, Jonathan Zolla, Joon Ong & Amin Vahdat. B4 and After: Managing Hierarchy, Partitioning, and Asymmetry for Availability and Scale in Google's Software-Defined WAN (ACM SIGCOMM, 2018) [https://dl.acm.org/doi/10.1145/3230543.3230545](https://dl.acm.org/doi/10.1145/3230543.3230545)
+
+[21] Amazon Web Services. Summary of AWS Direct Connect Event in the Tokyo (AP-NORTHEAST-1) Region (2021) [https://aws.amazon.com/message/17908/](https://aws.amazon.com/message/17908/)
 
 ---
 

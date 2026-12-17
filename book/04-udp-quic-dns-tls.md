@@ -262,17 +262,17 @@ OCSP Response Status: successful (0x0)
 - **定位**：故障容器 `/etc/resolv.conf` 将失联节点排首位，且保留默认 `timeout:5`（无 `rotate`）与 `ndots:5` [[3]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)。请求外部三级域名 `gw.pay-partner.com`（`2` 个点 `< 5`）时，每拼接一个 `search` 后缀（共 `3` 个后缀）都先向首台失联节点等满 `5 s` 再切备拿 `NXDOMAIN`，仅搜索域试探就耗时 `15 s`。第 `4` 轮查原始域名同样先在失联节点超时 `5 s` 再切备，尚未发 `SYN` 已累计耗时 `20 s`。
 - **处置**：全节点部署 NodeLocal DNSCache（开启 `Serve-Stale` [[7]](https://datatracker.ietf.org/doc/html/rfc8767)），基线注入 `options timeout:1 attempts:2 ndots:2 rotate single-request-reopen` 并将外部域名改为末尾带根点的 FQDN，单副本掉电下 P99 波动 `< 3 ms`。
 
-#### 【示意】案例二：漏开 OCSP Stapling 叠加跨国 CA OCSP 响应器抖动拖慢首包 `1.8 s`
+#### 【公开事故】案例二：Let's Encrypt OCSP 双斜杠修复击穿 CDN `12 h` 缓存引发约 `80%` 请求失败（`2017-05-19`）
 
-- **现象**：API 网关轮换证书次日，移动端反馈冷启动慢 `1.5–3 s`，但 Nginx `$request_time` 全是 `12 ms`（该指标收到首个 HTTP 请求字节才起算，不含 TLS 握手）。
-- **定位**：客户端 `curl -w` 抓到 `time_appconnect - time_connect = 1,820 ms`，`openssl s_client -status` 返回 `no response sent`。原因在于新配置块漏写 `ssl_stapling on;` 与 `resolver`，终端握手时只能跨洋直连拥塞的外部 CA OCSP 节点 [[11]](https://datatracker.ietf.org/doc/html/rfc6066) [[12]](https://datatracker.ietf.org/doc/html/rfc6960)。
-- **处置**：启用预热式 `OCSP Stapling` 并纳入证书链巡检门禁，TLS 握手即刻回落至 `34 ms`。
+- **现象**：`2017-05-18 17:25 UTC` 起，Let's Encrypt 先对部分合规 OCSP 客户端持续返回 HTTP `400`；至 `2017-05-19 06:05 UTC` 恶化为 OCSP 与 ACME 签发 API 的全面故障，约 `80%` 请求失败，直至 `22:58 UTC` 才完全恢复 [[21]](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922)。
+- **定位**：OCSP 的 `GET` 请求采用标准 base64 编码（字符集含 `/`），Let's Encrypt 为修复少量含连续双斜杠的 base64 解码失败，在 Go 代码、内部 Web 服务器与 CDN 三处陆续关闭了 HTTP 重复斜杠折叠。但证书内嵌的 AIA OCSP URL 末尾带斜杠（`http://ocsp.int-x3.letsencrypt.org/`），严格按 RFC 6960 拼接 `{url}/{request}` 的客户端会发出形如 `GET //MFMw...` 的请求（占 `GET` 请求近半数） [[12]](https://datatracker.ietf.org/doc/html/rfc6960) [[21]](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922)。此前斜杠折叠掩盖了该缺陷；关闭折叠后这类请求全部解码失败并返回不可缓存的 HTTP `400`。随着 CDN 原有 `12 h` 缓存于部署满 `12 h` 后集中过期（`06:05 UTC`），大量 CDN 回源瞬间压垮源站，同时被两级上游 ISP 误判为 DDoS 开启清洗，导致即便 `11:32 UTC` 完成代码回滚，用户流量仍被阻断逾 `11 h` [[21]](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922)。
+- **处置**：去掉证书配置中 OCSP URL 末尾斜杠，为 OCSP `4xx` 激增与总请求量建独立告警，并将 OCSP 与 ACME API 流量做隔离；服务端运维侧则应开启 `OCSP Stapling` 或采用仅 CRL 路线，避免客户端握手强依赖外部 CA OCSP 可用性。
 
-#### 【示意】案例三：开启 HTTP/3 后四层负载均衡未识别 CID，用户切网断流且网关 CPU 冲高
+#### 【公开事故】案例三：Cloudflare `1.1.1.1` 公共 DNS 全局前缀撤回中断 `62 min`（`2025-07-14`）
 
-- **现象**：网关开启 `listen 443 quic` 后弱网首帧提速 `25%`，但用户从 Wi-Fi 切 5G 时推流中断率上升，且宿主机 `4 Gbps` 流量下 CPU 即升至 `85%`。
-- **定位**：前置 L4 LB 对 `UDP 443` 沿用四元组哈希。手机切 5G 变源 IP 后，即使换用服务端预发、编码原后端编号的 `8 B` CID，仍被四元组哈希转给错误网关并触发 Stateless Reset [[13]](https://datatracker.ietf.org/doc/html/rfc9000)。同时旧内核未开 `UDP_SEGMENT`（GSO）且未配 `conntrack notrack`。
-- **处置**：升级前置 XDP 为 Server CID 感知转发，宿主机切 Linux `6.1 LTS` 开启 `UDP GSO / GRO` 与 `raw notrack`，同流量 CPU 降至 `28%`，切网保活率达 `99.8%`。
+- **现象**：`2025-07-14 21:52`–`22:54 UTC`，Cloudflare `1.1.1.1` 公共递归 DNS 服务全球不可达达 `62 min`（`22:55 UTC` 闭单），使用 `1.1.1.1`、`1.0.0.1`、`2606:4700:4700::1111` 等地址的 UDP、TCP 与 DNS-over-TLS（DoT）查询流量同步骤降 [[22]](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)。
+- **定位**：事件源于遗留服务拓扑管理系统的内部配置错误，而非攻击或 BGP 劫持。早在 `2025-06-06 17:38 UTC`，一次面向未投产数据本地化（DLS）服务的发布误将 `1.1.1.1` 解析器前缀关联进该测试拓扑，因当时未触发生产路由变更而静默潜伏逾五周。`07-14 21:48 UTC`，工程师为该未投产测试拓扑挂载一个离线测试机房，触发全局网络配置刷新，将 `1.1.1.0/24`、`1.0.0.0/24`、`2606:4700:4700::/48` 等前缀的发布范围瞬间缩减至单一离线站点并从全球生产边缘撤回 [[22]](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)。值得注意的是，使用域名 `cloudflare-dns.com` 的 DNS-over-HTTPS（DoH）流量因解析到另一组独立 IP 前缀而基本未受影响；同时，原前缀撤回还短暂暴露了 `AS4755` 对 `1.1.1.0/24` 的无关路由通告 [[22]](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)。
+- **处置**：`22:01 UTC` 告警定级，`22:20 UTC` 启动配置回滚并在测试点验证手动恢复动作，至 `22:54 UTC` 全网路由与查询量恢复正常；事后推进废弃硬编码机房列表的旧拓扑同步系统，全面改用带健康监控的分阶段灰度发布 [[22]](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)。
 
 ## 第 6 章 · Runbook：DNS 解析、TLS 1.3 握手与 QUIC/HTTP/3 排障清单
 
@@ -342,6 +342,10 @@ OCSP Response Status: successful (0x0)
 [19] Linux Kernel Organization. Segmentation Offloads (Documentation/networking/segmentation-offloads.rst) [https://docs.kernel.org/networking/segmentation-offloads.html](https://docs.kernel.org/networking/segmentation-offloads.html)
 
 [20] Adam Langley et al. The QUIC Transport Protocol: Design and Internet-Scale Deployment. ACM SIGCOMM (2017) [https://dl.acm.org/doi/10.1145/3098822.3098842](https://dl.acm.org/doi/10.1145/3098822.3098842)
+
+[21] Josh Aas (Let's Encrypt). May 19, 2017: OCSP and Issuance Outage Postmortem. Let's Encrypt Community Support (2017) [https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922)
+
+[22] Ash Pallarito & Joe Abley. Cloudflare 1.1.1.1 Incident on July 14, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)
 
 ---
 

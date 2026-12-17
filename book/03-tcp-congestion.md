@@ -333,13 +333,13 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 
 处置：在网关套接字初始化处统一补加 `TCP_NODELAY = 1`，并将头部与包体改为 `writev()` 一次提交内核，发布后 P99 回落至 `1.9 ms`。
 
-#### 【示意】案例三：外部回调黑洞撞上 `tcp_syn_retries=6` 耗尽 400 工作线程
+#### 【厂商公告】案例三：Dropbox 边缘网络 BBRv1 实测超 `6%` 丢包与 BBRv2 对比评估（`2019-12`）
 
-现象：订单中心某晚突发全接口 `503 Service Unavailable`，但数据库与缓存监控全部空闲。
+现象：Dropbox 自 `2017` 年起在边缘网络大规模部署 BBRv1，虽然提升了桌面客户端下载吞吐，但在生产环境暴露出显著副作用：部分边缘节点观测到超过 `6%` 的 TCP 丢包率，同时出现对 CUBIC 等基于丢包拥塞控制算法的不公平抢占，以及不同 RTT 的 BBRv1 流之间的 RTT 不公平现象 [[22]](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network)。
 
-定位：登录故障容器执行 `ss -s` 与 `ss -tn state syn-sent`，发现 `SYN-SENT` 连接高达 `400` 条，目标全指向某外部合作伙伴刚做停机割接的 Webhook IP（安全组策略为静默 `DROP`）。订单服务在同步主线程里使用了未设 `ConnectTimeout` 的默认 HTTP 客户端，每条落向该不可达 IP 的请求都按内核默认 `tcp_syn_retries=6` 走完 `1 + 2 + 4 + 8 + 16 + 32 + 64 = 127 s` 指数退避，不到半分钟即占满 400 个同步工作线程。
+定位：`2019` 年 `12` 月，Dropbox 在东京 PoP 的真实百万级连接流量（筛选传输量至少 `1 MB` 的大流量连接，统一配置 `mq + sch_fq` 队列规则，运行 Linux `5.3` 内核与 `v2alpha-2019-11-17` 补丁）对比 CUBIC、BBRv1 与 BBRv2。根因在于 BBRv1 对丢包与 ECN 信号几乎不敏感，当瓶颈缓冲小于 `1.5 × BDP` 时持续过发造成高重传，且每条流按 `2 × BDP` 维持在途量，导致高 RTT 流在瓶颈队列中占据更多包并挤压低 RTT 流 [[22]](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network)。
 
-处置：紧急将该 Webhook 异步化并强制所有出向客户端配置 `2 s` 建连超时，同时将机房宿主机基线 `net.ipv4.tcp_syn_retries` 下调为 `3`（`15 s` 兜底）。
+实证结论：BBRv2 引入显式丢包率目标、在途量上限建模与实验性 ECN 支持后，在边缘实测中将丢包率压低至 BBRv1 的四分之一（剔除 `0.0001%` 丢包超 `60%` 的离群连接后，仍为 CUBIC 的 `2` 倍），在途字节数降至 BBRv1 的三分之一且略低于 CUBIC，RTT 低于 BBRv1（仍高于 CUBIC）并改善了流间公平性；对低速分位用户吞吐接近 CUBIC，对高速分位用户接近 BBRv1 [[22]](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network)。这一实证表明，广域网切 BBR 时必须监控 `RetransSegs` 比例、重传与对存量 CUBIC 流的影响，而不能只看单连接峰值带宽。
 
 ## 第 6 章 · Runbook：TCP 建连超时、吞吐受限与尾延迟毛刺排障清单
 
@@ -411,6 +411,8 @@ ESTAB      0        260640     10.12.4.11:51842        10.24.8.19:443      users
 [20] Jana Iyengar & Martin Thomson (Eds.). QUIC: A UDP-Based Multiplexed and Secure Transport. RFC 9000 (2021) [https://datatracker.ietf.org/doc/html/rfc9000](https://datatracker.ietf.org/doc/html/rfc9000)
 
 [21] Michael Kerrisk et al. tcp(7) — Linux Manual Page (man7.org) (2024) [https://man7.org/linux/man-pages/man7/tcp.7.html](https://man7.org/linux/man-pages/man7/tcp.7.html)
+
+[22] Alexey Ivanov. Evaluating BBRv2 on the Dropbox Edge Network. Dropbox Tech Blog (2019) [https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network)
 
 ---
 

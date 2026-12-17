@@ -19,32 +19,32 @@
 
 ## 篇目
 
-全书共 22 篇（20 篇正文分基础、数据中心、多数据中心、云原生、AI 基础设施五层，外加 NET-21、NET-22 两篇索引卷），合计约 75 万字符、200 张配图（本文统计，含总览 2 张与各篇 9 张）。每篇末尾附一份可检验的 Runbook 清单，22 篇共 267 项检查（其中正文 20 篇为 243 项），NET-21 按使用时机重排并汇总了 18 起公开网络事故；NET-22 收录七组核心网络工程算术公式，配套标准库脚本 `tools/arith.py` 可逐条复算。
+全书共 22 篇（20 篇正文分基础、数据中心、多数据中心、云原生、AI 基础设施五层，外加 NET-21、NET-22 两篇索引卷），合计约 75 万字符、200 张配图（本文统计，含总览 2 张与各篇 9 张）。每篇末尾附一份可检验的 Runbook 清单，22 篇共 267 项检查（其中正文 20 篇为 243 项）；正文 20 篇收录 24 起经一手原文核实的公开案例与 13 个示意推演（一手公开占比 64.9%），NET-21 按使用时机重排清单并汇总 18 起核心公开事故卡片与 14 起正文扩充案例索引（合计 32 起）；NET-22 收录七组核心网络工程算术公式，配套标准库脚本 `tools/arith.py` 可逐条复算。
 
 | # | 层 | 篇目 | 图 | 字符 |
 |---|---|---|---|---|
-| 01 | 基础 | [二层到三层：帧、VLAN、ARP/NDP 与 MTU 分片黑洞](./01-l2-l3-mtu.md) | 9 | 2.5 万 |
+| 01 | 基础 | [二层到三层：帧、VLAN、ARP/NDP 与 MTU 分片黑洞](./01-l2-l3-mtu.md) | 9 | 2.6 万 |
 | 02 | 基础 | [IP 路由与转发：最长前缀匹配、策略路由、ECMP 与非对称路径](./02-ip-routing-ecmp.md) | 9 | 2.8 万 |
 | 03 | 基础 | [TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](./03-tcp-congestion.md) | 9 | 3.9 万 |
-| 04 | 基础 | [UDP、QUIC 与应用层握手：DNS 全链路、TLS 1.3 与 HTTP/3](./04-udp-quic-dns-tls.md) | 9 | 3.0 万 |
-| 05 | 基础 | [Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列](./05-linux-netstack.md) | 9 | 4.6 万 |
+| 04 | 基础 | [UDP、QUIC 与应用层握手：DNS 全链路、TLS 1.3 与 HTTP/3](./04-udp-quic-dns-tls.md) | 9 | 3.3 万 |
+| 05 | 基础 | [Linux 内核网络栈：Ring Buffer、NAPI、软中断、conntrack 与 Socket 队列](./05-linux-netstack.md) | 9 | 4.3 万 |
 | 06 | 数据中心 | [数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md) | 9 | 3.1 万 |
-| 07 | 数据中心 | [数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](./07-dc-bgp-bfd.md) | 9 | 3.1 万 |
-| 08 | 数据中心 | [网络虚拟化与卸载：VXLAN、GENEVE、BGP EVPN 与 SmartNIC/DPU](./08-overlay-evpn-dpu.md) | 9 | 3.1 万 |
-| 09 | 数据中心 | [微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md) | 9 | 4.6 万 |
+| 07 | 数据中心 | [数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](./07-dc-bgp-bfd.md) | 9 | 3.2 万 |
+| 08 | 数据中心 | [网络虚拟化与卸载：VXLAN、GENEVE、BGP EVPN 与 SmartNIC/DPU](./08-overlay-evpn-dpu.md) | 9 | 3.2 万 |
+| 09 | 数据中心 | [微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md) | 9 | 4.3 万 |
 | 10 | 多数据中心 | [跨机房互联与骨干网：光层 DWDM、专线、MPLS TE 与 SRv6](./10-dci-backbone-srv6.md) | 9 | 3.4 万 |
-| 11 | 多数据中心 | [互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md) | 9 | 3.2 万 |
-| 12 | 多数据中心 | [多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md) | 9 | 3.4 万 |
+| 11 | 多数据中心 | [互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md) | 9 | 3.1 万 |
+| 12 | 多数据中心 | [多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md) | 9 | 3.2 万 |
 | 13 | 多数据中心 | [边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md) | 9 | 3.0 万 |
-| 14 | 云原生 | [容器网络底座：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) | 9 | 3.5 万 |
-| 15 | 云原生 | [Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md) | 9 | 3.5 万 |
-| 16 | 云原生 | [南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md) | 9 | 3.5 万 |
+| 14 | 云原生 | [容器网络底座：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) | 9 | 3.6 万 |
+| 15 | 云原生 | [Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md) | 9 | 3.6 万 |
+| 16 | 云原生 | [南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md) | 9 | 3.6 万 |
 | 17 | 云原生 | [云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md) | 9 | 3.3 万 |
-| 18 | AI 基础设施 | [AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](./18-ai-collective-traffic.md) | 9 | 3.4 万 |
-| 19 | AI 基础设施 | [RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md) | 9 | 3.4 万 |
+| 18 | AI 基础设施 | [AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](./18-ai-collective-traffic.md) | 9 | 3.3 万 |
+| 19 | AI 基础设施 | [RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md) | 9 | 3.5 万 |
 | 20 | AI 基础设施 | [万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](./20-gpu-fabric-sre.md) | 9 | 3.2 万 |
-| 21 | 索引 | [网络排障 Runbook 总表与公开网络事故案例库](./21-runbook-outage-index.md) | 9 | 3.4 万 |
-| 22 | 索引 | [网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md) | 9 | 3.2 万 |
+| 21 | 索引 | [网络排障 Runbook 总表与公开网络事故案例库](./21-runbook-outage-index.md) | 9 | 4.2 万 |
+| 22 | 索引 | [网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md) | 9 | 3.3 万 |
 
 ## 阅读路径
 

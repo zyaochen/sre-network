@@ -185,7 +185,15 @@ $$K_{\min} < K_{\max} \ll \text{PFC\_XOFF\_Threshold} < \text{Port\_Max\_Buffer\
 
 从出向越过 `K_max` 打上 `CE=11` 到 CNP 飞回发送端降速约需 `10`–`25 μs` RTT。期间 `400 Gbps` 链路在途新增 `500 KB`–`1.25 MB`（合二进制 `488.3 KiB`–`1.19 MiB`），因此出向 `K_max`（如 `600`–`800 KiB`）须远低于入向 `PFC_XOFF`（如 `1.5`–`3.0 MiB`），其上再预留 `114.7 KiB` Headroom。一旦 `K_min >= PFC_XOFF`，PFC 会在 ECN 生效前先触发，DCQCN 随之失效。
 
-此外，Meta SIGCOMM 2024 万卡 `400G` RoCEv2 训练实证表明，集群调参不能把「存储随机网」与「训练同步网」混为一谈 [[7]](https://dl.acm.org/doi/10.1145/3651890.3672233)。不同于随机扇入的块存储，NCCL 集合通信每卡仅少数大象 QP 同步齐射，标准 DCQCN 不仅首轮满速发包滞后，概率 ECN 降速还会拉大流间速率差造成慢流拖尾。相比依赖硬件测 RTT 的 TIMELY [[8]](https://dl.acm.org/doi/10.1145/2785956.2787510) 与交换机 INT 遥测的 HPCC [[9]](https://dl.acm.org/doi/10.1145/3341302.3342085)，Meta 在 `400G` 纯训练网中发现调大 DCQCN 的 ECN 阈值后性能反而退化，叠加固件变更引入的缺陷与 CNP 计数不可见问题，最终在 `400G` 部署中关闭了 DCQCN。该网络不再启用传输层拥塞控制，仅保留 PFC 配合深缓冲 CTSW，并协同调优 NCCL 接收端准入控制（调整 CTS 通道数与缓冲大小，并在交换机为 CTS 报文设高优队列） [[7]](https://dl.acm.org/doi/10.1145/3651890.3672233)。
+此外，Meta SIGCOMM 2024 万卡 `400G` RoCEv2 训练实证表明，集群调参不能把「存储随机网」与「训练同步网」混为一谈 [[7]](https://dl.acm.org/doi/10.1145/3651890.3672233)。不同于随机扇入的块存储，NCCL 集合通信每卡仅少数大象 QP 同步齐射，标准 DCQCN 不仅首轮满速发包滞后，概率 ECN 降速还会拉大流间速率差造成慢流拖尾；相比依赖硬件测 RTT 的 TIMELY [[8]](https://dl.acm.org/doi/10.1145/2785956.2787510) 与交换机 INT 遥测的 HPCC [[9]](https://dl.acm.org/doi/10.1145/3341302.3342085)，Meta 在 `400G` 纯训练网中关闭传输层拥塞控制、改由深缓冲与接收端准入兜底 [[7]](https://dl.acm.org/doi/10.1145/3651890.3672233)（生产演进细节见下节）。
+
+### 4.3 【厂商公告】Meta 万卡级 `400G` RoCEv2 训练网路由演进与停用 DCQCN 生产实证（`2024-08`）
+
+`2024` 年 `8` 月，Meta 工程团队公开披露了支撑 Llama 3.1 405B 等大规模分布式训练的 RoCEv2 后端网络演进经验 [[19]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。其训练网采用与前端存储网物理分离的两级 Clos AI Zone（机架交换机 RTSW 以铜缆 DAC 接机内 GPU，经单模光纤与 `400G` 光模块上联深缓冲模块化脊交换机 CTSW，再经 ATSW 跨区扩展），在真实生产中先后踩过三道关键工程边界 [[19]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)：
+
+1. **静态路径固定（Path Pinning）遇机柜碎片化劣化超 `30%`**：由于训练流量低熵、毫秒级突发且单流打满线速，早期静态五元组 ECMP 碰撞严重，团队曾改按目标下行口编号做路径固定。但一旦同一机柜仅部分节点分给同一作业，或某条上联/CTSW 故障迫使受影响流经 ECMP 重映射碰撞，上联负载不均即令训练性能下降超过 `30%`（临时将 RTSW 上联扩至 `1:2` 反收敛虽可缓解却成倍推高网络成本） [[19]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。
+2. **NCCL QP 扩展配合交换机 ASIC E-ECMP 提速最高 `40%`**：改由集合通信库按轮询将消息投递到多个 Queue Pair，并在交换机 ASIC 借 UDF 能力把 RoCE 目的 QP 字段纳入哈希（Enhanced ECMP）后，相比无 QP 扩展的基线 ECMP，AllReduce 集合通信性能提升最高达 `40%` [[19]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。
+3. **`400G` 升级期固件 DCQCN 缺陷促使转向接收端准入控制**：从 `200G` 迁至 `400G` 时，沿用默认 DCQCN 参数并将 ECN 阈值翻倍后性能反而下滑，追查确认网卡固件内 DCQCN 实现变更引入缺陷且 CNP 计数失准。Meta 最终在 `400G` 训练网关闭 DCQCN，依靠静态分端口的深缓冲 CTSW、PFC 流控与 NCCL 接收端 Clear-to-Send（CTS）通道缓冲准入（同时在交换机给 CTS 控制包配高优先级队列）稳定运行逾一年；在过去四年生产训练流量中，未出现过 CTSW 持续向 RTSW 反压 PFC 的场景 [[19]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)。这一实证说明，RDMA 拥塞策略必须结合交换机缓冲规格、网卡固件行为与集合通信库准入机制协同验证，而不能照搬存储网的默认模板。
 
 ---
 
@@ -276,6 +284,8 @@ $$K_{\min} < K_{\max} \ll \text{PFC\_XOFF\_Threshold} < \text{Port\_Max\_Buffer\
 [17] NVIDIA Corporation. MLNX_OFED Software Documentation (5.8-5.1.1.2 LTS): Quality of Service (QoS) (2022 LTS) [https://networking-docs.nvidia.com/mlnxofedswum/585112lts/quality-of-service-qos](https://networking-docs.nvidia.com/mlnxofedswum/585112lts/quality-of-service-qos)
 
 [18] iproute2 / Linux Foundation. rdma-statistic(8) — RDMA statistic counter configuration (2019) [https://man7.org/linux/man-pages/man8/rdma-statistic.8.html](https://man7.org/linux/man-pages/man8/rdma-statistic.8.html)
+
+[19] Adi Gangidi & James Hongyi Zeng. RoCE networks for distributed AI training at scale. Engineering at Meta (2024) [https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)
 
 ---
 
