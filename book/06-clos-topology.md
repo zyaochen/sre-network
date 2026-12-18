@@ -236,11 +236,11 @@ Spine-01(config)# do write memory
 
 ### 5.3 典型故障复盘：拓扑耦合与违规变更
 
-#### 【示意】案例一：双 ToR MLAG 升级触发 Peer-Link 死锁，同时中断同柜 2 个 etcd 副本
+#### 【公开事故】案例一：Google Cloud `us-central1-c` 路由器替换回滚误删 BGP 会话致 `61%` VM 断外联 `41 min`（`2018-10-11`）
 
-- **现象**：某可用区凌晨升级第 `07` 机柜双 ToR（运行二层 MLAG）。副机 `ToR-07B` 重连 Peer-Link 时，主机 `ToR-07A` 同步停止转发，Kubernetes API Server 报 `etcdserver: request timed out`，控制面中断 `18 分钟`。
-- **定位**：串口日志显示新旧版本私有 MLAG 同步进程存在 MAC 校验和兼容缺陷，`ToR-07B` 回连触发 `ToR-07A` 崩溃自锁，整柜 `40` 台主机断网。`3` 节点 etcd 仅配了主机名反亲和，`etcd-0` 与 `etcd-2` 同处第 `07` 机柜，`3` 副本同时失联 `2` 个，跌破 `2/3` 仲裁线。
-- **处置**：串口断开 Peer-Link 强制单台 `ToR-07A` 恢复转发；随后采集 `lldpctl` 机柜标签对共识组件设硬反亲和，并在新集群以纯三层 BGP to the Host 替代 MLAG。
+- **现象**：`2018-10-11 16:13`–`16:54 PDT`（`41 min`，Google Cloud Networking Incident `#18016`），`us-central1-c` 可用区部分物理集群与通往公网的骨干网络失联 [[19]](https://status.cloud.google.com/incident/cloud-networking/18016)。该可用区由两个独立物理集群构成，其中受影响集群承载了全区 `61%` 的虚拟机；由于项目在单可用区内创建的 VM 全部落在单一物理集群，受影响租户表现为整项目全部 VM 断外联，同时波及区内核 `30%` 的 Cloud Bigtable 集群不可达与 `us-central` 内 `10%` 的 Cloud SQL 实例失联，而同区域内部 IP 互通与多可用区负载均衡切换未受阻 [[19]](https://status.cloud.google.com/incident/cloud-networking/18016)。
+- **定位**：网络运维团队正在替换连接 `us-central1-c` 数据中心与骨干网的边界路由器，因需额外布线而暂停替换并启动回滚。但自动化发布与回滚流程仅兼容新型号路由器、不支持旧型号，向旧路由器下发回滚配置时分两批（`15:43` 与 `16:13 PDT`）删除了数据中心路由器与骨干路由器之间的 BGP 控制面会话；首条告警于 `16:16 PDT` 触发，`16:41 PDT` 定位为 BGP 会话被删 [[19]](https://status.cloud.google.com/incident/cloud-networking/18016)。
+- **处置**：`16:52 PDT` 回滚错误配置，至 `16:54 PDT` 全面恢复；事后修复自动化替换流程以按设备型号匹配兼容版本，并新增 BGP 会话被删与流量切离的前置告警，同时再次印证单可用区物理集群无法替代跨可用区容错 [[19]](https://status.cloud.google.com/incident/cloud-networking/18016)。
 
 #### 【示意】案例二：越过 `75.0%` 余量红线且跳过 `GSHUT` 冷重启 Spine 引发拥塞
 
@@ -314,6 +314,8 @@ Spine-01(config)# do write memory
 [17] FRRouting Project. FRRouting BGP User Guide — Graceful Shutdown & Data Center BGP (2025) [https://docs.frrouting.org/en/latest/bgp.html](https://docs.frrouting.org/en/latest/bgp.html)
 
 [18] Dinesh G. Dutt. BGP in the Data Center (O'Reilly Media, 2017) [https://www.oreilly.com/library/view/bgp-in-the/9781491983416/](https://www.oreilly.com/library/view/bgp-in-the/9781491983416/)
+
+[19] Google Cloud. Google Cloud Networking Incident #18016: Networking issues in us-central1-c impacting multiple GCP products (2018) [https://status.cloud.google.com/incident/cloud-networking/18016](https://status.cloud.google.com/incident/cloud-networking/18016)
 
 ---
 

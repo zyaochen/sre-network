@@ -263,6 +263,12 @@ spec:
 
 UDP 无连接状态机。若客户端复用固定源端口向 `ClusterIP:53` 高频发包，双向通信持续活跃后，宿主机 `nf_conntrack` 会将该五元组升为 `[ASSURED]`，超时从默认 `nf_conntrack_udp_timeout = 30 s` 拉长至 `nf_conntrack_udp_timeout_stream = 120 s`（旧内核曾为 `180 s`）[[18]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)。在旧内核中首次响应即置位，现行内核 `net/netfilter/nf_conntrack_proto_udp.c` 则要求流建立超过 `2 s` 仍活跃。当后端 CoreDNS Pod 重建消亡后，只要客户端重试间隔短于 `120 s`，每次重试包都会命中旧 `conntrack` 条目发往死亡 IP，同时把该死亡条目的倒计时重新刷满 `120 s`，形成持续自锁黑洞。新版 `kube-proxy` 会在端点移除时调 Netlink 删表，异常残留时可手动执行 `conntrack -D -p udp` 清除。Cilium 对无连接 UDP 经 `cgroup/sendmsg4` 每次发包实时查 BPF Map，可避开该问题；若客户端通过 `connect()` 建立已连接 UDP 套接字，则仍在 `cgroup/connect4` 绑定后端，后端销毁时需依赖 Cilium Socket Termination 清理 [[9]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
 
+### 4.4 【公开事故】OpenAI 遥测变更打满 Kubernetes API Server 与节点 DNS 缓存遮蔽中断 `4 h 22 min`（`2024-12-11`）
+
+`2024-12-11 15:16`–`19:38 PST`（总时长 `4 h 22 min`），OpenAI 旗下 API、ChatGPT 与 Sora 全部服务发生严重降级或完全不可用（ChatGPT 与 Sora 于 `19:01 PST` 完全恢复，API 全模型于 `19:38 PST` 完全恢复） [[22]](https://status.openai.com/incidents/ctrsv3lwd797)。
+
+`15:12 PST`，工程团队向全球数百个 Kubernetes 集群发布一套用于采集控制面细粒度指标的新遥测服务。由于配置缺陷，该服务令集群内每台节点同时执行高开销的 Kubernetes API 查询，且查询成本随集群规模扩大而增长；在拥有数千节点的大型生产集群中，并发 API 请求迅速压垮 Kubernetes API Server 并拖垮控制面 [[22]](https://status.openai.com/incidents/ctrsv3lwd797)。尽管 Kubernetes 数据面理论上可独立于控制面运行，但集群内服务发现依赖读取控制面状态的 DNS；更具迷惑性的是，变更虽已在预发小集群验证通过，但该过载只在超大规模集群显现，且每台节点的本地 DNS 缓存靠陈旧记录继续应答、把可见故障遮蔽了约 `20 min`，令发布得以推满全网，直至缓存集中过期后全集群服务间通信大面积失效 [[22]](https://status.openai.com/incidents/ctrsv3lwd797)。团队通过并行缩小集群规模降低聚合 API 负载、从网络层封堵对 Kubernetes 管理 API 的访问以切断异常请求，以及扩容 API Server 完成恢复。这一复盘表明，发布集群级 DaemonSet 时不能只盯节点 CPU/内存与短期可用性，还须把 API Server 负载纳入灰度健康门禁，并防节点本地缓存掩盖早期雪崩。
+
 ## 第 5 章 · 四层连接复用导致负载严重倾斜：gRPC / HTTP/2 长连接为什么打不匀 ClusterIP
 
 即便升级到 `nftables` 或 Cilium Socket LB，gRPC 服务在大促扩容后仍常出现一类告警：下游从 `1` 副本扩至 `3` 副本后，存量 `Pod-1` 独自承接 `10,000 RPS`（CPU `100%` 跑满），而新扩容的 `Pod-2`、`Pod-3` 新建连接为 `0`、持续 `0 RPS` 空转 [[16]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)。
@@ -369,6 +375,8 @@ srv := grpc.NewServer(grpc.KeepaliveParams(keepalive.ServerParameters{
 [20] Kubernetes Documentation. Service — Headless Services [https://kubernetes.io/docs/concepts/services-networking/service/#headless-services](https://kubernetes.io/docs/concepts/services-networking/service/#headless-services)
 
 [21] Kubernetes Issue #81775 & Linux Kernel Commit f0a5e4d7a594. IPVS conn_reuse_mode 1s SYN delay on TIME_WAIT port reuse (2019–2020) [https://github.com/kubernetes/kubernetes/issues/81775](https://github.com/kubernetes/kubernetes/issues/81775)
+
+[22] OpenAI. Incident Report: API, ChatGPT & Sora Facing Issues (December 11, 2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
 
 ---
 

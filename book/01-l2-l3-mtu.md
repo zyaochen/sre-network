@@ -227,40 +227,21 @@ net.ipv4.tcp_base_mss = 1024
 
 ## 第 5 章 · 线上反模式与典型故障拆解
 
-### 5.1 【示意】故障一：安全组全禁 ICMP 叠加 SYN Proxy，HTTPS 握手 100% 挂死
+### 5.1 【公开事故】Cloudflare 内部 ECMP 上线导致 ICMP 错路由与 PMTUD 黑洞（`2015-02`）
 
-现象：业务迁入 VXLAN 容器集群（Pod MTU 1450B）后，调外部公网 HTTPS 接口每次都在 18 ms 连上 TCP 并发出 `ClientHello`，随后卡死在等 `ServerHello` 直至超时；调同一域名的短明文 HTTP 接口却立即返回。
+现象：2015 年 2 月，Cloudflare 在数据中心内部扩大使用等价多路径路由（ECMP）做服务器负载均衡后，一批通过 IP 隧道（主要是 IPv6-over-IPv4 隧道）访问服务的用户连接挂死 [[18]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)。小包握手正常，一旦服务端回传大于隧道有效载荷的响应报文，连接即卡死直至超时。
 
-定位：容器发出的 `SYN` 已正确携带 `MSS=1410`，但对方公网入口的 SYN Proxy 防护设备代答握手时漏传该选项，向后端 Nginx 通告了默认 `MSS=1460`。在容器侧用 `ping -M do`（扣 20B IP 头 + 8B ICMP 头 = 28B）二分实测：
+定位：数据中心路由器在 ECMP 转发 TCP 报文时按四元组 `(src ip, src port, dst ip, dst port)` 哈希，确保同一 TCP 流落到同一台后端服务器；但对沿途路由器回送的 ICMP `Type 3 Code 4`（Fragmentation Needed）或 ICMPv6 `Packet Too Big` 报文，ECMP 仅按二元组 `(src ip, dst ip)` 哈希，其中源 IP 是公网中间路由器的地址，导致 ICMP 差错报文经常被转发给并未承载该 TCP 连接的另一台服务器，在服务端形成典型的 ICMP 黑洞 [[18]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)。
 
-```bash
-$ ping -c 2 -W 1 -M do -s 1472 198.51.100.42
-PING 198.51.100.42 (198.51.100.42) 1472(1500) bytes of data.
-ping: local error: message too long, mtu=1450
+处置：Cloudflare 分三步止损与根治：第一，对 IPv6 路径临时将出向路由 MTU 统一降至协议安全下限 `1,280 B`（`ip -6 route replace ... mtu 1280`）；第二，对 IPv4 启用 Linux RFC 4821 主动路径探测（`tcp_mtu_probing` 并将 `tcp_base_mss` 从默认 `512 B` 调至 `1,024 B`），绕开丢失的 ICMP 反馈 [[19]](https://datatracker.ietf.org/doc/html/rfc4821)；第三，研发并开源 `pmtud` 守护进程，把任意边缘节点收到的 ICMP 路径 MTU 报文广播至同组全部服务器，确保承载原连接的节点一定能收到降 MTU 通知 [[18]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)。
 
-$ ping -c 2 -W 1 -M do -s 1422 198.51.100.42
-PING 198.51.100.42 (198.51.100.42) 1422(1450) bytes of data.
-1430 bytes from 198.51.100.42: icmp_seq=1 ttl=54 time=17.8 ms
-```
+### 5.2 【公开事故】区域 ISP 对等环路在 RSTP 与 VLAN 隔离下仍引发约 `900 Mbps` 广播风暴（NovoCom，`2019-05`）
 
-在隧道网关执行 `tcpdump -ni any 'icmp or icmp6'`，证实对方 Nginx 回传的 1500B 证书包触发了本端回送 `ICMP need to frag (mtu 1450)`，但被对方只开 `TCP 443` 的安全组静默丢弃。处置方案分两步：己方出口对双向 `SYN`/`SYN+ACK` 开启 `nftables` MSS 钳制立即止损；推动对方放行 `ICMP 3/4` 并设 `tcp_mtu_probing=1`，在连续触发 `tcp_retries1` 默认 3 次 RTO 超时后自动降包探测。
+现象：孟加拉国核心网运营商 NovoCom Limited 披露，尽管自有托管交换网全程启用快速生成树协议（RSTP），且严格执行每个对等方独占 VLAN、绝不跨口复用的隔离策略，当通过二层交换机与客户或对等 ISP 互联时，一旦对端网络出现物理环路，己方交换机 CPU 仍会冲至近 `100%`、管理 IP 失联，客户侧丢包率高达 `100%`，运维只能逐一物理拔线排查故障对等口 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
 
-### 5.2 【示意】故障二：主机网卡 9000B 与交换机 SVI 1500B 非对称黑洞
+定位：团队使用现网同款 BDCOM S5612 交换机复现现场——对端未开启 STP 的两台交换机（A 与 B）在 VLAN `1` 与 `200` 间成环，己方交换机 Z 仅在互联口放行 VLAN `500`、本身并不参与环路。从对端向不存在 IP 仅发起一次 `PING`，即在交换机 Z 互联口产生约 `900 Mbps` 广播风暴流量 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。因为交换机 Z 自己发出的 BPDU 未从另一端口回环，RSTP 无法判定环路而不会把该口置为 `BLK` 阻塞态；交换机 Z 虽按配置丢弃非 VLAN `500` 帧，但仍须逐帧检查 VLAN 标签后再丢弃，迅速将控制面 CPU 推满 `100%` 致整机失联 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
 
-现象：新交付存储节点设 `mtu 9000`，同机柜 `iperf3` 跑满 25 Gbps；跨机柜 `ssh` 敲 `pwd` 正常，一敲 `dmesg` 刷屏窗口立刻永久卡死。
-
-定位：ToR 交换机物理口虽开启了 `9216B` 二层巨型帧（同子网纯二层全通），但三层网关接口 `interface Vlan100` 漏改仍为 `1500B`。两端主机按 9000B 协商出 `MSS=8960B` 后，跨机柜大包在第一跳网关被拦截。若网关 SVI 入向静默丢弃或安全策略拦截 `ICMP 3/4`，`ssh` 会一直卡死；放通控制面 `ICMP 3/4` 后，或直接用 `tracepath -n` 探测，即可定位掉至 1500B 的跳点：
-
-```bash
-$ tracepath -n 10.24.8.15
- 1?: [LOCALHOST]                      pmtu 9000
- 1:  10.24.1.1                                             0.241ms pmtu 1500
- 2:  10.24.0.2                                             0.385ms
- 3:  10.24.8.15                                            0.512ms reached
-     Resume: pmtu 1500 hops 3 back 3
-```
-
-验收门禁：节点交付必须同时通过同柜、网关与跨柜三项 `ping -M do -s 8972`（9000B）探测才准入池。
+处置：对等互联边界尽量下沉至三层路由器而非二层交换机，从根源终结广播域；确需二层对接对等交换机时，在面向客户与对等方的接口强制启用 `storm control`（风暴抑制）与 `keepalive` 保护，且自有交换网严禁关闭 STP [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
 
 ### 5.3 【示意】故障三：`/16` 子网默认阈值导致整点 `Neighbour table overflow`
 
@@ -348,6 +329,8 @@ $ ip -4 -s neigh show | awk '{print $NF}' | sort | uniq -c
 [19] Matt Mathis & John Heffner. Packetization Layer Path MTU Discovery. RFC 4821 (2007) [https://datatracker.ietf.org/doc/html/rfc4821](https://datatracker.ietf.org/doc/html/rfc4821)
 
 [20] Gorry Fairhurst, Tom Jones, Michael Tüxen, Irene Rüngeler & Timo Völker. Packetization Layer Path MTU Discovery for Datagram Transports. RFC 8899 (2020) [https://datatracker.ietf.org/doc/html/rfc8899](https://datatracker.ietf.org/doc/html/rfc8899)
+
+[21] Nafeez Islam (NovoCom Limited). Broadcast storms in service provider networks. APNIC Blog (2019) [https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)
 
 ---
 

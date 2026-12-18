@@ -305,9 +305,9 @@ BGP 状态机（RFC 4271 第 8.2.2 节）里的 `Active` 并非「连接正常�
 
 某 200 节点裸金属集群在宿主机部署 FRR（`bgpd` 与用户态 `bfdd`）直连双 ToR[[19]](https://docs.frrouting.org/en/latest/bgp.html)，误在主机套用交换机间的 `10 ms × 3 = 30 ms` BFD。镜像解压期数十台主机软中断与 I/O 升高，使 BFD 线程延迟 `35–50 ms`，ToR 判定掉线并撤销数十个 `/24`。50 ms 后主机重连重灌路由将 ToR CPU 推高至 95%，连锁震荡 12 分钟。回调至 `100 ms × 3 = 300 ms`、绑核并置 `CS6` 后故障消除。
 
-#### 复盘二：【示意】扩容 Spine 漏配异构 Hash Seed，总水位 35% 却单口满载丢包
+#### 复盘二：【公开事故】Cloudflare `19` 座 Clos 数据中心 Spine BGP 策略顺序误排中断全球约 `50%` HTTP 请求（`2022-06-21`）
 
-某三级 Clos 扩容新 Pod 后，跨 Pod RPC p99 从 `2 ms` 升至 `45 ms`，重传率 `0.8%`。核心总利用率仅 `35%`，逐口查 `ethtool` 发现新白盒 Spine 漏配异构 Hash Seed，沿用与 Leaf 相同的默认多项式与种子 `0`。结果每台 Spine 16 条 100 Gbps 上联中 4 口满载 `99.8%` 丢包，余 12 口低于 `5%`。在线注入异构 Hash Seed 与字节偏移后，16 口 1 秒内均衡至 `33%–37%`，p99 回落至 `2 ms`。
+`2022-06-21 06:27`–`07:42 UTC`（`06:58 UTC` 首个机房恢复，`08:00 UTC` 闭单），Cloudflare 在 `19` 座已迁移至 Clos 架构（Multi-Colo PoP，MCP）的核心数据中心同步离线 [[21]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)。尽管这 `19` 座机房仅占全网站点数的 `4%`，却承载了全球约 `50%` 的 HTTP 请求。变更原意仅为标准化通告前缀上的 BGP 社区标签，早在 `03:56 UTC` 与 `06:17 UTC` 推向旧架构站点时均未触发异常，直至 `06:27 UTC` 落到 MCP 架构 Spine 路由器才瞬间爆发 [[21]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)。根因在于 Spine 路由器的 `AGGREGATES-OUT` 策略变更意外重排了条目顺序——将 `4-ADV-SITE-LOCALS` 与 `6-ADV-SITE-LOCALS` 挪到了显式拒绝条款 `REJECT-THE-REST`（`then reject`）之后，使 Spine 立即撤回全部站点本地前缀，同时切断边缘服务器回源与工程师直连维护路径；恢复阶段还因多名工程师并发手工回滚互相覆盖而拖延至 `07:42 UTC` [[21]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)。事后团队重设 BGP 策略结构以防顺序误排、要求灰度波次覆盖不同架构类型，并补齐自动 `commit-confirm` 回滚保护。
 
 ## 第 6 章 · Runbook：数据中心 BGP 会话震荡、ECMP 不均与收敛慢排障清单
 
@@ -377,6 +377,8 @@ BGP 状态机（RFC 4271 第 8.2.2 节）里的 `Active` 并非「连接正常�
 [19] FRRouting Project. FRR User Guide: BGP Documentation [https://docs.frrouting.org/en/latest/bgp.html](https://docs.frrouting.org/en/latest/bgp.html)
 
 [20] Cilium Authors. Cilium BGP Control Plane Documentation (2025) [https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane/)
+
+[21] Tom Strickx & Jeremy Hartman. Cloudflare outage on June 21, 2022. Cloudflare Blog (2022) [https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
 
 ---
 

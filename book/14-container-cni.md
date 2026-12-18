@@ -266,6 +266,12 @@ CNI 将“建网卡连通路”与“管地址池（IPAM，IP Address Management
 - **双栈平滑演进**：配置 `--cluster-cidr=10.244.0.0/16,fd00:10:244::/56` 后，CNI 单次 `ADD` 为 Pod `eth0` 同绑 IPv4/IPv6 写入 `status.podIPs`，Service 按 `PreferDualStack` 双发记录[[18]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。
 - **纯 IPv6 Pod 网 + 边界 NAT64/DNS64**：双栈仍每 Pod 耗 `1` 个 IPv4。超大规模集群（如 AWS EKS IPv6 模式）直接为每块 ENI 委派 `/80` IPv6 前缀，单槽可达 $`2^{48} \approx 2.81 \times 10^{14}`$ 个地址，从而消除 IPv4 下的 `WARM_IP_TARGET` 调优与子网耗尽问题[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)（`/80` 前缀规格见 [EC2 Prefix Delegation 文档](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-prefix-eni.html)）。入口挂双栈网关，出向访问纯 IPv4 外部接口走 CoreDNS `dns64`（`64:ff9b::/96`）与 NAT64 网关。
 
+### 4.4 【公开事故】Datadog 宿主机自动安全更新重启 `systemd-networkd` 清空 `5` 大区域 Cilium 路由（`2023-03-08`，`26 h 55 min`）
+
+`2023-03-08 06:03 UTC` 起，Datadog 横跨三大云厂商、数十个可用区的 `US1`、`EU1`、`US3`、`US4`、`US5` 五大区域全部服务中断，直至 `03-09 08:58 UTC` 全区服务才恢复可用（历时 `26 h 55 min`；历史积压数据回填持续至 `03-10 06:25 UTC`） [[20]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)。
+
+直接触发动作是 `06:00 UTC` 在运行 Ubuntu 22.04（`systemd v249`）的大量节点上自动应用了一则 `systemd` 安全更新并重启 `systemd-networkd`。正常冷启动时 `systemd-networkd` 先于 Cilium 启动因而相安无事，但在运行态节点上原地重启 `systemd-networkd` 后，其强行删除了由 Cilium CNI 插件写入并维护的容器路由表项，导致 `06:00`–`07:00 UTC` 间数万台节点离线（`06:31 UTC` 规模已传导至客户不可用） [[20]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)。事态跨区放大的根因在于基础 OS 镜像遗留了一条未纳管蓝绿变更管道的自动安全更新通道，默认统一在 `06:00`–`07:00 UTC` 窗口执行，瞬间击穿了原本物理隔离的五大区域；且在恢复算力阶段，部分云厂商自动缩容替换机制一次性重建数万台节点，触发区域级云 API 限流惊群 [[20]](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)。事后团队彻底禁用基础镜像中的遗留自动更新通道，修改 `systemd-networkd` 配置确保重启时保留外部路由表项，并审计全网消除隐性变更旁路。
+
 ## 第 5 章 · 进入容器网络命名空间抓包与排障方法
 
 线上连接超时或重传上升时，严禁 `kubectl exec` 进业务容器执行 `apt-get install tcpdump`。生产镜像普遍为 Distroless/`scratch`、只读根文件系统且无 `CAP_NET_RAW`，改镜像重启更会直接销毁故障现场。
@@ -401,6 +407,8 @@ $ ip -d link show | grep -A 2 '^42:'
 [18] Kubernetes Authors. IPv4/IPv6 Dual-Stack Networking in Kubernetes (2025) [https://kubernetes.io/docs/concepts/services-networking/dual-stack/](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)
 
 [19] Kubernetes Authors. Debug Running Pods [https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)
+
+[20] Alexis Lê-Quôc. 2023-03-08 Incident: Infrastructure connectivity issue affecting multiple regions. Datadog Blog (2023) [https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)
 
 ---
 

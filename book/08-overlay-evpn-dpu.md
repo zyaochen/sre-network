@@ -257,6 +257,12 @@ $ tcpdump -ni eth0 -vvv 'udp dst port 4789 and (udp[12:4] >> 8) = 10010 and udp[
 4. **连通正常但 `25G` 网卡跑不出 `5 Gbps`（缺硬件 TSO 或固件校验和错乱）**：
    除漏开 `tx-udp_tnl-segmentation` 退化软切分外，部分旧版网卡固件在双层卸载下会算错内层 TCP 校验和，导致接收端 `nstat -az TcpInCsumErrors` 上升并重传降速。临时关掉发端 `tx-udp_tnl-csum-segmentation` 若吞吐恢复，即可指向网卡固件的双层校验和卸载缺陷。
 
+### 5.3 【公开事故】Cloudflare IPVS GUE 隧道迁移触发负隧道头长（`tnl_hlen = -2`）致大包静默丢弃（`2023-06`）
+
+`2023` 年 `6` 月，Cloudflare 披露了一起由隧道封装迁移引发的隐蔽内核丢包事故 [[20]](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/)。团队原本在 Kubernetes 入口流量导向器上为每个工作节点维护独立的 Foo-over-UDP（FOU）虚拟接口，为减轻运维负担改用 IPVS 原生 Generic UDP Encapsulation（GUE）封装，并在预发环境稳定运行数周后灰度上线生产集群。数小时后，常规小请求一切正常，但大载荷 HTTP 与 gRPC 请求出现秒级超时、带宽骤降与重试积压 [[20]](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/)。
+
+核查接口与路由 MTU 均无异常，问题出在隧道封装与 GSO 分段的交互边界：虽然内部网络 MTU 大于 `1500 B`，流量导向器却在出向静默丢弃超过 `1500 B` 的封包。借助 Cilium `pwru` 追踪，团队观察到 `1544 B` 的 GUE 封包进入 `inet_gso_segment`、`udp4_ufo_fragment` 与 `skb_udp_tunnel_segment` 后直接走到 `kfree_skb_reason(SKB_DROP_REASON_NOT_SPECIFIED)`；再通过 `perf probe` 挂载 `ip_vs_in_hook` 与 `__dev_queue_xmit` 打印 `sk_buff` 各层头偏移，证实 IPVS 完成封装后未正确对齐内层 MAC 头偏移，令 `__skb_udp_tunnel_segment` 算出的隧道头长 `tnl_hlen = skb_inner_mac_header(skb) - skb_transport_header(skb)` 竟然等于 `-2`，导致 `pskb_may_pull(skb, tnl_hlen)` 分配失败并丢包 [[20]](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/)。团队先回滚配置止损，随后向 Linux 上游提交修复 IPv4/IPv6 内层偏移的内核补丁。这一案例说明，Overlay 封装变更除验证小包连通外，还必须用大载荷压测触发 GSO 分段路径。
+
 ## 第 6 章 · Runbook：VXLAN/GENEVE 隧道不通、吞吐下降与 EVPN 路由异常排障清单
 
 遇到跨柜虚机/Pod 断连、大包卡死、EVPN 路由震荡或吞吐下降时，按以下 12 项逐一核验：
@@ -320,6 +326,8 @@ $ tcpdump -ni eth0 -vvv 'udp dst port 4789 and (udp[12:4] >> 8) = 10010 and udp[
 [18] Google Cloud. Titanium hardware security architecture at Google (2024) [https://cloud.google.com/docs/security/titanium-hardware-security-architecture](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)
 
 [19] Daniel Firestone, Andrew Putnam, Sambhrama Mundkur et al. Azure Accelerated Networking: SmartNICs in the Public Cloud. USENIX NSDI (2018) [https://www.usenix.org/conference/nsdi18/presentation/firestone](https://www.usenix.org/conference/nsdi18/presentation/firestone)
+
+[20] Terin Stock. Lost in transit: debugging dropped packets from negative header lengths. Cloudflare Blog (2023) [https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/)
 
 ---
 

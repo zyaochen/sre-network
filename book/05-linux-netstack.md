@@ -330,19 +330,13 @@ $ nstat > /dev/null && sleep 5 && nstat -z | grep -E 'Drop|Over|Err|Fail|Prune|F
 
 处置：将框架 `accept-count` 上调至 `4096` 与容器 `somaxconn` 对齐（复核 `ss -lnt` 的 `Send-Q` 为 `4096`），并推动上游网关开启连接池复用，发布后 `ListenOverflows` 归零。
 
-#### 【示意】案例三：双上联 ToR 割接触发 `rp_filter=1` 静默丢包，用 `SKB_DROP_REASON` 快速定界
+#### 【公开事故】案例三：GitHub Kubernetes 宿主机 `cAdvisor` 慢系统调用阻塞软中断引发 `100 ms+` 收包停顿（`2019-11`）
 
-现象：机柜双上联 Leaf 交换机热维护切流后，机柜内一批存储节点无法被跨机房备份客户端访问，`ping` 与 `telnet` 超时，同机柜互访正常。
+现象：`2019` 年，GitHub 在 Kubernetes 集群中观测到看似随机的 `100 ms` 以上网络延迟毛刺，触发下游超时与重试；即便 MySQL 服务端仅耗时数毫秒的快查询，应用侧也会偶发观测到 `100 ms` 以上延迟 [[19]](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)。
 
-定位：在存储节点 `tcpdump -ni bond0.200 host <备份源IP>` 抓到了客户端 `SYN`，本机却无 `SYN+ACK`；`ethtool -S`、`softnet_stat` 与 `iptables -vnL` 丢包计数全为 `0`。值班工程师在 Linux 6.x 宿主机执行 `perf trace -e skb:kfree_skb --filter 'reason > 1'`，不到 1 秒即捕获：
+定位：团队先用 Vegeta 压测 NodePort 服务复现，再用 `hping3 -S -p 30927 -i u10000` 每 `10 ms` 仅发 TCP `SYN` 探针，抓取到成组出现的 `104.1–127.1 ms` 握手延迟（相邻序号逐包递减约 `10 ms`，说明队列被整体卡住后才集中放行） [[19]](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)。通过对比 ICMP 与 TCP 网卡 RSS 队列哈希，将停顿锁定在 `kube-node` 宿主机收包（RX）路径。随后在目标 CPU 核执行 `perf record -C 11 -g -F 999` 采样，并回溯 `ksoftirqd/11` 接管 `net_rx_action` / `ixgbe_poll` 之前的 `100 ms` 栈轨迹，发现该核持续被 `cAdvisor` 的读操作占用：`sys_read -> seq_read -> memcg_stat_show -> mem_cgroup_nr_lru_pages` [[19]](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)。这个缓慢的内核内存 cgroup 统计读取阻塞了软中断处理与 `ksoftirqd` 调度，令落在该核对应 NIC RX 队列上的所有入站包积压逾百毫秒。
 
-```text
-swapper/4/0 skb:kfree_skb(... location: ip_rcv_finish_core+0x1a8, protocol: 2048, reason: IP_RPFILTER)
-```
-
-同时 `nstat -az | grep IPReversePathFilter` 每秒递增。核查路由表与 `sysctl -a | grep '\.rp_filter'` 后确认：备份流量从子接口 `bond0.200` 入站，而去往该跨机房网段的回程路由割接后指向主接口 `bond0.100`，镜像默认 `net.ipv4.conf.all.rp_filter = 1` 覆盖了子接口配置，导致严格校验丢包。
-
-处置：执行 `sysctl -w net.ipv4.conf.all.rp_filter=2 net.ipv4.conf.bond0/200.rp_filter=2` 切换为松散模式并持久化至 `/etc/sysctl.d/90-network.conf`，跨机房备份即刻恢复。
+处置：排障不能只盯着 `iptables` 或业务代码，对网卡 RX 队列绑核与软中断敏感的高并发宿主机，必须用 `perf` 关联 `ksoftirqd` 与同核高开销内核系统调用，排查采集进程（如 `cAdvisor` 遍历内存 cgroup 统计）引发的核级抢占停顿 [[19]](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)。
 
 ## 第 6 章 · Runbook：Linux 单机网络栈静默丢包与软中断瓶颈排障清单
 
@@ -410,6 +404,8 @@ swapper/4/0 skb:kfree_skb(... location: ip_rcv_finish_core+0x1a8, protocol: 2048
 [17] Vincent Bernat. Coping with the TCP TIME-WAIT State on Busy Linux Servers (2014) [https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux](https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux)
 
 [18] Joe Damato. Monitoring and Tuning the Linux Networking Stack: Sending Data (Packagecloud Blog, 2017) [https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-sending-data/](https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-sending-data/)
+
+[19] Theo Julienne. Debugging network stalls on Kubernetes. The GitHub Blog (2019) [https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)
 
 ---
 

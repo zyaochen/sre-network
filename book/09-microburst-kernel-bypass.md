@@ -323,13 +323,13 @@ Linux 4.8+ 引入并由 Høiland-Jørgensen 等人在 CoNEXT 2018 总结的 XDP�
 
 正解：启用 DCTCP 须作为端到端变更执行。客户端与服务端统一启用 `dctcp` 且确保 `net.ipv4.tcp_ecn` 不为 `0`（推荐双端设为 `1` 以覆盖非 DCTCP 连接，`tcp_ecn_fallback` 默认即为 `1`）。上线后用 `ss -ti` 核验活跃连接同时出现 `dctcp` 与 `ecn`，并在双端用 `tcpdump -ni eth0 -vvv 'tcp'` 抽检 IP 头显示 `[tos 0x2,ECT(0)]` 及拥塞时的 `[tos 0x3,CE]` [[8]](https://datatracker.ietf.org/doc/html/rfc8257) [[9]](https://docs.kernel.org/networking/dctcp.html)。
 
-#### 【示意】误区三：DPDK 网关漏配内核完全隔离（`isolcpus` / `nohz_full`）引发周期性全口断流
+#### 【公开事故】误区三：Cloudflare `AF_XDP` 叠加多队列 `veth` 触发 `veth_poll()` NAPI 竞态致载荷损坏（`2023-01`）
 
-现象：某自研 DPDK 四层转发网关压测 `40 Mpps` 稳定，投产后却每逢整点出现持续 `15`–`40 ms` 的网卡硬件丢包（DPDK `xstats` 中 `rx_missed_errors` 每次涨数十万包），期间大量长连接超时重传。
+现象：`2023` 年 `1` 月，Cloudflare 披露其运行在全球边缘的 DDoS 防护进程 `flowtrackd` 偶发崩溃，报错为 `panic: Invalid TCP packet: Truncated` [[20]](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)。反常之处在于，同一份 UMEM 报文缓冲在单条协程内首轮解析完全合法、中间没有任何写操作，次轮解析却呈现截断损坏。
 
-根因剖析：团队在 DPDK 启动参数里只传了 `-l 4-11`（`pthread_setaffinity_np` 绑定 `CPU 4..11`），却未在 GRUB 内核命令行将 `CPU 4..11` 从 Linux CFS 调度器与周期时钟中断中隔离。每逢整点，日志压缩 Agent（`gzip`）与基线扫描进程被调度至 `CPU 4..11`，抢占 PMD 线程 `20 ms`。在 `20 Mpps` 流量下，PMD 线程仅停转 `200 μs`，`4096` 深度的硬件 `rx_ring` 就会溢出。且网卡交由 `vfio-pci` 接管后，`ethtool -S` 与 `tcpdump` 均报 `No such device`，延误了半小时定位。
+根因剖析：`flowtrackd` 将 `AF_XDP` 套接字（XSK）绑定到跨网络命名空间的多队列 `veth` 接口，依赖单生产者/单消费者环形队列与内核 NAPI 互斥保证（同一 `napi_struct` 不会在双核并发运行） [[14]](https://docs.kernel.org/networking/af_xdp.html) [[20]](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)。工程师利用 `ftrace`、向已消费 RX 槽位写入 `0xdeadbeefdeadbeef` 投毒以及在 `xsk_flush()` 上挂 `kprobe`，实锤两个 CPU 核同时操作了同一条 AF_XDP RX 环。追溯内核源码发现，`veth_poll()` 在 `veth_xdp_rcv()` 收包之后先调用了 `napi_complete_done()` 解除 NAPI 独占并可能重新调度，之后才调用 `veth_xdp_flush()` 与 `xdp_do_flush()`；另一核因此抢在 flush 完成前重入 `veth_poll()`，将尚未写完或陈旧的描述符同步暴露给用户态 [[20]](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)。
 
-正解：部署生产 DPDK PMD 独占轮询核时，内核命令行必须配齐 `isolcpus=4-11 nohz_full=4-11 rcu_nocbs=4-11` 并迁移硬中断亲和性（`irqaffinity=0-3`），禁止其他守护进程进入轮询核；同时须预集成 `dpdk-pdump` 与 Prometheus Exporter 暴露 `rte_eth_xstats_get()` 指标，补齐脱离内核后的观测手段 [[13]](https://doc.dpdk.org/guides/prog_guide/)。
+正解：Cloudflare 向上游内核提交并合入补丁（`veth: Fix race with AF_XDP exposing old or uninitialized descriptors`），把所有 flush 操作前移至 `napi_complete_done()` 之前，守住 NAPI 单核顺序语义 [[20]](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)。生产环境在高速数据面将 `AF_XDP` 接在虚拟口或新型网卡驱动上时，必须对零拷贝环做高并发压测并跟踪上游内核修复。
 
 ## 第 6 章 · Runbook：微突发丢包、Incast 尾延迟与高速数据面排障清单
 
@@ -398,6 +398,8 @@ Linux 4.8+ 引入并由 Høiland-Jørgensen 等人在 CoNEXT 2018 总结的 XDP�
 [18] Jim Gettys & Kathleen Nichols. Bufferbloat: Dark Buffers in the Internet (ACM Queue / Communications of the ACM, 2011) [https://queue.acm.org/detail.cfm?id=2071893](https://queue.acm.org/detail.cfm?id=2071893)
 
 [19] Linux Kernel Organization. IP Sysctl Documentation (Documentation/networking/ip-sysctl.rst) (2024) [https://docs.kernel.org/networking/ip-sysctl.html](https://docs.kernel.org/networking/ip-sysctl.html)
+
+[20] Bastien Dhiver & Shawn Bohrer. A debugging story: corrupt packets in AF_XDP; a kernel bug or user error? Cloudflare Blog (2023) [https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)
 
 ---
 
