@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "DNS 与 xDS 异常按放大、竞态、推送与缓存四路定界",
+  "subtitle": "值班遭遇 5 s DNS 抖动、CoreDNS 满载或 Istiod 推送堆积时，按四条独立路径逐层核验",
+  "root": {
+    "label": "集群服务发现异常",
+    "sub": "按放大、竞态、推送与缓存定界",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 查询放大排查",
+        "sub": "查 resolv.conf 与 NXDOMAIN",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "NXDOMAIN 占比 >50%",
+            "sub": "降 ndots:2 或外域加尾点"
+          },
+          {
+            "label": "VPC ENI 丢包",
+            "sub": "核查 1,024 PPS 上限与负缓存"
+          }
+        ]
+      },
+      {
+        "label": "2. 5 s 尾延迟与竞态",
+        "sub": "查 conntrack -S",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "insert_failed 递增",
+            "sub": "上 NodeLocal NOTRACK + TCP"
+          },
+          {
+            "label": "conntrack 表近满",
+            "sub": "查 UDP 30 s 占位或切 Socket-LB"
+          }
+        ]
+      },
+      {
+        "label": "3. xDS 推送风暴",
+        "sub": "查 proxy-status 与 push_time",
+        "tone": "main",
+        "children": [
+          {
+            "label": "STALE 堆积 / OOM",
+            "sub": "配 Sidecar CRD 裁剪 + Delta xDS"
+          },
+          {
+            "label": "NACK 激增",
+            "sub": "查 reject 指标与非法 CRD 回滚"
+          }
+        ]
+      },
+      {
+        "label": "4. 缓存与陈旧续命",
+        "sub": "查 Corefile 插件链",
+        "tone": "good",
+        "children": [
+          {
+            "label": "上游抖动全报错",
+            "sub": "开 cache serve_stale 与 bufsize"
+          },
+          {
+            "label": "autopath 内存飙升",
+            "sub": "关闭服务端 Pod 全量 Watch"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章值班 Runbook 检查清单"
+}

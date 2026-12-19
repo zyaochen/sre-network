@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "服务发现风暴集中在 DNS 放大、内核竞态与 xDS 推送",
+  "subtitle": "从应用解析器到宿主机内核、集群 DNS 与网格控制面，四层串联形成规模化放大链路",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "应用与解析器层",
+      "note": "glibc / musl",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "ndots:5 搜索域放大",
+          "sub": "外域双栈 8×–10× 废查询"
+        },
+        {
+          "label": "并发 A+AAAA 与重试",
+          "sub": "默认 timeout:5 引发 5 s 悬崖"
+        }
+      ]
+    },
+    {
+      "name": "宿主机转发与内核层",
+      "note": "conntrack / eBPF",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "UDP DNAT 确认竞态",
+          "sub": "同源口多核争抢 insert_failed"
+        },
+        {
+          "label": "本地缓存与 Socket-LB",
+          "sub": "NOTRACK 免表 + TCP 回源"
+        }
+      ]
+    },
+    {
+      "name": "集群 DNS 服务层",
+      "note": "CoreDNS / VPC",
+      "tone": "main",
+      "items": [
+        {
+          "label": "正负缓存与陈旧续命",
+          "sub": "denial 防穿透 + serve_stale"
+        },
+        {
+          "label": "云 VPC 解析器 PPS 上限",
+          "sub": "单 ENI 1,024 PPS 易遭打满"
+        }
+      ]
+    },
+    {
+      "name": "网格控制面发现层",
+      "note": "API Server / Istiod",
+      "tone": "good",
+      "items": [
+        {
+          "label": "EndpointSlice 分片监听",
+          "sub": "单次变更扇出从 7.5 GB 降至 150 MB"
+        },
+        {
+          "label": "Delta xDS 与 Sidecar 隔离",
+          "sub": "消解 O(N×M) 全量推送与 NACK 风暴"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四维治理与观测抓手",
+    "items": [
+      "连通寻址：FQDN、ndots:2 与 EndpointSlice",
+      "容量排队：CoreDNS QPS 与 xDS 出口带宽",
+      "故障收敛：debounce、退避与 serve_stale",
+      "可观测排查：conntrack -S 与 proxy-status"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：Kubernetes DNS / EndpointSlice、CoreDNS 与 Envoy xDS 协议架构汇总"
+}

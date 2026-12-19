@@ -1,0 +1,118 @@
+{
+  "type": "compare",
+  "aspect": "wide",
+  "title": "绕开 UDP 连接跟踪须选本地缓存或 eBPF 套接字转发",
+  "subtitle": "四种 Kubernetes DNS 数据面转发架构在连接跟踪占用、竞态风险与尾延迟上的工程对照",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "kube-proxy iptables",
+      "verdict": "竞态与表项双高",
+      "tone": "base",
+      "rows": [
+        {
+          "k": "选路",
+          "v": "每包匹配概率链"
+        },
+        {
+          "k": "跟踪",
+          "v": "单节点占 45,000 条",
+          "tone": "risk"
+        },
+        {
+          "k": "竞态",
+          "v": "触发 insert_failed",
+          "tone": "risk"
+        },
+        {
+          "k": "回源",
+          "v": "跨节点明文 UDP 53"
+        }
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✗",
+      "title": "kube-proxy IPVS",
+      "verdict": "规则 O(1) 仍经跟踪",
+      "tone": "base",
+      "rows": [
+        {
+          "k": "选路",
+          "v": "内核哈希表 O(1)"
+        },
+        {
+          "k": "跟踪",
+          "v": "仍依赖 nf_conntrack",
+          "tone": "contrast"
+        },
+        {
+          "k": "竞态",
+          "v": "旧内核仍有冲突",
+          "tone": "contrast"
+        },
+        {
+          "k": "回源",
+          "v": "跨节点明文 UDP 53"
+        }
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "NodeLocal DNSCache",
+      "verdict": "通用存量首选",
+      "tone": "main",
+      "primary": true,
+      "rows": [
+        {
+          "k": "选路",
+          "v": "本机 169.254.20.10"
+        },
+        {
+          "k": "跟踪",
+          "v": "raw NOTRACK = 0",
+          "tone": "good"
+        },
+        {
+          "k": "竞态",
+          "v": "零本地竞态 + 缓存",
+          "tone": "good"
+        },
+        {
+          "k": "回源",
+          "v": "force_tcp 复用长连"
+        }
+      ]
+    },
+    {
+      "id": "④",
+      "icon": "✓",
+      "title": "Cilium Socket-LB",
+      "verdict": "内核态零开销旁路",
+      "tone": "base",
+      "rows": [
+        {
+          "k": "选路",
+          "v": "cgroup sendmsg 直改"
+        },
+        {
+          "k": "跟踪",
+          "v": "绕过 Netfilter 表",
+          "tone": "good"
+        },
+        {
+          "k": "竞态",
+          "v": "无 Netfilter 冲突",
+          "tone": "good"
+        },
+        {
+          "k": "回源",
+          "v": "可叠 NodeLocal 缓存"
+        }
+      ]
+    }
+  ],
+  "source": "来源：calc/23.py Model 2（高密节点 1,500 UDP QPS × 30 s）、Kubernetes KEP-1024 与 Cilium 文档"
+}

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">CoreDNS 扩容令并发 UDP 跨副本竞态率升至 97%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">随 CoreDNS 副本数 R 增加，同源口并发 A/AAAA 落到不同后端的概率 (R-1)/R 与单次查询 5 s 超时率（示意算例）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">跨副本碰撞率 (%)</text>
+<line x1="79.6" y1="452" x2="836.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="836.9" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="836.9" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="836.9" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="836.9" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="836.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">R=2</text>
+<text x="268.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">R=4</text>
+<text x="458.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">R=10</text>
+<text x="647.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">R=20</text>
+<text x="836.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">R=35</text>
+<text x="458.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">CoreDNS 后端副本数 R</text>
+<polyline points="79.6,302 268.9,227 458.3,182 647.6,167 836.9,160.6" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="302" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="322" font-size="12" fill="#D83931" font-weight="bold">50%</text>
+<circle cx="268.9" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="268.9" y="215" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">75%</text>
+<circle cx="458.3" cy="182" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="458.3" y="170" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">90%</text>
+<circle cx="647.6" cy="167" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="647.6" y="189" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">95%</text>
+<circle cx="836.9" cy="160.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,414.8 268.9,396.2 458.3,385.1 647.6,381.5 836.9,379.7" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="414.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="434.8" font-size="12" fill="#D46B08" font-weight="bold">12.4%</text>
+<circle cx="268.9" cy="396.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="268.9" y="384.2" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">18.6%</text>
+<circle cx="458.3" cy="385.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="458.3" y="373.1" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">22.3%</text>
+<circle cx="647.6" cy="381.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="647.6" y="369.5" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">23.5%</text>
+<circle cx="836.9" cy="379.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,444.5 268.9,440.6 458.3,438.5 647.6,437.9 836.9,437.3" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="444.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="268.9" cy="440.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="268.9" y="428.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">3.8%</text>
+<circle cx="458.3" cy="438.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="458.3" y="426.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">4.5%</text>
+<circle cx="647.6" cy="437.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="647.6" y="425.9" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">4.7%</text>
+<circle cx="836.9" cy="437.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="848.9" y="161.6" font-size="13" fill="#D83931" font-weight="bold">并发 A/AAAA 落不同副本概率 (R-1)/R</text>
+<text x="848.9" y="177.6" font-size="12" fill="#D83931">97.14%</text>
+<text x="848.9" y="380.7" font-size="13" fill="#D46B08" font-weight="bold">ndots:5 五轮搜索 5s 超时率×10（示意）</text>
+<text x="848.9" y="396.7" font-size="12" fill="#D46B08">24.1%</text>
+<text x="848.9" y="438.3" font-size="13" fill="#2EA121" font-weight="bold">ndots:2 单轮直查 5s 超时率×10（示意）</text>
+<text x="848.9" y="454.3" font-size="12" fill="#2EA121">4.9%</text>
+<text x="458.3" y="407.1" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">R=10 时实际 2.23% 触 5s 超时</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 2（假设并发窗口重叠率 0.5%，两条超时率曲线按 ×10 缩放以便同轴展示）</text>
+</svg>

@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "Sidecar 裁剪配增量 xDS 把控制面带宽压低四个量级",
+  "subtitle": "10,000 Envoy 规模下（2,000 Service，debounce_max=10 s）控制面持续出口带宽对比（Mbps，对数刻度，算例）",
+  "unit": " Mbps",
+  "log": true,
+  "rows": [
+    {
+      "label": "无裁剪 SotW（10 s 防抖，3.0 MB/代理）",
+      "value": 24000,
+      "tone": "risk",
+      "note": "24.0 Gbps，超 10G 网卡"
+    },
+    {
+      "label": "无裁剪 Delta xDS（20 KB 增量广播）",
+      "value": 160,
+      "tone": "contrast",
+      "note": "较 SotW 降 150×"
+    },
+    {
+      "label": "Sidecar 裁剪 SotW（10% 扇出，60 KB）",
+      "value": 48,
+      "tone": "main",
+      "note": "较 SotW 降 500×"
+    },
+    {
+      "label": "Sidecar 裁剪 + Delta xDS（2 KB）",
+      "value": 1.6,
+      "tone": "good",
+      "note": "较 SotW 降 15,000×"
+    }
+  ],
+  "ref": {
+    "value": 10000,
+    "label": "单 Istiod 10G 网卡线速上限"
+  },
+  "callout": {
+    "label": "规模扩张斜率",
+    "text": "20,000 Envoy 下无裁剪 SotW 持续带宽攀升至 48.0 Gbps，而 Sidecar + Delta 仅需 3.2 Mbps",
+    "tone": "main"
+  },
+  "source": "来源：calc/23.py Model 3 复算（无防抖原始 SotW 峰值达 8,000 Gbps，未列入同轴）"
+}

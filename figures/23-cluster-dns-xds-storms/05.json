@@ -1,0 +1,108 @@
+{
+  "type": "graph",
+  "title": "Pod 滚动如何经控制面放大为全量 xDS 推送风暴",
+  "subtitle": "1,000 Pod 在 60 s 内滚动产生 2,000 次端点事件，对比无裁剪 SotW 与 Sidecar + Delta 收敛路径（算例）",
+  "stages": [
+    {
+      "name": "工作负载变更源",
+      "nodes": [
+        {
+          "id": "roll",
+          "title": "1,000 Pod 滚动",
+          "sub": "60 s 内 2,000 端点事件 (33.33/s)",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "API Server 监听层",
+      "nodes": [
+        {
+          "id": "ep",
+          "title": "EndpointSlice",
+          "sub": "100 端点/片，扇出 150 MB (-98%)",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "控制面防抖聚合",
+      "nodes": [
+        {
+          "id": "deb",
+          "title": "Istiod Debounce",
+          "sub": "after=100 ms, max=10 s → 6 波",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "推送模式分岔",
+      "nodes": [
+        {
+          "id": "sotw",
+          "title": "无裁剪 SotW 全量",
+          "sub": "3.0 MB × 10,000 代理 = 30.0 GB/波",
+          "tone": "risk"
+        },
+        {
+          "id": "delta",
+          "title": "Sidecar + Delta xDS",
+          "sub": "2.0 KB × 1,000 代理 = 2.0 MB/波",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "10G 网卡收敛结果",
+      "nodes": [
+        {
+          "id": "fail",
+          "title": "24.0 Gbps 队列积压",
+          "sub": "发满 10G 需 24 s > 10 s 周期",
+          "tone": "risk"
+        },
+        {
+          "id": "ok",
+          "title": "1.6 Mbps 亚秒收敛",
+          "sub": "带宽压低 15,000×，CPU 仅 0.05 s",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "roll",
+      "to": "ep",
+      "label": "状态变更"
+    },
+    {
+      "from": "ep",
+      "to": "deb",
+      "label": "Watch"
+    },
+    {
+      "from": "deb",
+      "to": "sotw",
+      "label": "全量广播"
+    },
+    {
+      "from": "deb",
+      "to": "delta",
+      "label": "按需增量"
+    },
+    {
+      "from": "sotw",
+      "to": "fail",
+      "label": "超 10G"
+    },
+    {
+      "from": "delta",
+      "to": "ok",
+      "label": "平滑收敛"
+    }
+  ],
+  "source": "来源：calc/23.py Model 3（2,000 Service × 10 端点，10,000 Envoy 规模示意算例）"
+}
