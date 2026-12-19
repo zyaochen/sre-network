@@ -73,7 +73,7 @@
       "title": "BGP Flowspec",
       "subtitle": "RFC 8955 五元组规则",
       "tone": "base",
-      "verdict": "精细但需门禁",
+      "verdict": "精细但需校验机制",
       "rows": [
         [
           "控制粒度",
@@ -102,7 +102,7 @@
     }
   ],
   "footline": {
-    "text": "实战组合拳：日常常驻 Anycast + XDP 自抗；超阈值切 /24 清洗中心；仅当清洗带宽被打穿威胁邻近租户时才对单 IP 挂 65535:666"
+    "text": "实战组合拳：日常常驻 Anycast + XDP 自抗；超阈值切 /24 清洗中心；仅当清洗带宽被压垮威胁邻近租户时才对单 IP 挂 65535:666"
   },
   "source": "来源：RFC 7999、RFC 8955、GitHub 2018 复盘与 CenturyLink 2020 故障报告"
 }

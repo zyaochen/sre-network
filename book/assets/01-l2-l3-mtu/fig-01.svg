@@ -12,7 +12,7 @@
 <text x="594.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TCP MSS 协商</text>
 <text x="594.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认 1460B，隧道压至 1410B</text>
 <rect x="713.7" y="144" width="214.4" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
-<text x="820.9" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ICMP 差错闭环</text>
+<text x="820.9" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ICMP 差错完整链路</text>
 <text x="820.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">被拦即卡死在大包</text>
 <polyline points="492,219 492,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="486,231 492,241 498,231" fill="#8F959E"/>

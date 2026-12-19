@@ -1,6 +1,6 @@
 {
   "type": "table",
-  "title": "TIME_WAIT 属正常护栏，CLOSE_WAIT 堆积必是进程漏关句柄",
+  "title": "TIME_WAIT 属正常保护机制，CLOSE_WAIT 堆积必是进程漏关句柄",
   "subtitle": "四次挥手阶段三类常见滞留状态的触发方、Linux 默认时长与处置方式",
   "source": "来源：RFC 9293、RFC 7323 与 Linux ip-sysctl 文档",
   "columns": [
@@ -15,7 +15,7 @@
       "TIME_WAIT",
       "主动关连接方",
       "60 s",
-      "防旧包串入新五元组并兜底末次 ACK",
+      "防旧包串入新五元组并备用保障末次 ACK",
       "出向客户端开 tcp_tw_reuse=1"
     ],
     [

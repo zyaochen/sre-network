@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 464" width="1200" height="464">
 <rect x="0" y="0" width="1200" height="464" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单台卡死网卡发 PAUSE 逐跳反压，冻结全组无辜节点的跨机架流量</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">PFC 队头拥塞扩散（Congestion Spreading）路径与交换机 Watchdog 100–200 ms 熔断护栏</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">PFC 队头拥塞扩散（Congestion Spreading）路径与交换机 Watchdog 100–200 ms 熔断保护机制</text>
 <text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">发送端节点</text>
 <text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">源接入层</text>
 <text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">核心脊柱层</text>
@@ -24,8 +24,9 @@
 <text x="144" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">训练节点 A</text>
 <text x="144" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">发往故障节点 C</text>
 <rect x="40" y="262" width="208" height="84" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
-<text x="144" y="299.4" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">无辜节点 B</text>
-<text x="144" y="319.2" font-size="12" fill="#646A73" text-anchor="middle">发往空闲节点 D（被连坐）</text>
+<text x="144" y="289.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">无辜节点 B</text>
+<text x="144" y="309.7" font-size="12" fill="#646A73" text-anchor="middle">发往空闲节点 D（被连带受波</text>
+<text x="144" y="328.7" font-size="12" fill="#646A73" text-anchor="middle">及）</text>
 <rect x="344" y="210" width="208" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="448" y="247.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">源 Leaf #1</text>
 <text x="448" y="267.2" font-size="12" fill="#646A73" text-anchor="middle">上联 Priority 3 队列停发</text>

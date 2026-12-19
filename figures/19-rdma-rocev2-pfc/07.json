@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "单台卡死网卡发 PAUSE 逐跳反压，冻结全组无辜节点的跨机架流量",
-  "subtitle": "PFC 队头拥塞扩散（Congestion Spreading）路径与交换机 Watchdog 100–200 ms 熔断护栏",
+  "subtitle": "PFC 队头拥塞扩散（Congestion Spreading）路径与交换机 Watchdog 100–200 ms 熔断保护机制",
   "stages": [
     {
       "name": "发送端节点",
@@ -15,7 +15,7 @@
         {
           "id": "s2",
           "title": "无辜节点 B",
-          "sub": "发往空闲节点 D（被连坐）",
+          "sub": "发往空闲节点 D（被连带受波及）",
           "tone": "contrast",
           "emph": true
         }

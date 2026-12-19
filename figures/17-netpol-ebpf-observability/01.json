@@ -35,7 +35,7 @@
       ]
     },
     {
-      "name": "身份隔离与集群护栏层",
+      "name": "身份隔离与集群防护层",
       "note": "ANP / NetworkPolicy",
       "tone": "contrast",
       "items": [
@@ -71,7 +71,7 @@
       "cilium policy / ANP 审计",
       "conntrack -S 查竞态丢包",
       "pwru / hubble 实时定界",
-      "TSDB 序列基数上限门禁"
+      "TSDB 序列基数上限校验机制"
     ],
     "tone": "main"
   },

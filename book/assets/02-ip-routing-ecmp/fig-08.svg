@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 673" width="1200" height="673">
 <rect x="0" y="0" width="1200" height="673" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Happy Eyeballs 用 250 ms 兜底掩盖了 IPv6 路由黑洞</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Happy Eyeballs 用 250 ms 备用保障掩盖了 IPv6 路由黑洞</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">RFC 8305 双栈竞速时序：应用层请求全部成功，但每次新建连接凭空多出 250 ms 延迟</text>
 <line x1="180" y1="186" x2="180" y2="609" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>

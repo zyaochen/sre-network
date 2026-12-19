@@ -14,29 +14,29 @@
 <line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#82A7FC" stroke-width="1"/>
 <rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">交换机形态与配置</text>
-<text x="354.8" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">端口基数 k</text>
-<text x="551.3" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">两层 Leaf-Spine 端口</text>
-<text x="783" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">三层 Pod Clos 端口</text>
-<text x="910.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">典型适用集群</text>
+<text x="349.8" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">端口基数 k</text>
+<text x="542.9" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">两层 Leaf-Spine 端口</text>
+<text x="771.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">三层 Pod Clos 端口</text>
+<text x="897" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">典型适用集群</text>
 <text x="58" y="204.3" font-size="14" fill="#1F2329">32×400G 原生形态</text>
-<text x="354.8" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">32</text>
-<text x="551.3" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">512</text>
-<text x="783" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">8,192</text>
-<text x="910.4" y="204.3" font-size="14" fill="#1F2329">高带宽计算与中型训练集群</text>
+<text x="349.8" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">32</text>
+<text x="542.9" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">512</text>
+<text x="771.2" y="204.3" font-size="14" fill="#1F2329" text-anchor="middle">8,192</text>
+<text x="897" y="204.3" font-size="14" fill="#1F2329">高带宽计算与中型训练集群</text>
 <text x="58" y="246.3" font-size="14" fill="#1F2329">48 口接入配比参考</text>
-<text x="354.8" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">48</text>
-<text x="551.3" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">1,152</text>
-<text x="783" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">27,648</text>
-<text x="910.4" y="246.3" font-size="14" fill="#1F2329">标准通用云计算机房</text>
+<text x="349.8" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">48</text>
+<text x="542.9" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">1,152</text>
+<text x="771.2" y="246.3" font-size="14" fill="#1F2329" text-anchor="middle">27,648</text>
+<text x="897" y="246.3" font-size="14" fill="#1F2329">标准通用云计算机房</text>
 <text x="58" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">64×100G / 64×400G</text>
-<text x="354.8" y="288.3" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">64</text>
-<text x="551.3" y="288.3" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">2,048</text>
-<text x="783" y="288.3" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">65,536</text>
-<text x="910.4" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">大型云可用区与万卡底座</text>
+<text x="349.8" y="288.3" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">64</text>
+<text x="542.9" y="288.3" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">2,048</text>
+<text x="771.2" y="288.3" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">65,536</text>
+<text x="897" y="288.3" font-size="14" fill="#245BDB" font-weight="bold">大型云可用区与万卡基础设施</text>
 <text x="58" y="330.3" font-size="14" fill="#1F2329">32×400G 拆 4×100G</text>
-<text x="354.8" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">128</text>
-<text x="551.3" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">8,192</text>
-<text x="783" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">524,288</text>
-<text x="910.4" y="330.3" font-size="14" fill="#1F2329">超大规模高基数 Clos 网络</text>
+<text x="349.8" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">128</text>
+<text x="542.9" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">8,192</text>
+<text x="771.2" y="330.3" font-size="14" fill="#1F2329" text-anchor="middle">524,288</text>
+<text x="897" y="330.3" font-size="14" fill="#1F2329">超大规模高基数 Clos 网络</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py clos 32 / 48 / 64 / 128 确定性复算</text>
 </svg>

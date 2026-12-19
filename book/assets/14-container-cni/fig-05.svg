@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
 <rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨节点 CNI 数据面用底座耦合换取零封装线速</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨节点 CNI 数据面用基础设施耦合换取零封装线速</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1500 B 标准物理链路下四种跨节点容器转发模型的核心工程指标对比</text>
 <rect x="40" y="128" width="1120" height="292" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
@@ -11,7 +11,7 @@
 <line x1="41" y1="358" x2="1159" y2="358" stroke="#EFF0F1" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">跨节点数据面方案</text>
 <text x="306.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">封装开销与内层 MTU</text>
-<text x="516.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">物理网 / 云底座要求</text>
+<text x="516.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">物理网 / 云基础设施要求</text>
 <text x="730.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">报文可见性与安全审计</text>
 <text x="954.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">规模化首要瓶颈</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">Overlay (VXLAN /</text>

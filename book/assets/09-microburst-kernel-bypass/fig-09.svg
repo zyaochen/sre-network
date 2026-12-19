@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 819" width="1200" height="819">
 <rect x="0" y="0" width="1200" height="819" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">尾延迟毛刺与丢包按交换机水位、ECN 闭环与主机包率三路定界</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">尾延迟毛刺与丢包按交换机水位、ECN 完整链路与主机包率三路定界</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">区分浅缓冲微突发溢出、ECN 协商断裂与主机侧单核包率触顶的排障决策树</text>
 <rect x="120" y="412" width="240" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
 <text x="240" y="436.9" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">低均值带宽下 200 ms 毛刺</text>
@@ -27,7 +27,7 @@
 <text x="980" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">tc fq 拆散 64 KiB</text>
 <polyline points="440,441.5 520,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="520" y="412" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
-<text x="620" y="436.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ECN 闭环断裂</text>
+<text x="620" y="436.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ECN 完整链路断裂</text>
 <text x="620" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">退化回尾丢包等 RTO</text>
 <polyline points="720,441.5 800,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="800,370.5 800,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>

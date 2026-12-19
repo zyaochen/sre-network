@@ -31,7 +31,7 @@
     },
     {
       "at": 5,
-      "label": "护栏路径：ADS 按 CDS → EDS → LDS → RDS 顺序热身"
+      "label": "保护机制路径：ADS 按 CDS → EDS → LDS → RDS 顺序热身"
     }
   ],
   "messages": [

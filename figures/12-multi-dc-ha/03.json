@@ -1,6 +1,6 @@
 {
   "type": "compare",
-  "title": "伪双活败在跨区串行查库，异地多活必须单元化闭环",
+  "title": "伪双活败在跨区串行查库，异地多活必须单元化完整链路",
   "subtitle": "三种多机房架构的 20 次串行耗时、稳态水位上限与爆炸半径；✓ 为跨地域生产推荐",
   "source": "来源：AWS Static Stability 与单元化架构实践整理",
   "aspect": "wide",
@@ -62,7 +62,7 @@
     },
     {
       "title": "异地单元化多活",
-      "subtitle": "Cell-Based 分片闭环",
+      "subtitle": "Cell-Based 分片完整链路",
       "id": "③",
       "icon": "✓",
       "primary": true,

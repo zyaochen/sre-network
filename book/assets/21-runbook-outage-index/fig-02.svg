@@ -18,7 +18,7 @@
 <text x="444.6" y="235" font-size="14" fill="#1F2329" text-anchor="middle">NET-14 容器 CNI</text>
 <text x="444.6" y="255" font-size="12" fill="#646A73" text-anchor="middle">Netns/IPAM/路由</text>
 <rect x="621.2" y="212" width="329.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="785.8" y="235" font-size="14" fill="#1F2329" text-anchor="middle">NET-18 AI 拓扑门禁</text>
+<text x="785.8" y="235" font-size="14" fill="#1F2329" text-anchor="middle">NET-18 AI 拓扑校验机制</text>
 <text x="785.8" y="255" font-size="12" fill="#646A73" text-anchor="middle">NVLink/PCIe PIX</text>
 <rect x="40" y="296" width="926.4" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="370.8" font-size="18" fill="#646A73" font-weight="bold">容量与排队（5 份）</text>
@@ -60,17 +60,17 @@
 <text x="842.7" y="571" font-size="14" fill="#1F2329" text-anchor="middle">NET-15 K8s Service</text>
 <text x="842.7" y="591" font-size="12" fill="#646A73" text-anchor="middle">切片/eBPF LB</text>
 <rect x="40" y="632" width="926.4" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="706.8" font-size="18" fill="#245BDB" font-weight="bold">可观测与护栏（4 份）</text>
+<text x="60" y="706.8" font-size="18" fill="#245BDB" font-weight="bold">可观测与防护（4 份）</text>
 <text x="60" y="728.2" font-size="12" fill="#646A73">抓丢包现场并锁死变更半径</text>
-<rect x="280" y="648" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="387.7" y="671" font-size="14" fill="#1F2329" text-anchor="middle">NET-05 内核网络栈</text>
-<text x="387.7" y="691" font-size="12" fill="#646A73" text-anchor="middle">Ring/软中断丢包</text>
-<rect x="507.5" y="648" width="215.5" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
-<text x="615.2" y="671" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NET-13 DDoS 与门禁</text>
-<text x="615.2" y="691" font-size="12" fill="#646A73" text-anchor="middle">清洗/四道路由护栏</text>
-<rect x="734.9" y="648" width="215.5" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
-<text x="842.7" y="671" font-size="14" fill="#1F2329" text-anchor="middle">NET-17 安全与观测</text>
-<text x="842.7" y="691" font-size="12" fill="#646A73" text-anchor="middle">DNS 竞态/pwru</text>
+<rect x="280" y="648" width="189.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="374.9" y="671" font-size="14" fill="#1F2329" text-anchor="middle">NET-05 内核网络栈</text>
+<text x="374.9" y="691" font-size="12" fill="#646A73" text-anchor="middle">Ring/软中断丢包</text>
+<rect x="481.8" y="648" width="266.9" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="615.2" y="671" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NET-13 DDoS 与校验机制</text>
+<text x="615.2" y="691" font-size="12" fill="#646A73" text-anchor="middle">清洗/四道路由保护机制</text>
+<rect x="760.6" y="648" width="189.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="855.5" y="671" font-size="14" fill="#1F2329" text-anchor="middle">NET-17 安全与观测</text>
+<text x="855.5" y="691" font-size="12" fill="#646A73" text-anchor="middle">DNS 竞态/pwru</text>
 <rect x="280" y="716" width="670.4" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
 <text x="615.2" y="739" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NET-20 万卡运维</text>
 <text x="615.2" y="759" font-size="12" fill="#646A73" text-anchor="middle">光衰悬崖/慢卡定位</text>
@@ -81,7 +81,7 @@
 <rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">长尾毛刺深挖</text>
 <rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
-<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">高危变更门禁</text>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">高危变更校验</text>
 <rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">集群交付验收</text>
 <rect x="994.4" y="400" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>

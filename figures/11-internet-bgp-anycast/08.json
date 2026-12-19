@@ -1,8 +1,8 @@
 {
   "type": "cycle",
   "title": "晚高峰 8% 丢包逃生：双向迁流必须锁死最少活跃 PoP 防自锁",
-  "subtitle": "单条对等口 8% 丢包会把 60 ms RTT 的单流 TCP 压垮至 0.69 Mbps，须按六步闭环安全绕行",
-  "center": "最少 75% PoP 在线护栏",
+  "subtitle": "单条对等口 8% 丢包会把 60 ms RTT 的单流 TCP 压垮至 0.69 Mbps，须按六步完整链路安全绕行",
+  "center": "最少 75% PoP 在线保护机制",
   "numbered": true,
   "steps": [
     {
@@ -27,7 +27,7 @@
       "tone": "base"
     },
     {
-      "title": "防自锁熔断门禁",
+      "title": "防自锁熔断校验机制",
       "sub": "存活 PoP 触及 75% 底线立即冻结撤销",
       "tone": "contrast"
     },

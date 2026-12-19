@@ -1,13 +1,13 @@
 {
   "type": "flow",
   "title": "三级策略按优先级顺序裁决，首条命中即翻转为默认拒绝",
-  "subtitle": "AdminNetworkPolicy 掌管集群强护栏，租户策略一旦命中必须显式放行 DNS 53 端口",
+  "subtitle": "AdminNetworkPolicy 掌管集群强保护机制，租户策略一旦命中必须显式放行 DNS 53 端口",
   "numbered": true,
   "steps": [
     {
-      "title": "AdminNP 护栏",
+      "title": "AdminNP 保护机制",
       "lines": [
-        "集群强护栏 (KEP-2091)",
+        "集群强保护机制 (KEP-2091)",
         "Deny 丢包，Allow 直通"
       ],
       "tone": "risk"
@@ -25,7 +25,7 @@
     {
       "title": "BaselineANP",
       "lines": [
-        "集群兜底隔离基线",
+        "集群备用保障隔离基线",
         "未配租户策略时生效"
       ],
       "tone": "contrast"

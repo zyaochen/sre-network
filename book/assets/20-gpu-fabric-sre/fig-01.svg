@@ -48,7 +48,7 @@
 <text x="702.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">跨柜 400G/800G 光模块</text>
 <text x="702.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">55–70 °C 高温，按 1.5% 年化估算日均数次</text>
 <rect x="857.6" y="444" width="286.4" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
-<text x="1000.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">KP4 FEC 与总线护栏</text>
+<text x="1000.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">KP4 FEC 与总线保护机制</text>
 <text x="1000.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">RS(544,514) 纠错悬崖与 Gen5 x16</text>
 <text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Meta Llama 3 (2024)、MegaScale (NSDI 2024)、UEC 1.0 (2025) 与本文算例</text>
 </svg>

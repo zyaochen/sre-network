@@ -35,7 +35,7 @@
 <text x="464.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">汇聚全 SU 所有 NIC-0 一跳互通</text>
 <rect x="698.9" y="376" width="445.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="921.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Rail-1..7 Leaf</text>
-<text x="921.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">8 个平行轨道平面闭环同号卡通信</text>
+<text x="921.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">8 个平行轨道平面完整链路同号卡通信</text>
 <polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="594,463 600,473 606,463" fill="#8F959E"/>
 <rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>

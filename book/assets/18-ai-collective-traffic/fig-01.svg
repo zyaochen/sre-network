@@ -57,6 +57,6 @@
 <rect x="984.1" y="292" width="159.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
 <text x="1064.1" y="319" font-size="14" fill="#1F2329" text-anchor="middle">故障域与收敛</text>
 <rect x="984.1" y="346" width="159.9" height="44" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1"/>
-<text x="1064.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测与护栏</text>
+<text x="1064.1" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测与保护机制</text>
 <text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：Meta SIGCOMM 2024、DeepSeek-V3 技术报告与 NVIDIA HGX 架构文档</text>
 </svg>

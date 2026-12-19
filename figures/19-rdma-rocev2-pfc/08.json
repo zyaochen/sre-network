@@ -1,6 +1,6 @@
 {
   "type": "cycle",
-  "title": "DCQCN 借浅水位 ECN 与高优 CNP 闭环降速，把队列拦在 PFC 前面",
+  "title": "DCQCN 借浅水位 ECN 与高优 CNP 完整链路降速，把队列拦在 PFC 前面",
   "subtitle": "严守 K_min < K_max < PFC_XOFF 水线铁律，让 ECN 充当日常刹车、PFC 退居安全气囊",
   "center": "队列稳在 [K_min, K_max]",
   "steps": [

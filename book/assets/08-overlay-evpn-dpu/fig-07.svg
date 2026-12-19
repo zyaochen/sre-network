@@ -38,11 +38,11 @@
 <circle cx="1020" cy="342" r="13" fill="#E4FAE1" stroke="#8EE085" stroke-width="1"/>
 <circle cx="1020" cy="342" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
 <text x="908" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">第 4 代 · 2017–2026</text>
-<text x="908" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">云厂商 SmartNIC /</text>
-<text x="908" y="209.1" font-size="16" fill="#1F2329" font-weight="bold">DPU / IPU 独立底座</text>
-<text x="908" y="230.6" font-size="13" fill="#646A73">AWS Nitro、Google Titanium、</text>
-<text x="908" y="250.6" font-size="13" fill="#646A73">NVIDIA BlueField 规模落地</text>
-<text x="908" y="270.6" font-size="13" fill="#646A73">封装、加密、有状态安全组全下</text>
-<text x="908" y="290.6" font-size="13" fill="#646A73">沉，裸金属与虚机控制面统一</text>
+<text x="908" y="182.8" font-size="15" fill="#1F2329" font-weight="bold">云厂商 SmartNIC /</text>
+<text x="908" y="205.8" font-size="15" fill="#1F2329" font-weight="bold">DPU / IPU 独立基础设施</text>
+<text x="908" y="226.6" font-size="13" fill="#646A73">AWS Nitro、Google Titanium、</text>
+<text x="908" y="246.6" font-size="13" fill="#646A73">NVIDIA BlueField 规模落地</text>
+<text x="908" y="266.6" font-size="13" fill="#646A73">封装、加密、有状态安全组全下</text>
+<text x="908" y="286.6" font-size="13" fill="#646A73">沉，裸金属与虚机控制面统一</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Pfaff et al. NSDI 2015、Linux Representors 文档与 AWS Nitro 白皮书（核数范围为工程示意）</text>
 </svg>

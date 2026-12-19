@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 487" width="1300" height="487">
 <rect x="0" y="0" width="1300" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">伪双活败在跨区串行查库，异地多活必须单元化闭环</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">伪双活败在跨区串行查库，异地多活必须单元化完整链路</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三种多机房架构的 20 次串行耗时、稳态水位上限与爆炸半径；✓ 为跨地域生产推荐</text>
 <rect x="40" y="128" width="390.7" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
@@ -49,7 +49,7 @@
 <text x="919.3" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 异地单元化多活</text>
 <rect x="919.3" y="181" width="85.6" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
 <text x="962.1" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">跨地域推荐</text>
-<text x="919.3" y="223.6" font-size="13" fill="#646A73">Cell-Based 分片闭环</text>
+<text x="919.3" y="223.6" font-size="13" fill="#646A73">Cell-Based 分片完整链路</text>
 <line x1="889.3" y1="245" x2="1240" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="889.3" y="279" font-size="14" fill="#646A73">复制路径</text>
 <text x="1240" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">本单元 0.5 ms 写</text>

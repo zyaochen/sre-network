@@ -1,7 +1,7 @@
 {
   "type": "layers",
-  "title": "Pod 网络把无 NAT 三不变量拆进四层内核与底座协同",
-  "subtitle": "自上而下依次为容器命名空间、宿主机转发面、CNI 控制面与跨节点底座",
+  "title": "Pod 网络把无 NAT 三不变量拆进四层内核与基础设施协同",
+  "subtitle": "自上而下依次为容器命名空间、宿主机转发面、CNI 控制面与跨节点基础设施",
   "source": "来源：Kubernetes Network Model 与 CNI Spec v1.1.0",
   "layers": [
     {
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "name": "跨节点数据面底座",
+      "name": "跨节点数据面基础设施",
       "note": "三选一权衡",
       "tone": "base",
       "items": [

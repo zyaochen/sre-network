@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
 <rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从主机到核心全面三层化，eBGP 与 BFD 把收敛压进 150 ms</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自下而上为 Clos 四级三层路由域；右侧为跨层护栏与毫秒级收敛机制</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自下而上为 Clos 四级三层路由域；右侧为跨层保护机制与毫秒级收敛机制</text>
 <rect x="40" y="128" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">Super-Spine 层</text>
 <text x="60" y="190.2" font-size="12" fill="#646A73">按平面切分 ASN</text>
