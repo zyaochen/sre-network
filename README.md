@@ -6,6 +6,8 @@
 
 在线阅读：<https://zyaochen.github.io/sre-network/>，带侧边目录、全文搜索、深浅色切换和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
+交互游乐场：<https://zyaochen.github.io/sre-network/playground/>，纯浏览器绘制的手绘风格交互演示，把 Mathis 吞吐上界、Cubic 恢复、ECMP 极化、微突发、PFC 队头阻塞、QUIC 握手、Nagle 七个主题做成可拖参数、可回放的实验，另有时间剧场当全景总览；附通关徽章与单副图存图。入口与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
+
 ## SRE 系列十二书
 
 本书是十二卷 SRE 工程电子书系列的通信与网络卷，各卷分工如下：
