@@ -82,7 +82,7 @@
 | PCIe / NVLink 硬件细节、CUDA 内核、NCCL 源码与 GPU 硬件可靠性 | NET-18 至 NET-20 聚焦集群网络拓扑、RoCEv2/IB、包喷洒与网络侧排障 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) 第 11、13、17、18、20 章 |
 | PD 分离推理调度器、NIXL / Mooncake 引擎内部实现 | NET-20 算清 KV Cache 跨网传输带宽与时延需求 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) 第 14、15 章，[LLM 系列](https://zyaochen.github.io/llm-atlas/) LLM-71 |
 | nginx 四层/七层代理配置与源码实现 | NET-04、NET-16 讲协议层与云原生 Gateway API 选型 | [nginx 运维、开发与云原生](https://zyaochen.github.io/nginx-devops/) |
-| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链四卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/) |
+| 分布式算法演进史、22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化仿真 | 本书聚焦一线值班排障、定量算术与 Runbook，协议理论、跨层全栈事故、评审推演与形式化仿真外链五卷编外体系 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
 
 ## 限制
 
