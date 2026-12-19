@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "从主机到核心全面三层化，eBGP 与 BFD 把收敛压进 150 ms",
-  "subtitle": "自下而上为 Clos 四级三层路由域；右侧为跨层护栏与毫秒级收敛机制",
+  "subtitle": "自下而上为 Clos 四级三层路由域；右侧为跨层保护机制与毫秒级收敛机制",
   "source": "来源：RFC 7938、RFC 8950 与 RFC 5880",
   "layers": [
     {

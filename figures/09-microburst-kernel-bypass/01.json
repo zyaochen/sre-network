@@ -22,7 +22,7 @@
       "emph": true
     },
     {
-      "title": "DCTCP 闭环",
+      "title": "DCTCP 完整链路",
       "lines": [
         "浅队列 K 置 CE 缩窗"
       ],

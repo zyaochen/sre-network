@@ -1,7 +1,7 @@
 {
   "type": "table",
   "title": "RoCEv2 载荷与 CNP 控制帧必须分队列隔离，严禁全优先级开 PFC",
-  "subtitle": "生产三层 Clos 网络基于 Trust DSCP 模式的流量分类、队列映射与流控护栏基线",
+  "subtitle": "生产三层 Clos 网络基于 Trust DSCP 模式的流量分类、队列映射与流控保护机制基线",
   "columns": [
     "流量平面类别",
     "IP DSCP 标记",

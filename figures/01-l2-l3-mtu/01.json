@@ -19,7 +19,7 @@
           "sub": "默认 1460B，隧道压至 1410B"
         },
         {
-          "label": "ICMP 差错闭环",
+          "label": "ICMP 差错完整链路",
           "sub": "被拦即卡死在大包",
           "tone": "risk",
           "emph": true

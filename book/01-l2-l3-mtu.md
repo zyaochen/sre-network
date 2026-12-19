@@ -26,14 +26,14 @@
 
 ## 第 1 章 · 以太网帧的物理开销决定了线速包率上限
 
-评估网卡水位只看 `10 Gbps` 或 `100 Gbps` 比特率是典型盲区：线缆上传输的每一帧都带有物理时钟同步头、二层头、校验尾和静默间距，这 38B 固定开销决定了网络设备往往先撞上包率（pps）天花板。
+评估网卡水位只看 10 Gbps 或 100 Gbps 比特率是典型盲区：线缆上传输的每一帧都带有物理时钟同步头、二层头、校验尾和静默间距，这 38B 固定开销决定了网络设备往往先撞上包率（pps）天花板。
 
 ### 1.1 线缆字节构成：从 64B 最小帧到 84B 线缆占用
 
 `tcpdump` 只展示目的 MAC 到三层载荷，而在 IEEE 802.3 光电通道上，每个以太网帧都包含 6 段不可省略的字节 [[1]](https://standards.ieee.org/ieee/802.3/10422/)：
 
-1. **前导码（Preamble，7 B）**：7 字节 `10101010` 交替信号，供接收端网卡 PHY 锁相环恢复时钟。
-2. **帧起始符（SFD，1 B）**：固定 `10101011`，标志紧随其后的是目的 MAC 首比特。
+1. **前导码（Preamble，7 B）**：7 字节 10101010 交替信号，供接收端网卡 PHY 锁相环恢复时钟。
+2. **帧起始符（SFD，1 B）**：固定 10101011，标志紧随其后的是目的 MAC 首比特。
 3. **二层帧头（L2 Header，14 B）**：由目的 MAC（6B）、源 MAC（6B）与 `EtherType`（2B）组成，常见 `EtherType` 包括 `0x0800` IPv4、`0x0806` ARP、`0x86DD` IPv6 与 `0x8100` 802.1Q 标签。
 4. **三层载荷与填充（Payload + Pad，46–1500 B）**：标准 MTU 上限为 1500B。若三层包不足 46B（如纯 TCP ACK 仅 40B），硬件自动补零至 46B，保证目的 MAC 到 FCS 总长不低于 64B [[1]](https://standards.ieee.org/ieee/802.3/10422/)。
 5. **帧校验序列（FCS，4 B）**：覆盖二层头至填充末尾的 CRC-32 硬件校验值。
@@ -80,7 +80,7 @@ $ ethtool -S eth0 | grep -E 'crc|frame|symbol|pcs'
 
 排查时需关注两条约束。一是存储转发模式下 CRC 错包具有单跳局部性：交换机在入向直接丢弃坏帧并每跳重算 FCS，因此可直接定位到紧邻它的光纤或两端光模块。现代数据中心普遍开启直通转发（Cut-Through），已开始发送的坏帧会被标记坏 FCS（Stomped CRC）传往下游并推高下游 `rx_crc_errors`，排障时须沿路径回溯到最先出现错包与 `rx_symbol_err` 的那一跳。
 
-二是 FCS 无法拦截片上内存与总线比特翻转。Stone 与 Partridge 在 SIGCOMM 2000 实测发现，互联网每 1100 至 32,000 个包就有 1 个通过了链路层 CRC 却在 TCP 校验和阶段失败；最终仍有约每 1600 万至 100 亿个包出现 1 次连 TCP 校验和也未检出的损坏 [[2]](https://dl.acm.org/doi/10.1145/347059.347561)。数据包在路由器或主机内存与 DMA 期间受损后，发送网卡会为其重算出「合法」FCS；而 16 位 TCP 校验和在均匀随机错误下的理论漏检率约为 $`1/65536`$（真实非随机错误下因流量模式而异），因此端到端完整性必须靠上层 TLS MAC 或存储 CRC32C 兜底。
+二是 FCS 无法拦截片上内存与总线比特翻转。Stone 与 Partridge 在 SIGCOMM 2000 实测发现，互联网每 1100 至 32,000 个包就有 1 个通过了链路层 CRC 却在 TCP 校验和阶段失败；最终仍有约每 1600 万至 100 亿个包出现 1 次连 TCP 校验和也未检出的损坏 [[2]](https://dl.acm.org/doi/10.1145/347059.347561)。数据包在路由器或主机内存与 DMA 期间受损后，发送网卡会为其重算出「合法」FCS；而 16 位 TCP 校验和在均匀随机错误下的理论漏检率约为 $`1/65536`$（真实非随机错误下因流量模式而异），因此端到端完整性必须靠上层 TLS MAC 或存储 CRC32C 备用保障。
 
 ## 第 2 章 · 二层交换、MAC 漂移与广播风暴的影响范围
 
@@ -95,17 +95,17 @@ $ ethtool -S eth0 | grep -E 'crc|frame|symbol|pcs'
 
 ### 2.2 802.1Q VLAN 标签与 Native VLAN 陷阱
 
-IEEE 802.1Q 在源 MAC 后插入 4B 标签，其中 `TPID 0x8100` 占 2B，`TCI` 占 2B，包含 3 bit PCP 优先级、1 bit DEI 与 12 bit VID [[4]](https://standards.ieee.org/ieee/802.1Q/10323/)。3 bit PCP 是 RoCEv2 无损网络 PFC 死锁治理的队列锚点（见 [NET-19](./19-rdma-rocev2-pfc.md)）；12 bit VID 扣除保留的 `0` 与 `4095` 后共提供 4094 个可用 VLAN [[4]](https://standards.ieee.org/ieee/802.1Q/10323/)，标准帧长上限同步由 1518B 扩至 1522B。
+IEEE 802.1Q 在源 MAC 后插入 4B 标签，其中 `TPID 0x8100` 占 2B，`TCI` 占 2B，包含 3 bit PCP 优先级、1 bit DEI 与 12 bit VID [[4]](https://standards.ieee.org/ieee/802.1Q/10323/)。3 bit PCP 是 RoCEv2 无损网络 PFC 死锁治理的队列锚点（见 [NET-19](./19-rdma-rocev2-pfc.md)）；12 bit VID 扣除保留的 0 与 4095 后共提供 4094 个可用 VLAN [[4]](https://standards.ieee.org/ieee/802.1Q/10323/)，标准帧长上限同步由 1518B 扩至 1522B。
 
 线上高频错配有两类。一是宿主机配置了 `eth0.100` 打标子接口，交换机却仍设为 Access 口导致带标帧被丢弃。二是 Trunk 两端 Native VLAN 不一致：Native VLAN 帧在线缆上不带标签，若 A 端设为 VLAN 10、B 端误设为 VLAN 20，流量会静默串入错误安全域并扰乱生成树状态。生产规范应禁止业务使用 VLAN 1，跨设备 Trunk 统一强制打标。
 
 ### 2.3 STP/RSTP 的结构缺陷与三层 ToR 架构演进
 
-三层路由成环有 IP `TTL`（IPv6 `Hop Limit`）递减至 0 丢弃作为兜底。二层帧无 TTL，一旦成环，单帧广播在毫秒级内增殖并占满 100% 线速，交换机控制面 CPU 因处理广播和每秒数万次 MAC 翻转升至 100%，整片 VLAN 随之失联。
+三层路由成环有 IP `TTL`（IPv6 `Hop Limit`）递减至 0 丢弃作为备用保障。二层帧无 TTL，一旦成环，单帧广播在毫秒级内增殖并占满 100% 线速，交换机控制面 CPU 因处理广播和每秒数万次 MAC 翻转升至 100%，整片 VLAN 随之失联。
 
 IEEE 802.1D（STP）与 802.1w（RSTP）靠逻辑阻塞冗余端口维持无环树 [[5]](https://standards.ieee.org/ieee/802.1D/3387/)，在大规模机房存在两个突出局限。一是会浪费一半上联冗余带宽；二是单点控制面异常可能引发全网风暴，只要单向光纤故障或软件卡顿导致阻塞口连续 3 次漏收 BPDU，端口就会误切入转发态构成物理环路。
 
-![二层环路无 TTL 兜底，单点 BPDU 丢失即可打满上联](assets/01-l2-l3-mtu/fig-03.svg)
+![二层环路无 TTL 备用保障，单点 BPDU 丢失即可打满上联](assets/01-l2-l3-mtu/fig-03.svg)
 
 现代数据中心按 RFC 7938 在每台机柜顶交换机（ToR）终结二层：每柜独立分配 `/24` 或 `/64` 子网，ToR 向上全部运行 eBGP + ECMP 三层多路径转发 [[6]](https://datatracker.ietf.org/doc/html/rfc7938)（详见 [NET-06](./06-clos-topology.md)、[NET-07](./07-dc-bgp-bfd.md)）。即便某根机柜跳线误接成环，广播风暴也被限制在单机柜内不会跨柜扩散；需要二层互通的多租户场景则由 VXLAN + EVPN 在三层网络上按需承载（见 [NET-08](./08-overlay-evpn-dpu.md)）。
 
@@ -115,16 +115,16 @@ IEEE 802.1D（STP）与 802.1w（RSTP）靠逻辑阻塞冗余端口维持无环�
 
 ### 3.1 RFC 826 ARP、免费 ARP 与云网络限制
 
-Linux 发包查不到同子网目标 `10.0.1.25` 的邻居项时，先将待发包暂存入队列（`unres_qlen=101`），再发出目的 MAC 为 `FF:FF:FF:FF:FF:FF` 的广播 ARP 请求（`EtherType=0x0806`）[[7]](https://datatracker.ietf.org/doc/html/rfc826)。同 VLAN 所有主机网卡都会被中断唤醒，但只有目标主机单播回复 ARP Reply。
+Linux 发包查不到同子网目标 10.0.1.25 的邻居项时，先将待发包暂存入队列（`unres_qlen=101`），再发出目的 MAC 为 `FF:FF:FF:FF:FF:FF` 的广播 ARP 请求（`EtherType=0x0806`）[[7]](https://datatracker.ietf.org/doc/html/rfc826)。同 VLAN 所有主机网卡都会被中断唤醒，但只有目标主机单播回复 ARP Reply。
 
-主备高可用组件（Keepalived、MetalLB L2）切流时，会发送源目 IP 均为 VIP 的免费 ARP（GARP，RFC 5227 称 ARP Announcement）[[8]](https://datatracker.ietf.org/doc/html/rfc5227)，一次性刷新交换机 FDB 与同子网网关的旧 MAC 缓存。RFC 5227 定义的主动地址冲突检测（ACD Probe）则要求将源 IP 置为 `0.0.0.0` 以免污染邻居缓存，GARP 仅在已有冲突宿主收到时触发被动防卫。需注意公有云 VPC 虚拟网络普遍拦截二层 GARP 防欺骗，云上 VIP 切换应改调云路由 API 或 BGP。
+主备高可用组件（Keepalived、MetalLB L2）切流时，会发送源目 IP 均为 VIP 的免费 ARP（GARP，RFC 5227 称 ARP Announcement）[[8]](https://datatracker.ietf.org/doc/html/rfc5227)，一次性刷新交换机 FDB 与同子网网关的旧 MAC 缓存。RFC 5227 定义的主动地址冲突检测（ACD Probe）则要求将源 IP 置为 0.0.0.0 以免污染邻居缓存，GARP 仅在已有冲突宿主收到时触发被动防卫。需注意公有云 VPC 虚拟网络普遍拦截二层 GARP 防欺骗，云上 VIP 切换应改调云路由 API 或 BGP。
 
 ### 3.2 Linux 邻居状态机与 `gc_thresh3=1024` 硬上限溢出
 
 Linux `neighbour` 子系统用统一状态机管理 ARP 与 NDP 表项（`ip neigh show` 可见）[[9]](https://docs.kernel.org/networking/ip-sysctl.html)：
 
 - **`INCOMPLETE`**：已发请求未收应答，默认最多广播探测 `mcast_solicit=3` 次（间隔 1 s）。长期停留代表链路断、VLAN 错或对端宕机。
-- **`REACHABLE`**：有效可达态，有效期在 `base_reachable_time_ms`（默认 `30000 ms` 即 `30 s`）的 `0.5–1.5` 倍（15–45 s）间随机取值，用以防止同步重探风暴 [[9]](https://docs.kernel.org/networking/ip-sysctl.html) [[10]](https://datatracker.ietf.org/doc/html/rfc4861)。
+- **`REACHABLE`**：有效可达态，有效期在 `base_reachable_time_ms`（默认 30000 ms 即 30 s）的 0.5–1.5 倍（15–45 s）间随机取值，用以防止同步重探风暴 [[9]](https://docs.kernel.org/networking/ip-sysctl.html) [[10]](https://datatracker.ietf.org/doc/html/rfc4861)。
 - **`STALE`**：超期未确认的陈旧态（并非断连）。闲置超 `gc_stale_time=60 s` 且无引用时可被回收；一旦有包要发则沿用旧 MAC 立即发包并转入 `DELAY`。
 - **`DELAY` 与 `PROBE`**：先等待 `delay_first_probe_time=5 s`。期间若有上层 TCP 确认则直接回到 `REACHABLE`，否则进入 `PROBE` 发 `ucast_solicit=3` 次单播重探，全败则置为 `FAILED` 并丢包 [[9]](https://docs.kernel.org/networking/ip-sysctl.html) [[10]](https://datatracker.ietf.org/doc/html/rfc4861)。
 
@@ -190,7 +190,7 @@ inner MTU 8950 B, TCP MSS 8910 B, wire payload efficiency 98.58%
 
 ![1500B 下 VXLAN 吃掉 50B，巨型帧把有效率拉回 98.58%](assets/01-l2-l3-mtu/fig-06.svg)
 
-在 1500B 底网上跑 VXLAN 时，容器或虚机网卡必须显式配为 1450B（MSS 1410B），线缆有效率由 `94.93%` 降至 `91.68%`。同等条件下，GRE 为 `1476B / 1436B / 93.37%`，WireGuard 为 `1440B / 1400B / 91.03%`。若将机房 Underlay 端到端升至 9000B，裸转发有效率达 `99.14%`（MSS `8960B`），叠加 50B VXLAN 后内层 `8950B`（MSS `8910B`）仍保持 `98.58%`，且租户虚机可保留默认 1500B 免改配置。
+在 1500B 底网上跑 VXLAN 时，容器或虚机网卡必须显式配为 1450B（MSS 1410B），线缆有效率由 94.93% 降至 91.68%。同等条件下，GRE 为 `1476B / 1436B / 93.37%`，WireGuard 为 `1440B / 1400B / 91.03%`。若将机房 Underlay 端到端升至 9000B，裸转发有效率达 99.14%（MSS `8960B`），叠加 50B VXLAN 后内层 `8950B`（MSS `8910B`）仍保持 98.58%，且租户虚机可保留默认 1500B 免改配置。
 
 ### 4.3 PMTUD 黑洞成因与四道治理防线
 
@@ -227,7 +227,7 @@ net.ipv4.tcp_base_mss = 1024
 
 ## 第 5 章 · 线上反模式与典型故障拆解
 
-### 5.1 【公开事故】Cloudflare 内部 ECMP 上线导致 ICMP 错路由与 PMTUD 黑洞（`2015-02`）
+### 5.1 【公开事故】Cloudflare 内部 ECMP 上线导致 ICMP 错路由与 PMTUD 黑洞（2015-02）
 
 现象：2015 年 2 月，Cloudflare 在数据中心内部扩大使用等价多路径路由（ECMP）做服务器负载均衡后，一批通过 IP 隧道（主要是 IPv6-over-IPv4 隧道）访问服务的用户连接挂死 [[18]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)。小包握手正常，一旦服务端回传大于隧道有效载荷的响应报文，连接即卡死直至超时。
 
@@ -235,17 +235,17 @@ net.ipv4.tcp_base_mss = 1024
 
 处置：Cloudflare 分三步止损与根治：第一，对 IPv6 路径临时将出向路由 MTU 统一降至协议安全下限 `1,280 B`（`ip -6 route replace ... mtu 1280`）；第二，对 IPv4 启用 Linux RFC 4821 主动路径探测（`tcp_mtu_probing` 并将 `tcp_base_mss` 从默认 `512 B` 调至 `1,024 B`），绕开丢失的 ICMP 反馈 [[19]](https://datatracker.ietf.org/doc/html/rfc4821)；第三，研发并开源 `pmtud` 守护进程，把任意边缘节点收到的 ICMP 路径 MTU 报文广播至同组全部服务器，确保承载原连接的节点一定能收到降 MTU 通知 [[18]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)。
 
-### 5.2 【公开事故】区域 ISP 对等环路在 RSTP 与 VLAN 隔离下仍引发约 `900 Mbps` 广播风暴（NovoCom，`2019-05`）
+### 5.2 【公开事故】区域 ISP 对等环路在 RSTP 与 VLAN 隔离下仍引发约 900 Mbps 广播风暴（NovoCom，2019-05）
 
-现象：孟加拉国核心网运营商 NovoCom Limited 披露，尽管自有托管交换网全程启用快速生成树协议（RSTP），且严格执行每个对等方独占 VLAN、绝不跨口复用的隔离策略，当通过二层交换机与客户或对等 ISP 互联时，一旦对端网络出现物理环路，己方交换机 CPU 仍会冲至近 `100%`、管理 IP 失联，客户侧丢包率高达 `100%`，运维只能逐一物理拔线排查故障对等口 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
+现象：孟加拉国核心网运营商 NovoCom Limited 披露，尽管自有托管交换网全程启用快速生成树协议（RSTP），且严格执行每个对等方独占 VLAN、绝不跨口复用的隔离策略，当通过二层交换机与客户或对等 ISP 互联时，一旦对端网络出现物理环路，己方交换机 CPU 仍会冲至近 100%、管理 IP 失联，客户侧丢包率高达 100%，运维只能逐一物理拔线排查故障对等口 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
 
-定位：团队使用现网同款 BDCOM S5612 交换机复现现场——对端未开启 STP 的两台交换机（A 与 B）在 VLAN `1` 与 `200` 间成环，己方交换机 Z 仅在互联口放行 VLAN `500`、本身并不参与环路。从对端向不存在 IP 仅发起一次 `PING`，即在交换机 Z 互联口产生约 `900 Mbps` 广播风暴流量 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。因为交换机 Z 自己发出的 BPDU 未从另一端口回环，RSTP 无法判定环路而不会把该口置为 `BLK` 阻塞态；交换机 Z 虽按配置丢弃非 VLAN `500` 帧，但仍须逐帧检查 VLAN 标签后再丢弃，迅速将控制面 CPU 推满 `100%` 致整机失联 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
+定位：团队使用现网同款 BDCOM S5612 交换机复现现场——对端未开启 STP 的两台交换机（A 与 B）在 VLAN 1 与 200 间成环，己方交换机 Z 仅在互联口放行 VLAN 500、本身并不参与环路。从对端向不存在 IP 仅发起一次 `PING`，即在交换机 Z 互联口产生约 900 Mbps 广播风暴流量 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。因为交换机 Z 自己发出的 BPDU 未从另一端口回环，RSTP 无法判定环路而不会把该口置为 `BLK` 阻塞态；交换机 Z 虽按配置丢弃非 VLAN 500 帧，但仍须逐帧检查 VLAN 标签后再丢弃，迅速将控制面 CPU 推满 100% 致整机失联 [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
 
 处置：对等互联边界尽量下沉至三层路由器而非二层交换机，从根源终结广播域；确需二层对接对等交换机时，在面向客户与对等方的接口强制启用 `storm control`（风暴抑制）与 `keepalive` 保护，且自有交换网严禁关闭 STP [[21]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)。
 
 ### 5.3 【示意】故障三：`/16` 子网默认阈值导致整点 `Neighbour table overflow`
 
-现象：`172.18.0.0/16` 扁平子网扩至 1400 台主机后，监控采集机每逢整点报 5%–15% `connect: No buffer space available`。
+现象：172.18.0.0/16 扁平子网扩至 1400 台主机后，监控采集机每逢整点报 5%–15% `connect: No buffer space available`。
 
 定位：查内核日志与邻居分布：
 
@@ -268,14 +268,14 @@ $ ip -4 -s neigh show | awk '{print $NF}' | sort | uniq -c
 ![按物理错包、邻居状态、包长阶梯三步定位挂死](assets/01-l2-l3-mtu/fig-09.svg)
 
 - [ ] **1. 核对物理载波与双工速率**：执行 `ip -s -s link show dev <iface>`（或读 `/sys/class/net/<iface>/carrier_changes`）与 `ethtool <iface>`。判据：必须同具 `UP` 与 `LOWER_UP`（无 `NO-CARRIER`），速率与 `Duplex: Full` 符合预期，载波切换计数（`transns` / `carrier_changes`）不增长。
-- [ ] **2. 排查光功率与硬件 CRC 错包**：间隔 10 秒跑两次 `ethtool -S <iface> | grep -E 'crc|frame|symbol|drop|missed'` 并查 `ethtool -m <iface>`。判据：`rx_crc_errors` 与 `rx_frame_errors` 增量必为 `0`；若增长则定位为本跳光纤脏污或光模块劣化。
+- [ ] **2. 排查光功率与硬件 CRC 错包**：间隔 10 秒跑两次 `ethtool -S <iface> | grep -E 'crc|frame|symbol|drop|missed'` 并查 `ethtool -m <iface>`。判据：`rx_crc_errors` 与 `rx_frame_errors` 增量必为 0；若增长则定位为本跳光纤脏污或光模块劣化。
 - [ ] **3. 核查是否触及线速包率（pps）上限**：执行 `sar -n DEV 1 5` 观察 `rxpck/s` 与 `txpck/s`。判据：10 Gbps 口接近 `14.88 Mpps`（或单核软中断满载，见 [NET-05](./05-linux-netstack.md)）即会丢包，需排查小包冲击或启用多队列 RSS/GRO。
 - [ ] **4. 校验 802.1Q VID 与 Native VLAN 一致性**：执行 `tcpdump -ni <iface> -e -c 20 '(arp or icmp or icmp6) or (vlan and (arp or icmp or icmp6))'`。判据：核对入帧 `vlan <VID>` 标签是否与主机接口配置及交换机 Access/Trunk 放行列表、两端 Native VLAN 一致。
 - [ ] **5. 排查交换机 MAC 漂移与 STP 拓扑变更**：执行 `bridge fdb show` 并查 ToR 交换机 MAC Flapping 与 STP TC 计数。判据：同一 MAC 不得在双口间秒级横跳，非变更窗口 STP TC 计数不得上涨。
 - [ ] **6. 检查目标与网关的 ARP / NDP 状态**：执行 `ip -4 neigh show` 与 `ip -6 neigh show`。判据：正常应为 `REACHABLE`、`STALE` 或 `DELAY`；若卡在 `INCOMPLETE` 或 `FAILED`，抓包 `tcpdump -ni <iface> 'arp or icmp6'` 区分未发请求还是无应答。
 - [ ] **7. 核查邻居表容量与 `gc_thresh3` 水位**：执行 `dmesg -T | grep -i overflow`，统计 `ip -4 neigh show | wc -l` 对比 `sysctl net.ipv4.neigh.default.gc_thresh3`。判据：条目超 `gc_thresh2`（512）或出现 `overflow` 日志时，立即将 IPv4/IPv6 阈值调至 `2048 / 4096 / 8192`（4096+）。
 - [ ] **8. 校验多网卡与 VIP 节点的 ARP Flux 参数**：执行 `sysctl net.ipv4.conf.all.arp_ignore net.ipv4.conf.all.arp_announce`。判据：多同网段网卡或环回口绑 VIP 节点必须设 `arp_ignore=1` 且 `arp_announce=2`。
-- [ ] **9. 检查 IPv6 DAD 状态与 ICMPv6 放行策略**：执行 `ip -6 addr show dev <iface>` 与 `nft list ruleset`。判据：无 `dadfailed` 冲突标志，且防火墙双向放行 ICMPv6 类型 `133–136`（NDP）与类型 `2`（PTB）。
+- [ ] **9. 检查 IPv6 DAD 状态与 ICMPv6 放行策略**：执行 `ip -6 addr show dev <iface>` 与 `nft list ruleset`。判据：无 `dadfailed` 冲突标志，且防火墙双向放行 ICMPv6 类型 133–136（NDP）与类型 2（PTB）。
 - [ ] **10. 用 `DF=1` 二分探测双向真实路径 MTU**：执行 `ping -c 2 -W 1 -M do -s 1472 <dst>`（1500B）与 `-s 1422 <dst>`（1450B），巨型帧网段测 `-s 8972`（9000B），配合 `tracepath -n <dst>`（IPv6 用 `ping -6 -M do -s 1452`）。判据：`1472B` 挂而 `1422B` 通即存在 50B VXLAN 级封装；必须双向互测排除主机 9000B 与网关 1500B 不对称。
 - [ ] **11. 核对卡死连接的协商 MSS 与异常路由缓存**：执行 `ss -tni dst <dst>` 与 `ip route get <dst>`。判据：正常应满足 `mss <= 实测PMTU - 40`；若实测仅过 1450B 但 `pmtu` 仍显示 1500，证实路径拦截了 `ICMP Type 3 Code 4`。
 - [ ] **12. 落实 PLPMTUD 与网关 MSS 钳制配置**：核对主机 `sysctl net.ipv4.tcp_mtu_probing` 与隧道网关 `nft list table inet mangle`。判据：跨网主机设 `tcp_mtu_probing=1`（`tcp_base_mss=1024`），隧道网关对双向 SYN 开启 `size set rt mtu`，安全组放行 `ICMP 3/4` 与 `ICMPv6 PTB`。

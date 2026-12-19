@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "Overlay 把 1678 万租户域架在纯三层 ECMP 底座上",
+  "title": "Overlay 把 1678 万租户域架在纯三层 ECMP 基础设施上",
   "subtitle": "自顶向下为多租户逻辑平面、BGP EVPN 控制面、VTEP/DPU 封装面与 eBGP Underlay",
   "arrows": true,
   "layers": [
@@ -62,8 +62,8 @@
       ]
     },
     {
-      "name": "三层物理底座",
-      "note": "单跳 eBGP 底座",
+      "name": "三层物理基础设施",
+      "note": "单跳 eBGP 基础设施",
       "items": [
         {
           "label": "ToR 仅存 Loopback",

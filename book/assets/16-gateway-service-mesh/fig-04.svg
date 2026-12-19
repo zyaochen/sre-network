@@ -41,9 +41,9 @@
 <text x="1010" y="518.5" font-size="13" fill="#1F2329" text-anchor="end">黑洞窗）</text>
 <polyline points="1020,527 752,527" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="752,521 742,527 752,533" fill="#8F959E"/>
-<rect x="40" y="543" width="326.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="203.2" y="559.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">护栏路径：ADS 按 CDS → EDS → LDS → RDS 顺序热身</text>
-<line x1="374.3" y1="555" x2="1160" y2="555" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="543" width="351.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="215.9" y="559.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">保护机制路径：ADS 按 CDS → EDS → LDS → RDS 顺序热身</text>
+<line x1="399.8" y1="555" x2="1160" y2="555" stroke="#EFF0F1" stroke-width="1"/>
 <text x="1010" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">6. 先推 CDS 新集群并挂入 Warming 热</text>
 <text x="1010" y="613.5" font-size="13" fill="#1F2329" text-anchor="end">身态</text>
 <polyline points="1020,622 752,622" fill="none" stroke="#8F959E" stroke-width="2"/>

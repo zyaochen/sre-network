@@ -1,6 +1,6 @@
 {
   "type": "graph",
-  "title": "二层环路无 TTL 兜底，单点 BPDU 丢失即可打满上联",
+  "title": "二层环路无 TTL 备用保障，单点 BPDU 丢失即可打满上联",
   "subtitle": "大二层跨机柜洪泛扩散至全网；三层 ToR 把广播与 ARP 锁死在单机柜内",
   "source": "来源：IEEE 802.1D/802.1w 与现代 Clos 机房实践",
   "stages": [

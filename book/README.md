@@ -6,7 +6,7 @@
 
 ## 一句话主张
 
-从一根网线到跨洋骨干、再到万卡 GPU 集群，网络形态换了五轮，SRE 解决网络问题始终守住四个核心维度：查连通与寻址（包按什么规则走到哪）、算容量与排队（带宽时延积、缓冲与突发何时撑爆）、控故障域与收敛（断的时候影响多大范围、几毫秒切走且不引发全局连坐）、建可观测与护栏（在网卡、内核和交换机抓到丢包现场，不让一行路由配置撤掉全网）。
+从一根网线到跨洋骨干、再到万卡 GPU 集群，网络形态换了五轮，SRE 解决网络问题始终守住四个核心维度：查连通与寻址（包按什么规则走到哪）、算容量与排队（带宽时延积、缓冲与突发何时撑爆）、控故障域与收敛（断的时候影响多大范围、几毫秒切走且不引发全局连带受波及）、建可观测与保护机制（在网卡、内核和交换机抓到丢包现场，不让一行路由配置撤掉全网）。
 
 ![网络形态换了五轮，SRE 始终守住四个核心维度](assets/00-overview/fig-01.svg)
 
@@ -14,8 +14,8 @@
 |---|---|---|---|
 | 连通与寻址 | 二层帧、三层路由、隧道封装、容器与 RDMA 地址怎样把包送到对端 | ARP/NDP、FIB 最长前缀匹配、MTU/MSS、VNI、GID/QPN、`ip route get` | NET-01、NET-02、NET-08、NET-14 |
 | 容量与排队 | 链路何时跑不满、缓冲何时溢出、重传和反压怎样把微秒抖动放大成秒级超时 | BDP、Mathis 吞吐上限、Ring/Socket 队列、浅缓冲微突发、PFC XOFF 水线 | NET-03、NET-05、NET-09、NET-19 |
-| 故障域与收敛 | 一根光纤、一台 ToR、一个可用区坏掉影响谁，控制面多久收敛且不触发次生雪崩 | Clos 收敛比、ECMP 碰撞率、BFD（`150 ms`）、Anycast/GSLB、单元化逃逸、包喷洒 | NET-06、NET-07、NET-11、NET-12、NET-20 |
-| 可观测与护栏 | 静默丢包落在哪一层，高危路由与安全策略变更怎样防自锁 | `ss`/`ethtool`/`nstat`、eBPF（`pwru`/Hubble）、光模块 DOM/FEC、路由变更门禁 | NET-05、NET-13、NET-17、NET-20 |
+| 故障域与收敛 | 一根光纤、一台 ToR、一个可用区坏掉影响谁，控制面多久收敛且不触发次生雪崩 | Clos 收敛比、ECMP 碰撞率、BFD（150 ms）、Anycast/GSLB、单元化逃逸、包喷洒 | NET-06、NET-07、NET-11、NET-12、NET-20 |
+| 可观测与保护机制 | 静默丢包落在哪一层，高危路由与安全策略变更怎样防自锁 | `ss`/`ethtool`/`nstat`、eBPF（`pwru`/Hubble）、光模块 DOM/FEC、路由变更校验 | NET-05、NET-13、NET-17、NET-20 |
 
 ## 篇目
 
@@ -35,8 +35,8 @@
 | 10 | 多数据中心 | [跨机房互联与骨干网：光层 DWDM、专线、MPLS TE 与 SRv6](./10-dci-backbone-srv6.md) | 9 | 3.4 万 |
 | 11 | 多数据中心 | [互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md) | 9 | 3.1 万 |
 | 12 | 多数据中心 | [多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md) | 9 | 3.2 万 |
-| 13 | 多数据中心 | [边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md) | 9 | 3.0 万 |
-| 14 | 云原生 | [容器网络底座：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) | 9 | 3.6 万 |
+| 13 | 多数据中心 | [边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md) | 9 | 3.0 万 |
+| 14 | 云原生 | [容器网络基础设施：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) | 9 | 3.6 万 |
 | 15 | 云原生 | [Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md) | 9 | 3.6 万 |
 | 16 | 云原生 | [南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md) | 9 | 3.6 万 |
 | 17 | 云原生 | [云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md) | 9 | 3.3 万 |
@@ -67,17 +67,17 @@
 
 | 主题 | 在这里 | 在别处 |
 |---|---|---|
-| 可靠性目标、度量、事故、变更与 Agent 闭环 | 只写网络层的收敛、切流、灰度门禁与排障动作 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
+| 可靠性目标、度量、事故、变更与 Agent 完整链路 | 只写网络层的收敛、切流、灰度校验与排障动作 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
 | Linux 内核、NUMA/KVM 虚拟化、容器运行时、K8s 混部与 AI 节点系统 | NET-05、NET-08、NET-14 只讲内核收发包栈、DPU 网络卸载与 Netns 数据面 | [SRE-System](https://zyaochen.github.io/sre-system/) |
-| B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据底座 | NET-12 只算跨地域光速时延下限与网络切流，不展开存储复制与多写冲突 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
+| B+Tree/LSM 引擎、Raft/etcd 共识、数据库多活、缓存/流存储与 AI 数据基础设施 | NET-12 只算跨地域光速时延下限与网络切流，不展开存储复制与多写冲突 | [SRE-Data](https://zyaochen.github.io/sre-data/) |
 | PKI/mTLS 证书防雪崩、零信任与 KMS/Vault、内核 eBPF 安全、供应链与 GPU 机密计算 | NET-04、NET-13、NET-16、NET-17 只讲 TLS 握手时延、DDoS 清洗、网格数据面与 NetworkPolicy 转发 | [SRE-Security](https://zyaochen.github.io/sre-security/) |
 | 直方图与 OTel 采集背压、TSDB 高基数治理、列式日志/尾部采样、持续剖析与 FinOps | NET-05、NET-17、NET-20 只讲网卡/内核计数器、eBPF 丢包追踪与光模块 DOM/FEC 遥测 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) |
-| 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | NET-11、NET-13 只讲全局调度与网络变更护栏，限流、重试、熔断与切流控制器本身外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
-| 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环 | NET-06、NET-10 只讲机房网络拓扑与光缆路由的故障域，供电、制冷与选址外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
+| 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 | NET-11、NET-13 只讲全局调度与网络变更保护机制，限流、重试、熔断与切流控制器本身外链 | [SRE-Control](https://zyaochen.github.io/sre-control/) |
+| 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修完整链路 | NET-06、NET-10 只讲机房网络拓扑与光缆路由的故障域，供电、制冷与选址外链 | [SRE-Facility](https://zyaochen.github.io/sre-facility/) |
 | GPU 算力池化、万卡训练编排、在线推理显存、模型网关与 Agent 平台运维 | NET-18–20 只讲 GPU Fabric 拓扑与 RoCEv2/IB 拥塞，训练调度与推理控制面外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
 | JVM/Go/Python/Node.js 内存与 GC、应用侧 HTTP/gRPC/DNS/TLS 客户端 SDK 与进程内并发 | NET-03、NET-04、NET-16 聚焦协议机制与服务端网关，应用客户端连接池与编解码外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
-| IaC 状态管理、CI/CD 自依赖、GitOps 多集群、容量压测与区域级冷启动 | NET-11、NET-13 只讲网络切流与路由变更护栏，全栈交付平台与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
-| 全球多 CDN 调度、HTTP 缓存与源站防线、V8/Wasm 边缘计算、移动端弱网与离线同步、95 计费 FinOps | NET-11 讲骨干 BGP 与 Anycast 网络底座，上层边缘内容分发、多 CDN 切流与端侧韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
+| IaC 状态管理、CI/CD 自依赖、GitOps 多集群、容量压测与区域级冷启动 | NET-11、NET-13 只讲网络切流与路由变更保护机制，全栈交付平台与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
+| 全球多 CDN 调度、HTTP 缓存与源站防线、V8/Wasm 边缘计算、移动端弱网与离线同步、95 计费 FinOps | NET-11 讲骨干 BGP 与 Anycast 网络基础设施，上层边缘内容分发、多 CDN 切流与端侧韧性外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | PCIe / NVLink 硬件细节、CUDA 内核、NCCL 源码与 GPU 硬件可靠性 | NET-18 至 NET-20 聚焦集群网络拓扑、RoCEv2/IB、包喷洒与网络侧排障 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/) 第 11、13、17、18、20 章 |
 | PD 分离推理调度器、NIXL / Mooncake 引擎内部实现 | NET-20 算清 KV Cache 跨网传输带宽与时延需求 | [从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) 第 14、15 章，[LLM 系列](https://zyaochen.github.io/llm-atlas/) LLM-71 |
 | nginx 四层/七层代理配置与源码实现 | NET-04、NET-16 讲协议层与云原生 Gateway API 选型 | [nginx 运维、开发与云原生](https://zyaochen.github.io/nginx-devops/) |

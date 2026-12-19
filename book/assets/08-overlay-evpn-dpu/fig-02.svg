@@ -22,7 +22,7 @@
 <text x="727.7" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内层 MTU</text>
 <text x="903.5" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内层 TCP MSS</text>
 <text x="1080.9" y="225" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">有效载荷率</text>
-<text x="58" y="267.9" font-size="14" fill="#1F2329">原生 IPv4（1500 B 底座）</text>
+<text x="58" y="267.9" font-size="14" fill="#1F2329">原生 IPv4（1500 B 基础设施）</text>
 <text x="571.2" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">0 B</text>
 <text x="727.7" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">1500 B</text>
 <text x="903.5" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">1460 B</text>
@@ -37,7 +37,7 @@
 <text x="727.7" y="351.9" font-size="14" fill="#1F2329" text-anchor="middle">1430 B</text>
 <text x="903.5" y="351.9" font-size="14" fill="#1F2329" text-anchor="middle">1390 B</text>
 <text x="1080.9" y="351.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">90.38%</text>
-<text x="58" y="393.9" font-size="14" fill="#1F2329">IPv4 VXLAN + 巨型帧（9000 B 底座）</text>
+<text x="58" y="393.9" font-size="14" fill="#1F2329">IPv4 VXLAN + 巨型帧（9000 B 基础设施）</text>
 <text x="571.2" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">50 B</text>
 <text x="727.7" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">8950 B</text>
 <text x="903.5" y="393.9" font-size="14" fill="#1F2329" text-anchor="middle">8910 B</text>

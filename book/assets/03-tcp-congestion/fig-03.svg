@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
 <rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TIME_WAIT 属正常护栏，CLOSE_WAIT 堆积必是进程漏关句柄</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TIME_WAIT 属正常保护机制，CLOSE_WAIT 堆积必是进程漏关句柄</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">四次挥手阶段三类常见滞留状态的触发方、Linux 默认时长与处置方式</text>
 <rect x="40" y="128" width="1120" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
@@ -22,7 +22,7 @@
 <text x="201.4" y="196.9" font-size="14" fill="#1F2329">主动关连</text>
 <text x="201.4" y="218.9" font-size="14" fill="#1F2329">接方</text>
 <text x="328.3" y="207.9" font-size="14" fill="#1F2329">60 s</text>
-<text x="548.3" y="207.9" font-size="14" fill="#1F2329">防旧包串入新五元组并兜底末次 ACK</text>
+<text x="548.3" y="207.9" font-size="14" fill="#1F2329">防旧包串入新五元组并备用保障末次 ACK</text>
 <text x="910.1" y="196.9" font-size="14" fill="#1F2329">出向客户端开</text>
 <text x="910.1" y="218.9" font-size="14" fill="#1F2329">tcp_tw_reuse=1</text>
 <text x="58" y="258.9" font-size="14" fill="#D83931" font-weight="bold">CLOSE_WA</text>

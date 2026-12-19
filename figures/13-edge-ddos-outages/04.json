@@ -1,7 +1,7 @@
 {
   "type": "flow",
   "title": "HTTP/2 Rapid Reset 靠秒发 RST_STREAM 绕开并发上限",
-  "subtitle": "CVE-2023-44487 攻击链路：利用流取消与后端执行的时间差，在单连接上打穿并发流门禁",
+  "subtitle": "CVE-2023-44487 攻击链路：利用流取消与后端执行的时间差，在单连接上压垮并发流校验机制",
   "numbered": true,
   "steps": [
     {

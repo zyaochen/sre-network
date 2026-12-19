@@ -52,7 +52,7 @@
   ],
   "callout": {
     "label": "溢出红线",
-    "text": "三可用区单区故障或缩容时，若全网日常水位高于 66.7% 仍强制锁死本区不跨区溢出，局部副本将瞬间打穿 1024 阈值雪崩",
+    "text": "三可用区单区故障或缩容时，若全网日常水位高于 66.7% 仍强制锁死本区不跨区溢出，局部副本将瞬间压垮 1024 阈值雪崩",
     "tone": "risk"
   },
   "source": "来源：Kubernetes KEP-4444、Envoy Circuit Breakers / Outlier Detection 规范与本文算例"

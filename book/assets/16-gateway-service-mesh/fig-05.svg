@@ -5,7 +5,7 @@
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
 <text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">溢出红线：</text>
-<text x="148" y="155.9" font-size="14" fill="#1F2329">三可用区单区故障或缩容时，若全网日常水位高于 66.7% 仍强制锁死本区不跨区溢出，局部副本将瞬间打穿 1024 阈值雪崩</text>
+<text x="148" y="155.9" font-size="14" fill="#1F2329">三可用区单区故障或缩容时，若全网日常水位高于 66.7% 仍强制锁死本区不跨区溢出，局部副本将瞬间压垮 1024 阈值雪崩</text>
 <rect x="40" y="198" width="179.2" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="224" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
 <text x="195.2" y="228.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>

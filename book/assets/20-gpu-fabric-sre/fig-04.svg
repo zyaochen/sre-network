@@ -37,7 +37,7 @@
 <text x="618" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">靠间隙规避乱序</text>
 <line x1="371" y1="342" x2="618" y2="342" stroke="#EFF0F1" stroke-width="1"/>
 <text x="371" y="366" font-size="14" fill="#646A73">无损</text>
-<text x="618" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仍需 PFC 兜底</text>
+<text x="618" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仍需 PFC 备用保障</text>
 <line x1="371" y1="380" x2="618" y2="380" stroke="#EFF0F1" stroke-width="1"/>
 <text x="371" y="404" font-size="14" fill="#646A73">利用率</text>
 <text x="618" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">75%–85%</text>

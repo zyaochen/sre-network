@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 549" width="1300" height="549">
 <rect x="0" y="0" width="1300" height="549" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">大流量优先走 PNI 与 IXP，付费 Transit 兜底全球长尾可达</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">大流量优先走 PNI 与 IXP，付费 Transit 备用保障全球长尾可达</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三类自治系统外部互联方式在结算成本、可达范围、拥塞隔离与 BGP 出向优先级上的工程分工</text>
 <rect x="40" y="128" width="390.7" height="301" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
-<rect x="312.3" y="148" width="98.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="361.5" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">长尾可达兜底</text>
+<rect x="286.9" y="148" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="348.8" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">长尾可达备用保障</text>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
-<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">付费 IP Transit</text>
-<text x="90" y="191.6" font-size="13" fill="#646A73">向上游购买全球全表转接</text>
+<text x="90" y="166.3" font-size="18" fill="#646A73" font-weight="bold" data-role="card-title">付费 IP Transit</text>
+<text x="90" y="188.6" font-size="13" fill="#646A73">向上游购买全球全表转接</text>
 <line x1="60" y1="213" x2="410.7" y2="213" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="247" font-size="14" fill="#646A73">结算模式</text>
 <text x="410.7" y="247" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">95 峰值计费 ($/Mbps)</text>

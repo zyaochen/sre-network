@@ -18,7 +18,7 @@
 <text x="287.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">时长与影响面</text>
 <text x="527.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">直接触发动作</text>
 <text x="676.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">全局级联放大机制</text>
-<text x="952.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心护栏</text>
+<text x="952.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心保护机制</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">Cloudflare</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">(2020-07-17)</text>
 <text x="287.8" y="207.9" font-size="14" fill="#1F2329">27 min / 流量跌 50%</text>

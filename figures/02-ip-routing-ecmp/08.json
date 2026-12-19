@@ -1,6 +1,6 @@
 {
   "type": "sequence",
-  "title": "Happy Eyeballs 用 250 ms 兜底掩盖了 IPv6 路由黑洞",
+  "title": "Happy Eyeballs 用 250 ms 备用保障掩盖了 IPv6 路由黑洞",
   "subtitle": "RFC 8305 双栈竞速时序：应用层请求全部成功，但每次新建连接凭空多出 250 ms 延迟",
   "source": "来源：RFC 8305（Happy Eyeballs v2）定时器规范",
   "actors": [

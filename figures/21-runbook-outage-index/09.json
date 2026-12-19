@@ -1,7 +1,7 @@
 {
   "type": "matrix",
   "title": "按爆炸半径与发生频率四象限排定季度网络演练优先级",
-  "subtitle": "高频大域故障靠自动化闭环月度演练，低频全网瘫痪靠硬门禁与独立带外保障",
+  "subtitle": "高频大域故障靠自动化完整链路月度演练，低频全网瘫痪靠强制校验与独立带外保障",
   "x": {
     "label": "故障发生频率",
     "low": "低频（年际）",
@@ -14,7 +14,7 @@
   },
   "quadrants": [
     {
-      "title": "象限 II：全网灭顶灾（CI 硬门禁 + 半年带外演练）",
+      "title": "象限 II：全网灭顶灾（CI 强制校验 + 半年带外演练）",
       "tone": "risk",
       "items": [
         "BGP 裸 accept 与删过滤器（Batfish + max-prefix）",
@@ -37,7 +37,7 @@
       "items": [
         "双专线 KMZ 同沟审计（出局井异向且间距 > 500 m）",
         "VXLAN/GENEVE 巨型帧与 MSS 钳制端到端核验",
-        "AI 节点 PCIe Gen5 x16 与 PIX 亲和矩阵门禁"
+        "AI 节点 PCIe Gen5 x16 与 PIX 亲和矩阵校验机制"
       ]
     },
     {

@@ -32,7 +32,7 @@
     },
     {
       "when": "第 4 代 · 2017–2026",
-      "title": "云厂商 SmartNIC / DPU / IPU 独立底座",
+      "title": "云厂商 SmartNIC / DPU / IPU 独立基础设施",
       "lines": [
         "AWS Nitro、Google Titanium、NVIDIA BlueField 规模落地",
         "封装、加密、有状态安全组全下沉，裸金属与虚机控制面统一"

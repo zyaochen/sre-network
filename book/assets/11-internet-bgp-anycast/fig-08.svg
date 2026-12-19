@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 526" width="1200" height="526">
 <rect x="0" y="0" width="1200" height="526" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">晚高峰 8% 丢包逃生：双向迁流必须锁死最少活跃 PoP 防自锁</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单条对等口 8% 丢包会把 60 ms RTT 的单流 TCP 压垮至 0.69 Mbps，须按六步闭环安全绕行</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单条对等口 8% 丢包会把 60 ms RTT 的单流 TCP 压垮至 0.69 Mbps，须按六步完整链路安全绕行</text>
 <rect x="40" y="128" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
 <rect x="40" y="128" width="4" height="46" rx="2" fill="#F54A45"/>
 <text x="60" y="155.9" font-size="14" fill="#D83931" font-weight="bold">结论：</text>
@@ -45,7 +45,7 @@
 <rect x="480" y="366" width="240" height="96" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
 <circle cx="700" cy="388" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
 <text x="700" y="392.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">5</text>
-<text x="496" y="397.9" font-size="14" fill="#1F2329" font-weight="bold">防自锁熔断门禁</text>
+<text x="496" y="397.9" font-size="14" fill="#1F2329" font-weight="bold">防自锁熔断校验机制</text>
 <text x="496" y="420.6" font-size="13" fill="#646A73">存活 PoP 触及 75% 底线立即冻</text>
 <text x="496" y="440.6" font-size="13" fill="#646A73">结撤销</text>
 <rect x="100" y="366" width="240" height="96" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
@@ -54,6 +54,6 @@
 <text x="116" y="397.9" font-size="14" fill="#1F2329" font-weight="bold">外部探针验收</text>
 <text x="116" y="420.6" font-size="13" fill="#646A73">RIPE Atlas 核验丢包率回落 ＜</text>
 <text x="116" y="440.6" font-size="13" fill="#646A73">0.1%</text>
-<text x="600" y="336.3" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">最少 75% PoP 在线护栏</text>
+<text x="600" y="336.3" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">最少 75% PoP 在线保护机制</text>
 <text x="40" y="502" font-size="12" fill="#646A73" data-role="source">来源：Mathis 公式复算、RFC 8326、RFC 7999 与大型 CDN 流量逃逸工程实践</text>
 </svg>
