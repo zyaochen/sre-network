@@ -1,0 +1,84 @@
+{
+  "type": "sequence",
+  "title": "配置校验与陈旧缓存阻断 DNS 与 xDS 级联雪崩回路",
+  "subtitle": "对比无防护时的上游中断黑洞与 NACK 重试风暴（上半段），以及 serve_stale 与退避限流后的稳态收敛（下半段）",
+  "actors": [
+    {
+      "name": "数据面实例",
+      "sub": "Pod / 10,000 Envoy",
+      "tone": "base"
+    },
+    {
+      "name": "CoreDNS / 缓存",
+      "sub": "cache 30 / serve_stale",
+      "tone": "main"
+    },
+    {
+      "name": "Istiod 控制面",
+      "sub": "5 副本 / Webhook",
+      "tone": "contrast"
+    },
+    {
+      "name": "上游依赖",
+      "sub": "API Server / VPC DNS",
+      "tone": "risk"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "无防护回路：缓存过期与 NACK 重试放大拖垮控制面"
+    },
+    {
+      "at": 4,
+      "label": "防护回路：RFC 8767 陈旧续命 + 准入校验与指数退避"
+    }
+  ],
+  "messages": [
+    {
+      "from": "上游依赖",
+      "to": "CoreDNS / 缓存",
+      "text": "1. 上游中断 120 s；cache 30 s 过期后 90 s 全返 SERVFAIL"
+    },
+    {
+      "from": "Istiod 控制面",
+      "to": "数据面实例",
+      "text": "2. 误配 CRD 下发非法 xDS 快照至 10,000 Envoy"
+    },
+    {
+      "from": "数据面实例",
+      "to": "Istiod 控制面",
+      "text": "3. 无退避 NACK 重试洪峰 20,000 req/s（4,000/副本）",
+      "reply": true
+    },
+    {
+      "from": "Istiod 控制面",
+      "to": "上游依赖",
+      "text": "4. 控制面 OOM 重启，全量重连与冷启动雪崩"
+    },
+    {
+      "from": "CoreDNS / 缓存",
+      "to": "数据面实例",
+      "text": "5. serve_stale 300 s 续命，完整遮蔽 120 s 上游抖动（0 s 黑洞）",
+      "reply": true
+    },
+    {
+      "from": "上游依赖",
+      "to": "Istiod 控制面",
+      "text": "6. 准入 Webhook 在落库前拦截非法 VirtualService / EnvoyFilter"
+    },
+    {
+      "from": "数据面实例",
+      "to": "Istiod 控制面",
+      "text": "7. 瞬态断连按 0.5–30 s 指数退避加抖动，请求压至 666.7/s（-96.7%）",
+      "reply": true
+    },
+    {
+      "from": "Istiod 控制面",
+      "to": "数据面实例",
+      "text": "8. 单副本负载 133.3/s 平稳吸收，服务发现零中断",
+      "reply": true
+    }
+  ],
+  "source": "来源：calc/23.py Model 4、RFC 8767（Serve Stale）与 Envoy xDS NACK 规范"
+}

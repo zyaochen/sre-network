@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">服务发现风暴集中在 DNS 放大、内核竞态与 xDS 推送</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从应用解析器到宿主机内核、集群 DNS 与网格控制面，四层串联形成规模化放大链路</text>
+<rect x="40" y="128" width="755.8" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#D46B08" font-weight="bold">应用与解析器层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">glibc / musl</text>
+<rect x="280" y="144" width="243.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="402" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ndots:5 搜索域放大</text>
+<text x="402" y="187" font-size="12" fill="#646A73" text-anchor="middle">外域双栈 8×–10× 废查询</text>
+<rect x="535.9" y="144" width="243.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="657.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">并发 A+AAAA 与重试</text>
+<text x="657.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认 timeout:5 引发 5 s 悬崖</text>
+<polyline points="417.9,219 417.9,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="411.9,231 417.9,241 423.9,231" fill="#8F959E"/>
+<rect x="40" y="244" width="755.8" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#D83931" font-weight="bold">宿主机转发与内核层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">conntrack / eBPF</text>
+<rect x="280" y="260" width="243.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="402" y="283" font-size="14" fill="#1F2329" text-anchor="middle">UDP DNAT 确认竞态</text>
+<text x="402" y="303" font-size="12" fill="#646A73" text-anchor="middle">同源口多核争抢 insert_failed</text>
+<rect x="535.9" y="260" width="243.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="657.9" y="283" font-size="14" fill="#1F2329" text-anchor="middle">本地缓存与 Socket-LB</text>
+<text x="657.9" y="303" font-size="12" fill="#646A73" text-anchor="middle">NOTRACK 免表 + TCP 回源</text>
+<polyline points="417.9,335 417.9,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="411.9,347 417.9,357 423.9,347" fill="#8F959E"/>
+<rect x="40" y="360" width="755.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#245BDB" font-weight="bold">集群 DNS 服务层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">CoreDNS / VPC</text>
+<rect x="280" y="376" width="243.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="402" y="399" font-size="14" fill="#1F2329" text-anchor="middle">正负缓存与陈旧续命</text>
+<text x="402" y="419" font-size="12" fill="#646A73" text-anchor="middle">denial 防穿透 + serve_stale</text>
+<rect x="535.9" y="376" width="243.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="657.9" y="399" font-size="14" fill="#1F2329" text-anchor="middle">云 VPC 解析器 PPS 上限</text>
+<text x="657.9" y="419" font-size="12" fill="#646A73" text-anchor="middle">单 ENI 1,024 PPS 易遭打满</text>
+<polyline points="417.9,451 417.9,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="411.9,463 417.9,473 423.9,463" fill="#8F959E"/>
+<rect x="40" y="476" width="755.8" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#2EA121" font-weight="bold">网格控制面发现层</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">API Server / Istiod</text>
+<rect x="280" y="492" width="245.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="402.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">EndpointSlice 分片监听</text>
+<text x="402.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">单次变更扇出从 7.5 GB 降至 150 MB</text>
+<rect x="537.8" y="492" width="242" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="658.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Delta xDS 与 Sidecar 隔离</text>
+<text x="658.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">消解 O(N×M) 全量推送与 NACK 风暴</text>
+<rect x="807.8" y="128" width="352.2" height="436" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="983.9" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四维治理与观测抓手</text>
+<rect x="823.8" y="184" width="320.2" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="983.9" y="211" font-size="14" fill="#1F2329" text-anchor="middle">连通寻址：FQDN、ndots:2 与 EndpointSlice</text>
+<rect x="823.8" y="238" width="320.2" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="983.9" y="265" font-size="14" fill="#1F2329" text-anchor="middle">容量排队：CoreDNS QPS 与 xDS 出口带宽</text>
+<rect x="823.8" y="292" width="320.2" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="983.9" y="319" font-size="14" fill="#1F2329" text-anchor="middle">故障收敛：debounce、退避与 serve_stale</text>
+<rect x="823.8" y="346" width="320.2" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="983.9" y="373" font-size="14" fill="#1F2329" text-anchor="middle">可观测排查：conntrack -S 与 proxy-status</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes DNS / EndpointSlice、CoreDNS 与 Envoy xDS 协议架构汇总</text>
+</svg>

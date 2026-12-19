@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 822" width="1200" height="822">
+<rect x="0" y="0" width="1200" height="822" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">配置校验与陈旧缓存阻断 DNS 与 xDS 级联雪崩回路</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比无防护时的上游中断黑洞与 NACK 重试风暴（上半段），以及 serve_stale 与退避限流后的稳态收敛（下半段）</text>
+<line x1="180" y1="186" x2="180" y2="758" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">数据面实例</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Pod / 10,000 Envoy</text>
+<line x1="460" y1="186" x2="460" y2="758" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">CoreDNS / 缓存</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">cache 30 / serve_stale</text>
+<line x1="740" y1="186" x2="740" y2="758" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">Istiod 控制面</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">5 副本 / Webhook</text>
+<line x1="1020" y1="186" x2="1020" y2="758" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">上游依赖</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">API Server / VPC DNS</text>
+<rect x="40" y="204" width="316.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="198.1" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">无防护回路：缓存过期与 NACK 重试放大拖垮控制面</text>
+<line x1="364.2" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">1. 上游中断 120 s；cache 30 s 过期后</text>
+<text x="1010" y="274.6" font-size="13" fill="#1F2329" text-anchor="end">90 s 全返 SERVFAIL</text>
+<polyline points="1020,283 472,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,277 462,283 472,289" fill="#8F959E"/>
+<text x="730" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">2. 误配 CRD 下发非法 xDS 快照至</text>
+<text x="730" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">10,000 Envoy</text>
+<polyline points="740,344 192,344" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,338 182,344 192,350" fill="#8F959E"/>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">3. 无退避 NACK 重试洪峰 20,000 req/s</text>
+<text x="190" y="396.6" font-size="13" fill="#1F2329">（4,000/副本）</text>
+<polyline points="180,405 728,405" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,399 738,405 728,411" fill="#8F959E"/>
+<text x="750" y="437.6" font-size="13" fill="#1F2329">4. 控制面 OOM 重启，全量重连与冷启动</text>
+<text x="750" y="457.6" font-size="13" fill="#1F2329">雪崩</text>
+<polyline points="740,466 1008,466" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,460 1018,466 1008,472" fill="#8F959E"/>
+<rect x="40" y="482" width="326.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="203" y="498.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">防护回路：RFC 8767 陈旧续命 + 准入校验与指数退避</text>
+<line x1="374.1" y1="494" x2="1160" y2="494" stroke="#EFF0F1" stroke-width="1"/>
+<text x="450" y="532.5" font-size="13" fill="#1F2329" text-anchor="end">5. serve_stale 300 s 续命，完整遮蔽</text>
+<text x="450" y="552.5" font-size="13" fill="#1F2329" text-anchor="end">120 s 上游抖动（0 s 黑洞）</text>
+<polyline points="460,561 192,561" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,555 182,561 192,567" fill="#8F959E"/>
+<text x="1010" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">6. 准入 Webhook 在落库前拦截非法</text>
+<text x="1010" y="613.5" font-size="13" fill="#1F2329" text-anchor="end">VirtualService / EnvoyFilter</text>
+<polyline points="1020,622 752,622" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,616 742,622 752,628" fill="#8F959E"/>
+<text x="190" y="654.5" font-size="13" fill="#1F2329">7. 瞬态断连按 0.5–30 s 指数退避加抖</text>
+<text x="190" y="674.5" font-size="13" fill="#1F2329">动，请求压至 666.7/s（-96.7%）</text>
+<polyline points="180,683 728,683" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,677 738,683 728,689" fill="#8F959E"/>
+<text x="730" y="715.5" font-size="13" fill="#1F2329" text-anchor="end">8. 单副本负载 133.3/s 平稳吸收，服务</text>
+<text x="730" y="735.5" font-size="13" fill="#1F2329" text-anchor="end">发现零中断</text>
+<polyline points="740,744 192,744" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,738 182,744 192,750" fill="#8F959E"/>
+<text x="40" y="798" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 4、RFC 8767（Serve Stale）与 Envoy xDS NACK 规范</text>
+</svg>

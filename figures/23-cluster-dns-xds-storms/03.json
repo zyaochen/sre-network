@@ -1,0 +1,48 @@
+{
+  "type": "line",
+  "title": "CoreDNS 扩容令并发 UDP 跨副本竞态率升至 97%",
+  "subtitle": "随 CoreDNS 副本数 R 增加，同源口并发 A/AAAA 落到不同后端的概率 (R-1)/R 与单次查询 5 s 超时率（示意算例）",
+  "x": {
+    "labels": ["R=2", "R=4", "R=10", "R=20", "R=35"],
+    "title": "CoreDNS 后端副本数 R"
+  },
+  "y": {
+    "title": "跨副本碰撞率 (%)",
+    "min": 0,
+    "max": 100,
+    "unit": "%"
+  },
+  "series": [
+    {
+      "name": "并发 A/AAAA 落不同副本概率 (R-1)/R",
+      "values": [50.0, 75.0, 90.0, 95.0, 97.14],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "ndots:5 五轮搜索 5s 超时率×10（示意）",
+      "values": [12.4, 18.6, 22.3, 23.5, 24.1],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "ndots:2 单轮直查 5s 超时率×10（示意）",
+      "values": [2.5, 3.8, 4.5, 4.7, 4.9],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 4,
+      "text": "R=35 时 97.14% 落异副本"
+    },
+    {
+      "series": 1,
+      "index": 2,
+      "text": "R=10 时实际 2.23% 触 5s 超时"
+    }
+  ],
+  "source": "来源：calc/23.py Model 2（假设并发窗口重叠率 0.5%，两条超时率曲线按 ×10 缩放以便同轴展示）"
+}

@@ -1,0 +1,57 @@
+{
+  "type": "bars",
+  "title": "ndots:2 配本地缓存把 CoreDNS QPS 压低 96.6%",
+  "subtitle": "5,000 节点 / 100,000 Pod 集群（200,000 逻辑查询/s，4 搜索域双栈）中心 CoreDNS 承受 QPS（对数刻度，算例）",
+  "unit": " QPS",
+  "log": true,
+  "rows": [
+    {
+      "label": "默认 ndots:5（4 搜索域，无本地缓存）",
+      "value": 1460000,
+      "tone": "risk",
+      "note": "需 70 vCPU / 35 Pod"
+    },
+    {
+      "label": "默认 ndots:5（3 搜索域，无 VPC 域）",
+      "value": 1220000,
+      "tone": "risk",
+      "note": "外部放大 8×"
+    },
+    {
+      "label": "调优 ndots:2（外部 2 点域名直查）",
+      "value": 500000,
+      "tone": "contrast",
+      "note": "-65.75%，12 Pod"
+    },
+    {
+      "label": "全量 FQDN 尾点（零搜索域浪费）",
+      "value": 400000,
+      "tone": "contrast",
+      "note": "-72.60%，10 Pod"
+    },
+    {
+      "label": "ndots:2 + NodeLocal（80% 命中）",
+      "value": 100000,
+      "tone": "main",
+      "note": "-93.15%，3 Pod"
+    },
+    {
+      "label": "ndots:2 + NodeLocal（90% 命中）",
+      "value": 50000,
+      "tone": "good",
+      "note": "-96.58%，3 Pod"
+    },
+    {
+      "label": "ndots:2 + NodeLocal（95% 命中）",
+      "value": 25000,
+      "tone": "good",
+      "note": "-98.29%，3 Pod"
+    }
+  ],
+  "callout": {
+    "label": "浪费占比",
+    "text": "基线 1,460,000 QPS 中有 1,060,000 QPS（72.60%）是注定返回 NXDOMAIN 的搜索域废查询",
+    "tone": "risk"
+  },
+  "source": "来源：calc/23.py Model 1 复算（CoreDNS 按 30,000 QPS/核、70% 目标水位估算）"
+}

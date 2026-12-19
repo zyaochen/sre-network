@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 454" width="1200" height="454">
+<rect x="0" y="0" width="1200" height="454" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Pod 滚动如何经控制面放大为全量 xDS 推送风暴</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1,000 Pod 在 60 s 内滚动产生 2,000 次端点事件，对比无裁剪 SotW 与 Sidecar + Delta 收敛路径（算例）</text>
+<text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">工作负载变更源</text>
+<text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">API Server 监听层</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">控制面防抖聚合</text>
+<text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">推送模式分岔</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">10G 网卡收敛结果</text>
+<polyline points="191.2,274 269.2,274" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,268 279.2,274 269.2,280" fill="#8F959E"/>
+<polyline points="434.4,274 512.4,274" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,268 522.4,274 512.4,280" fill="#8F959E"/>
+<polyline points="677.6,274 718.6,274 718.6,211 755.6,211" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,205 765.6,211 755.6,217" fill="#8F959E"/>
+<polyline points="677.6,274 718.6,274 718.6,337 755.6,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,331 765.6,337 755.6,343" fill="#8F959E"/>
+<polyline points="920.8,211 998.8,211" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,205 1008.8,211 998.8,217" fill="#8F959E"/>
+<polyline points="920.8,337 998.8,337" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,331 1008.8,337 998.8,343" fill="#8F959E"/>
+<rect x="40" y="221" width="147.2" height="106" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="248.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1,000 Pod</text>
+<text x="113.6" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">滚动</text>
+<text x="113.6" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">60 s 内 2,000 端点事</text>
+<text x="113.6" y="309.7" font-size="12" fill="#646A73" text-anchor="middle">件 (33.33/s)</text>
+<rect x="283.2" y="221" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="356.8" y="248.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">EndpointSlic</text>
+<text x="356.8" y="270.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">e</text>
+<text x="356.8" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">100 端点/片，扇出</text>
+<text x="356.8" y="309.7" font-size="12" fill="#646A73" text-anchor="middle">150 MB (-98%)</text>
+<rect x="526.4" y="221" width="147.2" height="106" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="600" y="248.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Istiod</text>
+<text x="600" y="270.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Debounce</text>
+<text x="600" y="290.7" font-size="12" fill="#646A73" text-anchor="middle">after=100 ms,</text>
+<text x="600" y="309.7" font-size="12" fill="#646A73" text-anchor="middle">max=10 s → 6 波</text>
+<rect x="769.6" y="158" width="147.2" height="106" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无裁剪 SotW</text>
+<text x="843.2" y="207.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全量</text>
+<text x="843.2" y="227.7" font-size="12" fill="#646A73" text-anchor="middle">3.0 MB × 10,000 代</text>
+<text x="843.2" y="246.7" font-size="12" fill="#646A73" text-anchor="middle">理 = 30.0 GB/波</text>
+<rect x="769.6" y="284" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="311.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Sidecar +</text>
+<text x="843.2" y="333.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Delta xDS</text>
+<text x="843.2" y="353.7" font-size="12" fill="#646A73" text-anchor="middle">2.0 KB × 1,000 代理</text>
+<text x="843.2" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">= 2.0 MB/波</text>
+<rect x="1012.8" y="158" width="147.2" height="106" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1086.4" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">24.0 Gbps 队</text>
+<text x="1086.4" y="207.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">列积压</text>
+<text x="1086.4" y="227.7" font-size="12" fill="#646A73" text-anchor="middle">发满 10G 需 24 s ＞</text>
+<text x="1086.4" y="246.7" font-size="12" fill="#646A73" text-anchor="middle">10 s 周期</text>
+<rect x="1012.8" y="284" width="147.2" height="106" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1086.4" y="311.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1.6 Mbps 亚秒</text>
+<text x="1086.4" y="333.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">收敛</text>
+<text x="1086.4" y="353.7" font-size="12" fill="#646A73" text-anchor="middle">带宽压低 15,000×，</text>
+<text x="1086.4" y="372.7" font-size="12" fill="#646A73" text-anchor="middle">CPU 仅 0.05 s</text>
+<text x="230.2" y="265" font-size="12" fill="#646A73" text-anchor="middle">状态变更</text>
+<text x="473.4" y="265" font-size="12" fill="#646A73" text-anchor="middle">Watch</text>
+<text x="737.1" y="202" font-size="12" fill="#646A73" text-anchor="middle">全量广播</text>
+<text x="737.1" y="355" font-size="12" fill="#646A73" text-anchor="middle">按需增量</text>
+<text x="959.8" y="202" font-size="12" fill="#646A73" text-anchor="middle">超 10G</text>
+<text x="959.8" y="328" font-size="12" fill="#646A73" text-anchor="middle">平滑收敛</text>
+<text x="40" y="430" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py Model 3（2,000 Service × 10 端点，10,000 Envoy 规模示意算例）</text>
+</svg>

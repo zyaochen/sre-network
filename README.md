@@ -36,15 +36,15 @@
 
 | 路径 | 内容 |
 |---|---|
-| `book/README.md` | NET-00 总览：全书四维地图、22 篇清单、按线上症状跳读路径 |
+| `book/README.md` | NET-00 总览：全书四维地图、23 篇清单、按线上症状跳读路径 |
 | `book/NN-slug.md` | 第 NN 篇正文，文件名编号与标题里的 `NET-NN` 一致 |
-| `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（共 200 张），提交在仓库中，直接可用 |
+| `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（共 208 张），提交在仓库中，直接可用 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字与来源，几何版式由排版引擎生成 |
 | `book.json` | 篇号前缀、阶段名与校验机制阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书校验检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
 | `tools/arith.py` | 复算书里的七组网络算术（光速时延、BDP、Mathis 吞吐上限、微突发缓冲、Clos 端口、ECMP 碰撞率、conntrack 内存、PFC 水线、集合通信与 KV 传输耗时），仅依赖 Python 标准库 |
-| `calc/01.py`–`calc/20.py` | 对应 NET-01 至 NET-20 的逐章可执行算例脚本（纯 Python 标准库），支持无参数文字对账报告、`--selftest` 严格断言自检与 `--json` 结构化输出 |
+| `calc/01.py`–`calc/20.py`、`calc/23.py` | 对应 NET-01 至 NET-20、NET-23 的逐章可执行算例脚本（纯 Python 标准库），支持无参数文字对账报告、`--selftest` 严格断言自检与 `--json` 结构化输出，也可经 `tools/arith.py run all` 批量运行 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查

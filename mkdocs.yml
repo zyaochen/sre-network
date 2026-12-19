@@ -2,7 +2,7 @@
 # Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
 site_name: SRE-Network
 site_url: https://zyaochen.github.io/sre-network/
-site_description: SRE 的网络工程体系：从基础协议栈与内核转发、单数据中心 Clos 与 BGP、多数据中心骨干与多活、云原生 CNI 与 eBPF，讲到 AI 基础设施的 RDMA 与万卡集群运维。22 篇，附排障清单与复算脚本。
+site_description: SRE 的网络工程体系：从基础协议栈与内核转发、单数据中心 Clos 与 BGP、多数据中心骨干与多活、云原生 CNI/DNS/xDS 与 eBPF，讲到 AI 基础设施的 RDMA 与万卡集群运维。23 篇，附排障清单与复算脚本。
 repo_url: https://github.com/zyaochen/sre-network
 repo_name: zyaochen/sre-network
 edit_uri: blob/main/book/
