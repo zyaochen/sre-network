@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 814" width="1200" height="814">
+<rect x="0" y="0" width="1200" height="814" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">IPv6 与 NAT64 异常按寻址、邻居、黑洞与端口四路定界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">值班遭遇容器建连失败、P99 莫名抬升 250 ms、TLS 卡死或外部 IPv4 偶发丢包时，按四条独立路径逐层核验</text>
+<rect x="80.3" y="406.8" width="240" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="200.3" y="431.6" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">IPv6 / 双栈 / NAT64 异常</text>
+<text x="200.3" y="451.4" font-size="12" fill="#646A73" text-anchor="middle">按寻址、邻居、黑洞与端口四路定界</text>
+<polyline points="320.3,436.2 400.3,436.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.3,193 400.3,679.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.3,193 480.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="163.5" width="239.3" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1. 寻址与双栈控制面</text>
+<text x="600" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">查 Pod CIDR 与切片规则</text>
+<polyline points="719.7,193 799.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,157.5 799.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,157.5 879.7,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="999.7" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">IPAM 枯竭 / ENI 满</text>
+<text x="999.7" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">切 IPv6 /80 前缀或 /64 节点段</text>
+<polyline points="799.7,228.5 879.7,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="999.7" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">规则同步慢 / 策略漏配</text>
+<text x="999.7" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">核查双栈 EndpointSlice 与 ip6tables</text>
+<polyline points="400.3,357 480.3,357" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="327.5" width="239.3" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="352.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">2. NDP 邻居表与 DAD</text>
+<text x="600" y="372.2" font-size="12" fill="#646A73" text-anchor="middle">查 ip -6 neigh 与 dmesg</text>
+<polyline points="719.7,357 799.7,357" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,310.5 799.7,403.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,310.5 879.7,310.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="270" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="999.7" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">neighbor table</text>
+<text x="999.7" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">overflow</text>
+<text x="999.7" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">调 gc_thresh + 查 /64 异常扫描</text>
+<polyline points="799.7,403.5 879.7,403.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="363" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="999.7" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">Pod 启动报错</text>
+<text x="999.7" y="409.9" font-size="14" fill="#1F2329" text-anchor="middle">EADDRNOTAVAIL</text>
+<text x="999.7" y="429.7" font-size="12" fill="#646A73" text-anchor="middle">查 tentative 状态并关点对点 DAD</text>
+<polyline points="400.3,521 480.3,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="491.5" width="239.3" height="59" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="600" y="516.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">3. 竞速偏差与 PTB 黑洞</text>
+<text x="600" y="536.2" font-size="12" fill="#646A73" text-anchor="middle">分栈 curl -4/-6 与抓 icmp6</text>
+<polyline points="719.7,521 799.7,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,485.5 799.7,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,485.5 879.7,485.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="456" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="999.7" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">零报错但 P99 涨 250 ms</text>
+<text x="999.7" y="500.7" font-size="12" fill="#646A73" text-anchor="middle">分栈拨测定位单栈静默中断</text>
+<polyline points="799.7,556.5 879.7,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="527" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="node"/>
+<text x="999.7" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">ping 通但大包 / TLS 卡死</text>
+<text x="999.7" y="571.7" font-size="12" fill="#646A73" text-anchor="middle">tcpdump icmp6 核查 Type 2 放行</text>
+<polyline points="400.3,679.5 480.3,679.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.3" y="650" width="239.3" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="674.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">4. DNS64 与 NAT64 出口</text>
+<text x="600" y="694.7" font-size="12" fill="#646A73" text-anchor="middle">查 dig AAAA 与会话池水位</text>
+<polyline points="719.7,679.5 799.7,679.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,638.5 799.7,720.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="799.7,638.5 879.7,638.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="598" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="999.7" y="622.9" font-size="14" fill="#1F2329" text-anchor="middle">DNSSEC 失败 / 裸 IPv4</text>
+<text x="999.7" y="644.9" font-size="14" fill="#1F2329" text-anchor="middle">报错</text>
+<text x="999.7" y="664.7" font-size="12" fill="#646A73" text-anchor="middle">核查 DNS64 例外域或补 CLAT</text>
+<polyline points="799.7,720.5 879.7,720.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="879.7" y="691" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="999.7" y="715.9" font-size="14" fill="#1F2329" text-anchor="middle">高并发出向 SYN 静默丢弃</text>
+<text x="999.7" y="735.7" font-size="12" fill="#646A73" text-anchor="middle">核查端口水位、60 s 超时与连接复用</text>
+<text x="40" y="790" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章 12 项值班 Runbook 检查清单</text>
+</svg>

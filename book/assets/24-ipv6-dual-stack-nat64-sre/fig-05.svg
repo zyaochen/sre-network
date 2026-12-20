@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Happy Eyeballs 250 ms 回退在百分百绿灯下推高 P99 275%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">双栈服务正常 RTT=20 ms（P99=80 ms）时，IPv6 静默黑洞比例上升引发的分位时延阶跃（HTTP 成功率全程 100%）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">端到端 RPC 时延 (ms)</text>
+<line x1="79.6" y1="452" x2="796.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="796.1" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="302" x2="796.1" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="227" x2="796.1" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="152" x2="796.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0%</text>
+<text x="199" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.5%</text>
+<text x="318.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1%</text>
+<text x="437.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">5%</text>
+<text x="557.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">20%</text>
+<text x="676.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="796.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">100%</text>
+<text x="437.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">IPv6 建连静默黑洞比例</text>
+<polyline points="79.6,392 199,392 318.4,227 437.8,227 557.2,227 676.6,227 796.1,227" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="392" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="382" font-size="12" fill="#D83931" font-weight="bold">80ms</text>
+<circle cx="199" cy="392" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="191" y="382" font-size="12" fill="#D83931" font-weight="bold" text-anchor="end">80ms</text>
+<circle cx="318.4" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="318.4" y="215" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">300ms</text>
+<circle cx="437.8" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="437.8" y="215" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">300ms</text>
+<circle cx="557.2" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="557.2" y="215" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">300ms</text>
+<circle cx="676.6" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="676.6" y="215" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">300ms</text>
+<circle cx="796.1" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,399.5 199,399.5 318.4,399.5 437.8,227 557.2,227 676.6,227 796.1,227" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="399.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="199" cy="399.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="318.4" cy="399.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="437.8" cy="227" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="557.2" cy="227" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="676.6" cy="227" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="796.1" cy="227" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,414.5 199,414.5 318.4,414.5 437.8,414.5 557.2,414.5 676.6,227 796.1,227" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="199" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="318.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="437.8" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="557.2" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="676.6" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="796.1" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,422 199,421.1 318.4,420.1 437.8,412.6 557.2,384.5 676.6,328.2 796.1,234.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="422" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="442" font-size="12" fill="#2EA121" font-weight="bold">40ms</text>
+<circle cx="199" cy="421.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="199" y="443.1" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">41.2ms</text>
+<circle cx="318.4" cy="420.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="318.4" y="442.1" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">42.5ms</text>
+<circle cx="437.8" cy="412.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="437.8" y="434.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">52.5ms</text>
+<circle cx="557.2" cy="384.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="549.2" y="374.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="end">90ms</text>
+<circle cx="676.6" cy="328.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="684.6" y="348.2" font-size="12" fill="#2EA121" font-weight="bold">165ms</text>
+<circle cx="796.1" cy="234.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="808.1" y="228" font-size="13" fill="#D83931" font-weight="bold">P99 时延 (1% 黑洞即跳升至 300 ms)</text>
+<text x="808.1" y="244" font-size="12" fill="#D83931">300ms</text>
+<text x="808.1" y="265.5" font-size="13" fill="#D46B08" font-weight="bold">P95 时延 (5% 黑洞即跳升至 300 ms)</text>
+<text x="808.1" y="299.5" font-size="13" fill="#245BDB" font-weight="bold">P50 时延 (50% 黑洞前看似正常)</text>
+<text x="808.1" y="330" font-size="13" fill="#2EA121" font-weight="bold">均值建连耗时 (40 ms → 290 ms)</text>
+<text x="808.1" y="346" font-size="12" fill="#2EA121">290ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/24.py Model 3（RFC 8305 Connection Attempt Delay = 250 ms 示意算例）</text>
+</svg>

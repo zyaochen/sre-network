@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 761" width="1200" height="761">
+<rect x="0" y="0" width="1200" height="761" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">ICMPv6 过大报文遭丢弃让大包在握手后陷入静默黑洞</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比安全组拦截 ICMPv6 Type 2 导致的连接假活超时（上半段），以及放行 PTB 与 MSS 钳制后的正常收敛（下半段）</text>
+<line x1="180" y1="186" x2="180" y2="697" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">客户端 Pod</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Happy Eyeballs v2</text>
+<line x1="460" y1="186" x2="460" y2="697" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">隧道网关</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">MTU 1280 / 1450 B</text>
+<line x1="740" y1="186" x2="740" y2="697" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">边界防火墙</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">安全组 / ACL</text>
+<line x1="1020" y1="186" x2="1020" y2="697" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">服务端</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">IPv6 TLS 1.3</text>
+<rect x="40" y="204" width="391.1" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="235.6" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">黑洞回路：SYN 小包胜出，大包触发 PTB 被丢弃且无法回退 IPv4</text>
+<line x1="439.1" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">1. TCP SYN 60 B（＜1280 B）20 ms 建</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">连成功，IPv6 竞速胜出</text>
+<polyline points="180,283 1008,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,277 1018,283 1008,289" fill="#8F959E"/>
+<text x="1010" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">2. 返回 1500 B TLS ServerHello + 证书</text>
+<text x="1010" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">链（IPv6 中间禁止分片）</text>
+<polyline points="1020,344 472,344" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,338 462,344 472,350" fill="#8F959E"/>
+<text x="470" y="376.6" font-size="13" fill="#1F2329">3. 丢弃大包并回发 ICMPv6 Type 2</text>
+<text x="470" y="396.6" font-size="13" fill="#1F2329">Packet Too Big（MTU=1280）</text>
+<polyline points="460,405 728,405" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,399 738,405 728,411" fill="#8F959E"/>
+<text x="750" y="437.6" font-size="13" fill="#1F2329">4. ACL 误杀全部 ICMPv6，服务端永收不</text>
+<text x="750" y="457.6" font-size="13" fill="#1F2329">到 PTB 通知</text>
+<polyline points="740,466 1008,466" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,460 1018,466 1008,472" fill="#8F959E"/>
+<text x="1010" y="498.6" font-size="13" fill="#1F2329" text-anchor="end">5. 按 1500 B 退避重传（RFC 6298 4 次</text>
+<text x="1010" y="518.5" font-size="13" fill="#1F2329" text-anchor="end">达 15 s），已建连无法回退 IPv4</text>
+<polyline points="1020,527 192,527" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,521 182,527 192,533" fill="#8F959E"/>
+<rect x="40" y="543" width="453.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="266.9" y="559.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">正常回路：放行 ICMPv6 Type 1–4，内核缓存路径 MTU 并重发 1220 B 分段</text>
+<line x1="501.8" y1="555" x2="1160" y2="555" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="593.5" font-size="13" fill="#1F2329">6. 放行 ICMPv6 Type 2 后，PTB 顺利送</text>
+<text x="470" y="613.5" font-size="13" fill="#1F2329">达服务端内核</text>
+<polyline points="460,622 1008,622" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,616 1018,622 1008,628" fill="#8F959E"/>
+<text x="1010" y="654.5" font-size="13" fill="#1F2329" text-anchor="end">7. 路由缓存更新 PMTU=1280 B，重发</text>
+<text x="1010" y="674.5" font-size="13" fill="#1F2329" text-anchor="end">MSS=1220 B 完成握手</text>
+<polyline points="1020,683 192,683" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,677 182,683 192,689" fill="#8F959E"/>
+<text x="40" y="737" font-size="12" fill="#646A73" data-role="source">来源：RFC 8200（IPv6 最小 MTU 1280 B）、RFC 4443（ICMPv6 Type 2）与 RFC 8305</text>
+</svg>

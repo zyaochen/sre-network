@@ -1,0 +1,73 @@
+{
+  "type": "tree",
+  "title": "IPv6 与 NAT64 异常按寻址、邻居、黑洞与端口四路定界",
+  "subtitle": "值班遭遇容器建连失败、P99 莫名抬升 250 ms、TLS 卡死或外部 IPv4 偶发丢包时，按四条独立路径逐层核验",
+  "root": {
+    "label": "IPv6 / 双栈 / NAT64 异常",
+    "sub": "按寻址、邻居、黑洞与端口四路定界",
+    "tone": "base",
+    "children": [
+      {
+        "label": "1. 寻址与双栈控制面",
+        "sub": "查 Pod CIDR 与切片规则",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "IPAM 枯竭 / ENI 满",
+            "sub": "切 IPv6 /80 前缀或 /64 节点段"
+          },
+          {
+            "label": "规则同步慢 / 策略漏配",
+            "sub": "核查双栈 EndpointSlice 与 ip6tables"
+          }
+        ]
+      },
+      {
+        "label": "2. NDP 邻居表与 DAD",
+        "sub": "查 ip -6 neigh 与 dmesg",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "neighbor table overflow",
+            "sub": "调 gc_thresh + 查 /64 异常扫描"
+          },
+          {
+            "label": "Pod 启动报错 EADDRNOTAVAIL",
+            "sub": "查 tentative 状态并关点对点 DAD"
+          }
+        ]
+      },
+      {
+        "label": "3. 竞速偏差与 PTB 黑洞",
+        "sub": "分栈 curl -4/-6 与抓 icmp6",
+        "tone": "main",
+        "children": [
+          {
+            "label": "零报错但 P99 涨 250 ms",
+            "sub": "分栈拨测定位单栈静默中断"
+          },
+          {
+            "label": "ping 通但大包 / TLS 卡死",
+            "sub": "tcpdump icmp6 核查 Type 2 放行"
+          }
+        ]
+      },
+      {
+        "label": "4. DNS64 与 NAT64 出口",
+        "sub": "查 dig AAAA 与会话池水位",
+        "tone": "good",
+        "children": [
+          {
+            "label": "DNSSEC 失败 / 裸 IPv4 报错",
+            "sub": "核查 DNS64 例外域或补 CLAT"
+          },
+          {
+            "label": "高并发出向 SYN 静默丢弃",
+            "sub": "核查端口水位、60 s 超时与连接复用"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "来源：本文第 6 章 12 项值班 Runbook 检查清单"
+}

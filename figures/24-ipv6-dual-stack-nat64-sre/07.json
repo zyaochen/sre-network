@@ -1,0 +1,102 @@
+{
+  "type": "graph",
+  "title": "边缘双栈叠加内部 IPv6-only 与三区 NAT64 实现平滑演进",
+  "subtitle": "入口由边缘四七层双栈负载均衡承接，集群内部纯 IPv6 消除双栈税，对外遗留 IPv4 经 DNS64 与三区高可用 NAT64 池收敛",
+  "stages": [
+    {
+      "name": "外部公网访问",
+      "nodes": [
+        {
+          "id": "ext_in",
+          "title": "外部双栈客户端",
+          "sub": "IPv4 + IPv6 互联网入向",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "边缘双栈接入层",
+      "nodes": [
+        {
+          "id": "edge_lb",
+          "title": "边缘双栈 L4/L7 LB",
+          "sub": "公网 v4/v6 终结，后端直连 v6",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "内部纯 IPv6 集群",
+      "nodes": [
+        {
+          "id": "k8s_v6",
+          "title": "IPv6-only 万节点集群",
+          "sub": "/48 集群 · /64 节点 · 单套规则",
+          "tone": "good"
+        },
+        {
+          "id": "dns64",
+          "title": "CoreDNS + DNS64",
+          "sub": "IPv4-only 域合成 64:ff9b::/96",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "三区出口翻译池",
+      "nodes": [
+        {
+          "id": "nat64",
+          "title": "3-AZ 有状态 NAT64 池",
+          "sub": "6 台（2/区）· 稳态 6.67 Gbps",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "遗留外部依赖",
+      "nodes": [
+        {
+          "id": "v4_saas",
+          "title": "外部 IPv4-only SaaS",
+          "sub": "NAT64 池 16→4 IPv4 出向",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "ext_in",
+      "to": "edge_lb",
+      "label": "v4/v6 TLS"
+    },
+    {
+      "from": "edge_lb",
+      "to": "k8s_v6",
+      "label": "纯 IPv6"
+    },
+    {
+      "from": "k8s_v6",
+      "to": "dns64",
+      "label": "查 AAAA"
+    },
+    {
+      "from": "dns64",
+      "to": "k8s_v6",
+      "label": "返回 PREF64"
+    },
+    {
+      "from": "k8s_v6",
+      "to": "nat64",
+      "label": "64:ff9b::/96"
+    },
+    {
+      "from": "nat64",
+      "to": "v4_saas",
+      "label": "有状态 NAT"
+    }
+  ],
+  "source": "来源：calc/24.py Model 4（40 Gbps / 6.0 Mpps / 300 万会话，丢一整区仍守 10 Gbps 安全线）"
+}

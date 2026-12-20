@@ -21,6 +21,9 @@
   python3 tools/arith.py allreduce 1 8 400 5            # 1 GiB data, 8 GPUs, 400 GB/s busbw, 5 us/step
   python3 tools/arith.py alltoall 4096 7168 8 64 400    # 4096 tok, 7168B hidden, top-8, EP=64, 400 Gbps NIC
   python3 tools/arith.py kvtransfer 80 8 128 2 4096 400 # L=80, Hkv=8, dh=128, 2B, S=4096, 400 Gbps NIC
+  python3 tools/arith.py ndp 350 3 1.0                  # 350 pps /64 scan, 3x1s -> INCOMPLETE & NS pps
+  python3 tools/arith.py nat64 120000 2500 240 70       # 120k active, 2500 cps, 240s, 70% -> ports & IPv4s
+  python3 tools/arith.py run 24                         # run calc/24.py --selftest (or `run all`)
 
 Standard library only.
 """
@@ -230,6 +233,35 @@ def kv_transfer_ms(layers, kv_heads, head_dim, bytes_per_elem, seq_len, nic_gbps
     return kv_bytes, wire_ms
 
 
+def ndp_incomplete_entries(scan_pps, mcast_solicit=3, retrans_s=1.0):
+    """Little's Law on Linux IPv6 NDP INCOMPLETE neighbor entries and multicast NS pps (RFC 6583)."""
+    if scan_pps < 0 or mcast_solicit < 1 or retrans_s <= 0:
+        raise ValueError("scan_pps >= 0, mcast_solicit >= 1, retrans_s > 0 required")
+    hold_s = mcast_solicit * retrans_s
+    return scan_pps * hold_s, scan_pps * mcast_solicit
+
+
+def nat64_ports(active_conns, churn_cps, tcp_trans_s=240.0, safe_util_pct=70.0):
+    """Stateful NAT64 (RFC 6146) port pool demand and required public IPv4 addresses for one hot VIP.
+
+    Uses 64,512 usable dynamic ports (1024..65535) per IPv4 address.
+    """
+    if (
+        active_conns < 0
+        or churn_cps < 0
+        or tcp_trans_s < 0
+        or not (0.0 < safe_util_pct <= 100.0)
+    ):
+        raise ValueError("invalid NAT64 port sizing parameters")
+    usable_per_ip = 64_512
+    safe_per_ip = int(usable_per_ip * (safe_util_pct / 100.0))
+    lingering = churn_cps * tcp_trans_s
+    total_ports = active_conns + lingering
+    min_ips = math.ceil(total_ports / usable_per_ip)
+    safe_ips = math.ceil(total_ports / safe_per_ip)
+    return total_ports, min_ips, safe_ips
+
+
 def run(cmd, a):
     f = [float(x) for x in a]
     if cmd == "bdp":
@@ -297,6 +329,16 @@ def run(cmd, a):
     if cmd == "kvtransfer":
         b, ms = kv_transfer_ms(f[0], f[1], f[2], f[3], f[4], f[5])
         return f"KV cache {b / (1024**2):.2f} MiB, wire transfer {ms:.2f} ms"
+    if cmd == "ndp":
+        msol = int(f[1]) if len(f) > 1 else 3
+        rt = f[2] if len(f) > 2 else 1.0
+        inc, ns = ndp_incomplete_entries(f[0], msol, rt)
+        return f"INCOMPLETE entries {inc:,.0f}, multicast NS {ns:,.0f} pps"
+    if cmd == "nat64":
+        tt = f[2] if len(f) > 2 else 240.0
+        util = f[3] if len(f) > 3 else 70.0
+        ports, min_ip, safe_ip = nat64_ports(f[0], f[1], tt, util)
+        return f"total {ports:,.0f} ports, min {min_ip} IPv4s (100%), safe {safe_ip} IPv4s ({util:.0f}%)"
     raise KeyError(cmd)
 
 

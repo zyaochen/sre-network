@@ -1,0 +1,79 @@
+{
+  "type": "layers",
+  "title": "超大规模集群 IPv6 迁移集中在寻址、邻居表、竞速与出口翻译",
+  "subtitle": "从控制面寻址到宿主机邻居发现、客户端竞速与出口翻译，四层串联构成 IPv6 运维核心故障面",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "寻址与编排控制层",
+      "note": "K8s / VPC IPAM",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "RFC 1918 地址碎片枯竭",
+          "sub": "8 个万节点 /10 集群达 10/8 两倍"
+        },
+        {
+          "label": "双栈表项与规则倍增",
+          "sub": "EndpointSlice 与 iptables 均翻倍"
+        }
+      ]
+    },
+    {
+      "name": "内核邻居与路径层",
+      "note": "NDP / ICMPv6",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "NDP 邻居表溢出与扫描",
+          "sub": "默认 gc_thresh3=1024，350 pps 即爆"
+        },
+        {
+          "label": "无分片路径与 PTB 黑洞",
+          "sub": "最小 MTU 1280 B，禁 ICMPv6 必断流"
+        }
+      ]
+    },
+    {
+      "name": "连接竞速与过渡层",
+      "note": "RFC 8305 / 6147",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Happy Eyeballs 故障隐身",
+          "sub": "250 ms 回退在零报错下推高 P99"
+        },
+        {
+          "label": "DNS64 合成与 DNSSEC 冲突",
+          "sub": "64:ff9b::/96 双倍回源且破坏校验"
+        }
+      ]
+    },
+    {
+      "name": "边缘双栈与 NAT64 池",
+      "note": "RFC 6146 / 6877",
+      "tone": "good",
+      "items": [
+        {
+          "label": "边缘双栈 + 内部单栈",
+          "sub": "入口兼收 v4/v6，东西向纯 IPv6"
+        },
+        {
+          "label": "三区 NAT64 端口池核算",
+          "sub": "TCP_TRANS 60 s 配复用省 75% IPv4"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四维治理与观测抓手",
+    "items": [
+      "连通寻址：/48 集群与 /64 节点规划",
+      "容量排队：NAT64 端口池与 1280 B PPS",
+      "故障收敛：放行 PTB、停 DAD、三区冗余",
+      "可观测排查：ip -6 neigh 与分栈探针"
+    ],
+    "tone": "main"
+  },
+  "source": "来源：RFC 8200/4861/6146/6147/6583/8305 与 Kubernetes/Cilium IPv6 架构汇总"
+}
