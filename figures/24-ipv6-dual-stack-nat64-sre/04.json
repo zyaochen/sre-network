@@ -1,0 +1,81 @@
+{
+  "type": "sequence",
+  "title": "ICMPv6 过大报文遭丢弃让大包在握手后陷入静默黑洞",
+  "subtitle": "对比安全组拦截 ICMPv6 Type 2 导致的连接假活超时（上半段），以及放行 PTB 与 MSS 钳制后的正常收敛（下半段）",
+  "actors": [
+    {
+      "name": "客户端 Pod",
+      "sub": "Happy Eyeballs v2",
+      "tone": "base"
+    },
+    {
+      "name": "隧道网关",
+      "sub": "MTU 1280 / 1450 B",
+      "tone": "contrast"
+    },
+    {
+      "name": "边界防火墙",
+      "sub": "安全组 / ACL",
+      "tone": "risk"
+    },
+    {
+      "name": "服务端",
+      "sub": "IPv6 TLS 1.3",
+      "tone": "main"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "黑洞回路：SYN 小包胜出，大包触发 PTB 被丢弃且无法回退 IPv4"
+    },
+    {
+      "at": 5,
+      "label": "正常回路：放行 ICMPv6 Type 1–4，内核缓存路径 MTU 并重发 1220 B 分段"
+    }
+  ],
+  "messages": [
+    {
+      "from": "客户端 Pod",
+      "to": "服务端",
+      "text": "1. TCP SYN 60 B（<1280 B）20 ms 建连成功，IPv6 竞速胜出"
+    },
+    {
+      "from": "服务端",
+      "to": "隧道网关",
+      "text": "2. 返回 1500 B TLS ServerHello + 证书链（IPv6 中间禁止分片）",
+      "reply": true
+    },
+    {
+      "from": "隧道网关",
+      "to": "边界防火墙",
+      "text": "3. 丢弃大包并回发 ICMPv6 Type 2 Packet Too Big（MTU=1280）",
+      "reply": true
+    },
+    {
+      "from": "边界防火墙",
+      "to": "服务端",
+      "text": "4. ACL 误杀全部 ICMPv6，服务端永收不到 PTB 通知",
+      "reply": true
+    },
+    {
+      "from": "服务端",
+      "to": "客户端 Pod",
+      "text": "5. 按 1500 B 退避重传（RFC 6298 4 次达 15 s），已建连无法回退 IPv4",
+      "reply": true
+    },
+    {
+      "from": "隧道网关",
+      "to": "服务端",
+      "text": "6. 放行 ICMPv6 Type 2 后，PTB 顺利送达服务端内核",
+      "reply": true
+    },
+    {
+      "from": "服务端",
+      "to": "客户端 Pod",
+      "text": "7. 路由缓存更新 PMTU=1280 B，重发 MSS=1220 B 完成握手",
+      "reply": true
+    }
+  ],
+  "source": "来源：RFC 8200（IPv6 最小 MTU 1280 B）、RFC 4443（ICMPv6 Type 2）与 RFC 8305"
+}

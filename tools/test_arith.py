@@ -81,10 +81,23 @@ class ArithTest(unittest.TestCase):
             self.assertEqual(arith.main(["mm1", "10", "100"]), 2)
         self.assertIn("87.92%", out.getvalue())
 
+    def test_ipv6_ndp_and_nat64(self):
+        inc, ns = arith.ndp_incomplete_entries(350, 3, 1.0)
+        self.assertEqual(inc, 1_050)
+        self.assertEqual(ns, 1_050)
+        ports, min_ip, safe_ip = arith.nat64_ports(120_000, 2_500, 240.0, 70.0)
+        self.assertEqual(ports, 720_000)
+        self.assertEqual(min_ip, 12)
+        self.assertEqual(safe_ip, 16)
+        ports_opt, _, safe_opt = arith.nat64_ports(120_000, 500, 60.0, 70.0)
+        self.assertEqual(ports_opt, 150_000)
+        self.assertEqual(safe_opt, 4)
+
     def test_run_chapter_calc(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(arith.main(["run", "23"]), 0)
+            self.assertEqual(arith.main(["run", "24"]), 0)
         self.assertIn("1 chapter calc script", out.getvalue())
 
 

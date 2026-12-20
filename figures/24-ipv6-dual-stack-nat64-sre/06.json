@@ -1,0 +1,36 @@
+{
+  "type": "bars",
+  "title": "缩短 NAT64 关闭超时配连接复用可省 75% 出口 IPv4 池",
+  "subtitle": "单一高频外部 IPv4 VIP（120,000 活跃连接）在不同新建速率与关闭保持时长下的总端口占用（算例）",
+  "unit": " 端口",
+  "rows": [
+    {
+      "label": "基线：2,500 cps + RFC 6146 默认 240 s",
+      "value": 720000,
+      "tone": "risk",
+      "note": "需 16 个 IPv4（70% 安全水位）"
+    },
+    {
+      "label": "调优超时：2,500 cps + TCP_TRANS 60 s",
+      "value": 270000,
+      "tone": "contrast",
+      "note": "需 6 个 IPv4（滞留降 75%）"
+    },
+    {
+      "label": "连接复用 + 60 s：HTTP/2 降至 500 cps",
+      "value": 150000,
+      "tone": "good",
+      "note": "仅需 4 个 IPv4（较基线省 75%）"
+    }
+  ],
+  "ref": {
+    "value": 258048,
+    "label": "4 个 IPv4 满载硬上限（4 × 64,512）"
+  },
+  "callout": {
+    "label": "端口枯竭陷阱",
+    "text": "若按基线仅配 4 个 IPv4（258,048 端口），720,000 需求超限 2.79×，新 SYN 将静默丢弃",
+    "tone": "risk"
+  },
+  "source": "来源：calc/24.py Model 4（每 IPv4 动态端口 64,512，70% 安全上限 45,158 端口）"
+}

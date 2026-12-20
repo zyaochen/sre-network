@@ -1,0 +1,94 @@
+{
+  "type": "compare",
+  "aspect": "wide",
+  "title": "单栈 IPv6-only 免除双栈两倍控制面与表项税",
+  "subtitle": "10,000 节点 / 200,000 Pod / 5,000 Service 集群下三种网络栈架构在地址容量、规则开销与排障复杂度上的对照",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "纯 IPv4 集群",
+      "verdict": "RFC 1918 与 ENI 先触顶",
+      "tone": "base",
+      "rows": [
+        {
+          "k": "集群上限",
+          "v": "10/8 仅容 4 个 /10",
+          "tone": "risk"
+        },
+        {
+          "k": "节点密度",
+          "v": "16 核 ENI 仅 234 Pod",
+          "tone": "risk"
+        },
+        {
+          "k": "规则规模",
+          "v": "415,000 iptables"
+        },
+        {
+          "k": "外部访问",
+          "v": "直连 IPv4，无 NAT64"
+        }
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✗",
+      "title": "全量 IPv4/IPv6 双栈",
+      "verdict": "仅宜作短过渡，不宜终态",
+      "tone": "base",
+      "rows": [
+        {
+          "k": "集群上限",
+          "v": "仍受 IPv4 CIDR 拖累",
+          "tone": "contrast"
+        },
+        {
+          "k": "切片与规则",
+          "v": "10,000 片 / 830,000 规则",
+          "tone": "risk"
+        },
+        {
+          "k": "内核表项",
+          "v": "CT 228.9 MiB / BPF 2×",
+          "tone": "risk"
+        },
+        {
+          "k": "排障隐患",
+          "v": "双栈策略漂移与竞速掩盖",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "边缘双栈 + 内部 IPv6-only",
+      "verdict": "超大规模集群终态首选",
+      "tone": "main",
+      "primary": true,
+      "rows": [
+        {
+          "k": "集群上限",
+          "v": "/32 容 65,536 个 /48",
+          "tone": "good"
+        },
+        {
+          "k": "切片与规则",
+          "v": "5,000 片 / 415,000 规则",
+          "tone": "good"
+        },
+        {
+          "k": "内核表项",
+          "v": "CT 152.6 MiB / BPF 1×",
+          "tone": "good"
+        },
+        {
+          "k": "外部访问",
+          "v": "集中 NAT64/DNS64 兜底"
+        }
+      ]
+    }
+  ],
+  "source": "来源：calc/24.py Model 1（10,000 节点、500,000 活跃流/节点、320 B/conntrack 算例）"
+}

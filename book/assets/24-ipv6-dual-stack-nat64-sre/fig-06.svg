@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">缩短 NAT64 关闭超时配连接复用可省 75% 出口 IPv4 池</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单一高频外部 IPv4 VIP（120,000 活跃连接）在不同新建速率与关闭保持时长下的总端口占用（算例）</text>
+<rect x="40" y="135.2" width="1120" height="46" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="135.2" width="4" height="46" rx="2" fill="#F54A45"/>
+<text x="60" y="163.1" font-size="14" fill="#D83931" font-weight="bold">端口枯竭陷阱：</text>
+<text x="181.6" y="163.1" font-size="14" fill="#1F2329">若按基线仅配 4 个 IPv4（258,048 端口），720,000 需求超限 2.79×，新 SYN 将静默丢弃</text>
+<text x="325" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">基线：2,500 cps + RFC 6146 默认 240 s</text>
+<rect x="339" y="205.2" width="821" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="339" y="205.2" width="476.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="823.3" y="223.7" font-size="13" fill="#D83931" font-weight="bold">720,000 端口</text>
+<text x="930.2" y="223.7" font-size="13" fill="#646A73">· 需 16 个 IPv4（70% 安全水位）</text>
+<text x="325" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">调优超时：2,500 cps + TCP_TRANS 60 s</text>
+<rect x="339" y="247.2" width="821" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="339" y="247.2" width="178.6" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="525.6" y="265.7" font-size="13" fill="#D46B08" font-weight="bold">270,000 端口</text>
+<text x="632.5" y="265.7" font-size="13" fill="#646A73">· 需 6 个 IPv4（滞留降 75%）</text>
+<text x="325" y="308.1" font-size="14" fill="#1F2329" text-anchor="end">连接复用 + 60 s：HTTP/2 降至 500 cps</text>
+<rect x="339" y="289.2" width="821" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="339" y="289.2" width="99.2" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="446.2" y="307.7" font-size="13" fill="#2EA121" font-weight="bold">150,000 端口</text>
+<text x="553.1" y="307.7" font-size="13" fill="#646A73">· 仅需 4 个 IPv4（较基线省 75%）</text>
+<line x1="509.7" y1="199.2" x2="509.7" y2="287.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="509.7" y1="319.2" x2="509.7" y2="323.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="509.7" y="341.2" font-size="12" fill="#646A73" text-anchor="middle">4 个 IPv4 满载硬上限（4 × 64,512）</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：calc/24.py Model 4（每 IPv4 动态端口 64,512，70% 安全上限 45,158 端口）</text>
+</svg>

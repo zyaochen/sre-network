@@ -1,0 +1,54 @@
+{
+  "type": "line",
+  "title": "Happy Eyeballs 250 ms 回退在百分百绿灯下推高 P99 275%",
+  "subtitle": "双栈服务正常 RTT=20 ms（P99=80 ms）时，IPv6 静默黑洞比例上升引发的分位时延阶跃（HTTP 成功率全程 100%）",
+  "x": {
+    "labels": ["0%", "0.5%", "1%", "5%", "20%", "50%", "100%"],
+    "title": "IPv6 建连静默黑洞比例"
+  },
+  "y": {
+    "title": "端到端 RPC 时延 (ms)",
+    "min": 0,
+    "max": 330,
+    "unit": " ms"
+  },
+  "series": [
+    {
+      "name": "P99 时延 (1% 黑洞即跳升至 300 ms)",
+      "values": [80, 80, 300, 300, 300, 300, 300],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "P95 时延 (5% 黑洞即跳升至 300 ms)",
+      "values": [70, 70, 70, 300, 300, 300, 300],
+      "tone": "contrast",
+      "labels": false
+    },
+    {
+      "name": "P50 时延 (50% 黑洞前看似正常)",
+      "values": [50, 50, 50, 50, 50, 300, 300],
+      "tone": "main",
+      "labels": false
+    },
+    {
+      "name": "均值建连耗时 (40 ms → 290 ms)",
+      "values": [40, 41.2, 42.5, 52.5, 90, 165, 290],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 2,
+      "text": "仅 1% 丢包 P99 即涨 275%"
+    },
+    {
+      "series": 3,
+      "index": 6,
+      "text": "全黑洞仍零报错，IPv4 负载翻 5 倍"
+    }
+  ],
+  "source": "来源：calc/24.py Model 3（RFC 8305 Connection Attempt Delay = 250 ms 示意算例）"
+}

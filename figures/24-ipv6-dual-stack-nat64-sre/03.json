@@ -1,0 +1,48 @@
+{
+  "type": "line",
+  "title": "350 pps 扫描三秒内打爆 Linux 默认 NDP 邻居表",
+  "subtitle": "在 on-link /64 网段向未分配地址随机探测时，并发 INCOMPLETE 条目（保持 3 s）与组播 NS 放大速率（calc/24.py Model 2）",
+  "x": {
+    "labels": ["100 pps", "350 pps", "500 pps", "1,500 pps", "3,000 pps"],
+    "title": "向 /64 未分配地址的探测速率（约 69–2,064 Kbps）"
+  },
+  "y": {
+    "title": "并发 INCOMPLETE 条目 / NS 速率",
+    "min": 0,
+    "max": 9500,
+    "unit": ""
+  },
+  "series": [
+    {
+      "name": "并发 INCOMPLETE 条目数（pps × 3 s）",
+      "values": [300, 1050, 1500, 4500, 9000],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "调优硬上限 gc_thresh3 = 8,192",
+      "values": [8192, 8192, 8192, 8192, 8192],
+      "tone": "main",
+      "labels": false
+    },
+    {
+      "name": "Linux 默认硬上限 gc_thresh3 = 1,024",
+      "values": [1024, 1024, 1024, 1024, 1024],
+      "tone": "contrast",
+      "labels": false
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 1,
+      "text": "240.8 Kbps 在 2.93 s 触顶 1,024"
+    },
+    {
+      "series": 0,
+      "index": 4,
+      "text": "2.06 Mbps 击穿 8,192 硬上限"
+    }
+  ],
+  "source": "来源：calc/24.py Model 2（mcast_solicit=3, retrans_time_ms=1000，参照 RFC 6583）"
+}
