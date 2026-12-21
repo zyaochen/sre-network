@@ -7,10 +7,10 @@
 ## 核心结论
 
 - **AI 集合通信以“少数周期性线速大象流 + 全员同步屏障”打破了云数据中心长期依赖的统计复用前提**。微服务单机并发超 10,000 条独立 `KiB` 短流，大数定律平滑峰值；分布式训练每张 GPU 仅维持 1–4 个 RDMA 队列对（QP），单次同步达数百 `MiB` 至数 `GiB` [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233)。16 条等价路径并发 8 条大象流时，五元组 ECMP 碰撞率达 87.92%；在全员同步屏障下，16,384 卡中 1 张网卡重传拖尾就会迫使其余 16,383 张卡停机等待 [[2]](https://arxiv.org/abs/2407.21783)。
-- **`AllReduce` 等价于 `ReduceScatter + AllGather`，千卡以上必须用 $`O(\log_2 N)`$ 双二叉树替代 $`O(N)`$ 环形拓扑**。`N` 卡对体积 $`D`$ 执行 Ring AllReduce，每卡收发总量为 $`2\frac{N-1}{N}D`$ [[3]](https://doi.org/10.1016/j.jpdc.2008.09.002)，`busbw = algbw × 2(N-1)/N` [[7]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)。8 卡在 400 GB/s、5 us 步延迟下同步 1 GiB 搬运 1.750 GiB、耗时 4.77 ms；扩至 4,096 卡跑 64 MiB 分桶时，Ring 串行 8,190 步仅步延迟就达 40.95 ms（总计 43.63 ms），而双二叉树凭 24 步对数深度稳压在 2.80 ms [[4]](https://doi.org/10.1016/j.parco.2009.09.001) [[5]](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)。
-- **并行策略严格锁定承载平面：`TP` 留在超节点 `NVLink` 域，`MoE EP` 跨机 `All-to-All` 成为东西向主要瓶颈**。`TP` 每层前反向共触发 2–4 次不可隐藏同步通信 [[8]](https://arxiv.org/abs/1909.08053)，严禁跨出超节点；`EP=64` 下每卡 4,096 token（`7,168 B`、`top-8`）单层往返达 `441.00 MiB/GPU`，在 400 Gbps 网卡上理想线速耗时 9.25 ms，叠加专家负载倾斜后直接决定集群 MFU 上限 [[11]](https://arxiv.org/abs/2412.19437)。
-- **AI 节点演化出 Scale-Up、Scale-Out 与前端存储三网物理隔离架构**。Scale-Up 靠 `NVLink + NVSwitch` 提供双向 900 GB/s（H100）至 1800 GB/s（`1.8 TB/s`，GB200 NVL72 跨 72 卡铜缆背板）带宽 [[13]](https://www.nvidia.com/en-us/data-center/nvlink/)。Scale-Out 按每卡 `1:1` 配 `400/800 Gbps` RDMA 网卡，经同级 PCIe Gen5 Switch（单向 64 GB/s）与 `nvidia-peermem` 实现 `GPUDirect RDMA` 零拷贝 [[14]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)。前端 `100/200 Gbps` 网卡独立承载控制面、数据读取与 TB 级 Checkpoint 写盘，Meta 训练集群也采用这种前后端物理隔离方案 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233)。
-- **新节点入池必过 `nccl-tests` 四级校验机制，BIOS 漏关 `PCIe ACS` 会使跨机吞吐静默跌去六成以上**。开启 `ACSCtl: SrcValid+` / `ReqRedir+` 会把同级 P2P 事务强行重定向回 CPU Root Complex，造成严重性能退化甚至挂起 [[15]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)；在后文示意场景中，400 Gbps（50 GB/s）网卡的 `busbw` 会从约 46 GB/s 跌至 18 GB/s。
+- **`AllReduce` 等价于 `ReduceScatter + AllGather`，千卡以上必须用 $`O(\log_2 N)`$ 双二叉树替代 $`O(N)`$ 环形拓扑**。`N` 卡对体积 $`D`$ 执行 Ring AllReduce，每卡收发总量为 $`2\frac{N-1}{N}D`$ [[3]](https://doi.org/10.1016/j.jpdc.2008.09.002)，`busbw = algbw × 2(N-1)/N` [[4]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)。8 卡在 400 GB/s、5 us 步延迟下同步 1 GiB 搬运 1.750 GiB、耗时 4.77 ms；扩至 4,096 卡跑 64 MiB 分桶时，Ring 串行 8,190 步仅步延迟就达 40.95 ms（总计 43.63 ms），而双二叉树凭 24 步对数深度稳压在 2.80 ms [[5]](https://doi.org/10.1016/j.parco.2009.09.001) [[6]](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)。
+- **并行策略严格锁定承载平面：`TP` 留在超节点 `NVLink` 域，`MoE EP` 跨机 `All-to-All` 成为东西向主要瓶颈**。`TP` 每层前反向共触发 2–4 次不可隐藏同步通信 [[7]](https://arxiv.org/abs/1909.08053)，严禁跨出超节点；`EP=64` 下每卡 4,096 token（`7,168 B`、`top-8`）单层往返达 `441.00 MiB/GPU`，在 400 Gbps 网卡上理想线速耗时 9.25 ms，叠加专家负载倾斜后直接决定集群 MFU 上限 [[8]](https://arxiv.org/abs/2412.19437)。
+- **AI 节点演化出 Scale-Up、Scale-Out 与前端存储三网物理隔离架构**。Scale-Up 靠 `NVLink + NVSwitch` 提供双向 900 GB/s（H100）至 1800 GB/s（`1.8 TB/s`，GB200 NVL72 跨 72 卡铜缆背板）带宽 [[9]](https://www.nvidia.com/en-us/data-center/nvlink/)。Scale-Out 按每卡 `1:1` 配 `400/800 Gbps` RDMA 网卡，经同级 PCIe Gen5 Switch（单向 64 GB/s）与 `nvidia-peermem` 实现 `GPUDirect RDMA` 零拷贝 [[10]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)。前端 `100/200 Gbps` 网卡独立承载控制面、数据读取与 TB 级 Checkpoint 写盘，Meta 训练集群也采用这种前后端物理隔离方案 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233)。
+- **新节点入池必过 `nccl-tests` 四级校验机制，BIOS 漏关 `PCIe ACS` 会使跨机吞吐静默跌去六成以上**。开启 `ACSCtl: SrcValid+` / `ReqRedir+` 会把同级 P2P 事务强行重定向回 CPU Root Complex，造成严重性能退化甚至挂起 [[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)；在后文示意场景中，400 Gbps（50 GB/s）网卡的 `busbw` 会从约 46 GB/s 跌至 18 GB/s。
 
 将全书四个核心维度落到 AI GPU 基础设施：连通与寻址厘清机内 `NVLink` 域、`PCIe Switch` 亲和层级（`NV#`/`PIX`/`PHB`/`SYS`）与跨机轨道（Rail）寻址边界；容量与排队用 `algbw`/`busbw`、步进延迟 $`\alpha`$ 与带宽项 $`\beta`$ 核算四大集合原语耗时及 18 倍层间带宽断层；故障域与收敛揭示 87.92% ECMP 哈希极化与全员同步屏障如何将单链路抖动放大为万卡停摆；可观测与验收建立从 `nvidia-smi topo -m`、`ACSCtl` 审计、`NCCL_DEBUG=INFO` 到 `nccl-tests` 校验机制的交付标准。
 
@@ -26,7 +26,7 @@
 
 ## 第 1 章 · 云微服务流量与 AI 集合通信的根本反差：老鼠流统计复用 vs 大象流全员同步
 
-把一套在百万核云原生微服务集群上稳定运行多年的 Leaf-Spine 以太网原封不动搬来跑千卡大模型训练，往往在第一个 `AllReduce` 同步步就会遭遇吞吐减半。根源在于两类工作负载的底层流量概率分布完全相反 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233) [[18]](https://dl.acm.org/doi/10.1145/3651890.3672265)。
+把一套在百万核云原生微服务集群上稳定运行多年的 Leaf-Spine 以太网原封不动搬来跑千卡大模型训练，往往在第一个 `AllReduce` 同步步就会遭遇吞吐减半。根源在于两类工作负载的底层流量概率分布完全相反 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233) [[12]](https://dl.acm.org/doi/10.1145/3651890.3672265)。
 
 ### 1.1 传统云原生网络的基石假设：万级老鼠流、大数定律与超分收敛比
 
@@ -44,7 +44,7 @@
 
 ### 1.2 低熵大象流与五元组 ECMP 碰撞：为什么 16 路跑 8 流碰撞率达 87.92%
 
-标准 Spine-Leaf 网络中，Leaf 交换机按报文五元组哈希对上行等价路径数 $`m`$ 取模选路，以保障单流保序（见 [NET-02](./02-ip-routing-ecmp.md)、[NET-07](./07-dc-bgp-bfd.md)）。微服务 10,000+ 条短流源端口高度离散，负载偏差低于 5%；而在 RoCEv2 集合通信下，NCCL 在跨机 GPU 对之间仅建 1–4 个持久队列对（QP，UDP 目的端口固定 4791）[[1]](https://dl.acm.org/doi/10.1145/3651890.3672233) [[6]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)。若一台 ToR 下挂 8 张 400 Gbps 网卡、上联 16 条 400 Gbps 等价链路，通信期 8 张卡各发 1 条 400 Gbps 大象流，只要 ≥2 条流哈希到同一上行口，二者就只能平分带宽各降为 200 Gbps。
+标准 Spine-Leaf 网络中，Leaf 交换机按报文五元组哈希对上行等价路径数 $`m`$ 取模选路，以保障单流保序（见 [NET-02](./02-ip-routing-ecmp.md)、[NET-07](./07-dc-bgp-bfd.md)）。微服务 10,000+ 条短流源端口高度离散，负载偏差低于 5%；而在 RoCEv2 集合通信下，NCCL 在跨机 GPU 对之间仅建 1–4 个持久队列对（QP，UDP 目的端口固定 4791）[[1]](https://dl.acm.org/doi/10.1145/3651890.3672233) [[13]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)。若一台 ToR 下挂 8 张 400 Gbps 网卡、上联 16 条 400 Gbps 等价链路，通信期 8 张卡各发 1 条 400 Gbps 大象流，只要 ≥2 条流哈希到同一上行口，二者就只能平分带宽各降为 200 Gbps。
 
 将 $`k`$ 条均匀随机流投向 $`m`$ 条等价路径，至少发生一次碰撞的概率服从生日问题公式：
 
@@ -63,7 +63,7 @@ $ python3 tools/arith.py ecmp 32 8
 P(at least one ECMP collision) = 61.43%
 ```
 
-在 `1:1` 无超分的 8 上行口上，8 条大象流静态哈希碰撞率高达 99.76%；路径翻倍至 16 条仍有 87.92% 碰撞率；扩至 32 条仍达 61.43%。Meta（SIGCOMM 2024）实测证实，低熵 RDMA 大象流使传统五元组 ECMP 剧烈极化，部分上行口长期 100% 拥塞触发 PFC 反压而邻口闲置，迫使其引入 QP 扩增（QP Scaling）与路由规划缓解碰撞 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233)。阿里云 HPN（SIGCOMM 2024）也指出五元组哈希在千卡大象流下会折损 `30%–50%` 吞吐，需在网卡与轨道拓扑层重构 [[18]](https://dl.acm.org/doi/10.1145/3651890.3672265)（详见 [NET-19](./19-rdma-rocev2-pfc.md)、[NET-20](./20-gpu-fabric-sre.md)）。
+在 `1:1` 无超分的 8 上行口上，8 条大象流静态哈希碰撞率高达 99.76%；路径翻倍至 16 条仍有 87.92% 碰撞率；扩至 32 条仍达 61.43%。Meta（SIGCOMM 2024）实测证实，低熵 RDMA 大象流使传统五元组 ECMP 剧烈极化，部分上行口长期 100% 拥塞触发 PFC 反压而邻口闲置，迫使其引入 QP 扩增（QP Scaling）与路由规划缓解碰撞 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233)。阿里云 HPN（SIGCOMM 2024）也指出五元组哈希在千卡大象流下会折损 `30%–50%` 吞吐，需在网卡与轨道拓扑层重构 [[12]](https://dl.acm.org/doi/10.1145/3651890.3672265)（详见 [NET-19](./19-rdma-rocev2-pfc.md)、[NET-20](./20-gpu-fabric-sre.md)）。
 
 ### 1.3 全员同步屏障（Synchronous Barrier）的木桶效应：1 条慢链路如何拖慢 16,384 张卡
 
@@ -81,7 +81,7 @@ $$
 
 ## 第 2 章 · 四大集合通信原语与并行策略的网络映射（TP / PP / DP / EP）
 
-要算清一张 GPU 网络需要多少带宽、能容忍多少微秒延迟，必须先把上层深度学习框架（PyTorch Distributed、Megatron-LM、DeepSpeed）发出的通信请求，还原为底层通信库 NCCL（NVIDIA Collective Communications Library）的四大集合通信原语 [[6]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)。
+要算清一张 GPU 网络需要多少带宽、能容忍多少微秒延迟，必须先把上层深度学习框架（PyTorch Distributed、Megatron-LM、DeepSpeed）发出的通信请求，还原为底层通信库 NCCL（NVIDIA Collective Communications Library）的四大集合通信原语 [[13]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)。
 
 > **单位口径约定**：链路线速采用比特率 `Gbps`（$`10^9\text{ bit/s}`$）。PCIe、NVLink 与 NCCL 报告的算法带宽（`algbw`）/ 总线带宽（`busbw`）统一采用十进制字节带宽 `GB/s`（$`1\text{ GB/s} = 10^9\text{ B/s}`$），400 Gbps 网卡的理论单向字节线速即为 50 GB/s。显存张量与分桶体积采用二进制 `MiB` / `GiB`（$`1\text{ GiB} = 1024^3\text{ B} \approx 1.0737\text{ GB}`$）。
 
@@ -91,8 +91,8 @@ $$
 
 1. **`ReduceScatter`（规约散播）**：每张卡输入完整长度 $`D`$ 的私有张量（如本地算出的梯度），跨 $`N`$ 张卡按位置逐元素求和（Sum）或取最大后，每张卡仅保留属于自己的那 $`1/N`$ 分片结果（大小 $`D/N`$）。
 2. **`AllGather`（全收集）**：每张卡输入自己独有的长度 $`D/N`$ 分片（如 ZeRO-3 分片存储的模型参数），向全场广播收集后，每张卡最终都拿到拼齐的完整长度 $`D`$ 张量。
-3. **`AllReduce`（全归约）**：每张卡输入长度 $`D`$ 的私有张量，跨全组求和后每张卡都拿到完整的长度 $`D`$ 全局求和结果。在数学语义与工程实现上，一次长度 $`D`$ 的 `AllReduce` 等价于先执行一次 `ReduceScatter`（每卡拿到 $`1/N`$ 全局和），紧接着执行一次 `AllGather`（把各卡的 $`1/N`$ 全局和广播拼齐） [[3]](https://doi.org/10.1016/j.jpdc.2008.09.002) [[9]](https://arxiv.org/abs/1910.02054)。Microsoft ZeRO 与 PyTorch FSDP 正是利用这一拆解逐级消除各卡冗余：仅切分优化器状态与梯度（ZeRO-1/2）可在总通信字节数保持 $`2\Psi`$ 不增的前提下压缩显存；进一步切分完整参数（ZeRO-3 / FSDP 全分片）可将单卡静态模型状态显存降至原来的 $`1/N`$，但因反向传播需再次按需 `AllGather` 参数，总通信量会增至标准 DDP 的 1.5 倍（$`3\Psi`$）[[9]](https://arxiv.org/abs/1910.02054) [[10]](https://arxiv.org/abs/2304.11277)。
-4. **`All-to-All`（全交换 / 个性化全互发）**：每张卡将本地数据切成 $`N`$ 份各不相同的专属消息，将第 $`j`$ 份发给 `Rank j`，同时从所有对端接收属于自己的第 $`i`$ 份。与 `AllGather` 广播同一份数据不同，`All-to-All` 是稀疏混合专家模型（MoE）跨卡分发（Dispatch）与合并（Combine）token 的唯一通道，在网络上形成 $`N \times (N-1)`$ 全网格并发流量 [[11]](https://arxiv.org/abs/2412.19437)。
+3. **`AllReduce`（全归约）**：每张卡输入长度 $`D`$ 的私有张量，跨全组求和后每张卡都拿到完整的长度 $`D`$ 全局求和结果。在数学语义与工程实现上，一次长度 $`D`$ 的 `AllReduce` 等价于先执行一次 `ReduceScatter`（每卡拿到 $`1/N`$ 全局和），紧接着执行一次 `AllGather`（把各卡的 $`1/N`$ 全局和广播拼齐） [[3]](https://doi.org/10.1016/j.jpdc.2008.09.002) [[14]](https://arxiv.org/abs/1910.02054)。Microsoft ZeRO 与 PyTorch FSDP 正是利用这一拆解逐级消除各卡冗余：仅切分优化器状态与梯度（ZeRO-1/2）可在总通信字节数保持 $`2\Psi`$ 不增的前提下压缩显存；进一步切分完整参数（ZeRO-3 / FSDP 全分片）可将单卡静态模型状态显存降至原来的 $`1/N`$，但因反向传播需再次按需 `AllGather` 参数，总通信量会增至标准 DDP 的 1.5 倍（$`3\Psi`$）[[14]](https://arxiv.org/abs/1910.02054) [[15]](https://arxiv.org/abs/2304.11277)。
+4. **`All-to-All`（全交换 / 个性化全互发）**：每张卡将本地数据切成 $`N`$ 份各不相同的专属消息，将第 $`j`$ 份发给 `Rank j`，同时从所有对端接收属于自己的第 $`i`$ 份。与 `AllGather` 广播同一份数据不同，`All-to-All` 是稀疏混合专家模型（MoE）跨卡分发（Dispatch）与合并（Combine）token 的唯一通道，在网络上形成 $`N \times (N-1)`$ 全网格并发流量 [[8]](https://arxiv.org/abs/2412.19437)。
 
 ### 2.2 Ring AllReduce 定量建模与 NCCL `algbw` / `busbw` 换算公式
 
@@ -109,13 +109,13 @@ $$
 V_{\text{Ring}} = 2 \cdot \frac{N - 1}{N} \cdot D, \qquad S_{\text{Ring}} = 2(N - 1)
 $$
 
-当卡数 $`N \to \infty`$ 时，系数 $`2\frac{N-1}{N} \to 2`$，单卡所需搬运的数据量收敛为恒定的 $`2D`$，不随 GPU 规模 $`N`$ 膨胀。为屏蔽不同卡数 $`N`$ 与不同原语对硬件吞吐评估的干扰，NCCL 官方性能规范定义了统一换算口径 [[7]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)：设一次耗时 $`t`$ 秒的集合通信输入张量为 $`D`$ 字节，则算法带宽 `algbw` 与折算到硬件瓶颈链路的总线带宽 `busbw` 为：
+当卡数 $`N \to \infty`$ 时，系数 $`2\frac{N-1}{N} \to 2`$，单卡所需搬运的数据量收敛为恒定的 $`2D`$，不随 GPU 规模 $`N`$ 膨胀。为屏蔽不同卡数 $`N`$ 与不同原语对硬件吞吐评估的干扰，NCCL 官方性能规范定义了统一换算口径 [[4]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)：设一次耗时 $`t`$ 秒的集合通信输入张量为 $`D`$ 字节，则算法带宽 `algbw` 与折算到硬件瓶颈链路的总线带宽 `busbw` 为：
 
 $$
 \text{algbw} = \frac{D}{t}, \qquad \text{busbw}_{\text{AllReduce}} = \text{algbw} \times \frac{2(N - 1)}{N}
 $$
 
-对于单阶段原语 `ReduceScatter`、`AllGather` 与均匀路由 `All-to-All`，其每卡实际跨卡发送量为 $`\frac{N-1}{N}D`$，换算系数减半为 $`\text{busbw} = \text{algbw} \times \frac{N-1}{N}`$ [[7]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)。SRE 验收大消息带宽是否跑满硬件规格时主要看 `busbw`（小消息延迟段则应直接看耗时 `time` [[7]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)），因为 `busbw` 直接对应单卡 NVLink 或 RDMA 网卡实际跑出的物理字节吞吐率。
+对于单阶段原语 `ReduceScatter`、`AllGather` 与均匀路由 `All-to-All`，其每卡实际跨卡发送量为 $`\frac{N-1}{N}D`$，换算系数减半为 $`\text{busbw} = \text{algbw} \times \frac{N-1}{N}`$ [[4]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)。SRE 验收大消息带宽是否跑满硬件规格时主要看 `busbw`（小消息延迟段则应直接看耗时 `time` [[4]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)），因为 `busbw` 直接对应单卡 NVLink 或 RDMA 网卡实际跑出的物理字节吞吐率。
 
 设单步跨跳基础延迟（含核函数同步、PCIe/RDMA 门铃与交换转发）为 $`\alpha`$，单卡可用总线带宽为 $`B`$（单位 `GB/s`），则 Ring AllReduce 的理想完成耗时遵循 Hockney $`\alpha`$-$`\beta`$ 模型：
 
@@ -137,7 +137,7 @@ ring volume 1.750 GiB, ideal time 4.77 ms
 
 ### 2.3 千卡规模的延迟墙：从 $`O(N)`$ 环形步进到 $`O(\log_2 N)`$ 双二叉树
 
-Ring AllReduce 在单机或数十卡大张量下近乎理想，但扩至千卡以上时，公式第一项线性步进延迟 $`2(N-1)\alpha`$ 会迅速膨胀 [[5]](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)。以 64 MiB 梯度分桶（$`67.11\text{ MB}`$）、跨机 400 Gbps RDMA（理想满线速 `busbw = 50 GB/s`）、单跳步延迟 $`\alpha = 5\ \mu\text{s}`$ 为例（注：PyTorch DDP 默认 `bucket_cap_mb` 为 25 MiB，FSDP 则按模块粒度分片而非固定梯度桶）：
+Ring AllReduce 在单机或数十卡大张量下近乎理想，但扩至千卡以上时，公式第一项线性步进延迟 $`2(N-1)\alpha`$ 会迅速膨胀 [[6]](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)。以 64 MiB 梯度分桶（$`67.11\text{ MB}`$）、跨机 400 Gbps RDMA（理想满线速 `busbw = 50 GB/s`）、单跳步延迟 $`\alpha = 5\ \mu\text{s}`$ 为例（注：PyTorch DDP 默认 `bucket_cap_mb` 为 25 MiB，FSDP 则按模块粒度分片而非固定梯度桶）：
 
 - **8 卡**：Ring 走 14 步，步延迟 0.07 ms，传输 2.35 ms，合计 2.42 ms；
 - **64 卡**：Ring 走 126 步，步延迟 0.63 ms，传输 2.64 ms，合计 3.27 ms；
@@ -145,13 +145,13 @@ Ring AllReduce 在单机或数十卡大张量下近乎理想，但扩至千卡�
 - **1,024 卡**：Ring 串行 2,046 步，步延迟烧掉 10.23 ms，总耗时 12.91 ms（同步 1 GiB 时 `arith.py allreduce 1 1024 50 5` 搬运 1.998 GiB 总计 53.14 ms）；
 - **4,096 卡**：Ring 串行 8,190 步，每块切碎至 16 KiB，仅步进延迟就涨至 40.95 ms，总耗时达 43.63 ms。
 
-为突破千卡延迟墙，NCCL 2.4 引入了双二叉树算法（Double Binary Tree AllReduce） [[4]](https://doi.org/10.1016/j.parco.2009.09.001) [[5]](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)。单棵二叉树虽将深度压至 $`\log_2 N`$，但半数叶子节点只发不收浪费一半带宽；双二叉树同时构建角色互补的 `Tree A` 与 `Tree B`（在 `Tree A` 做内部节点的卡在 `Tree B` 做叶子节点），数据对半切分双树并发流水，既吃满全双工带宽 $`2D / B`$，又把串行步数压至对数级 $`2\log_2 N`$：
+为突破千卡延迟墙，NCCL 2.4 引入了双二叉树算法（Double Binary Tree AllReduce） [[5]](https://doi.org/10.1016/j.parco.2009.09.001) [[6]](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)。单棵二叉树虽将深度压至 $`\log_2 N`$，但半数叶子节点只发不收浪费一半带宽；双二叉树同时构建角色互补的 `Tree A` 与 `Tree B`（在 `Tree A` 做内部节点的卡在 `Tree B` 做叶子节点），数据对半切分双树并发流水，既吃满全双工带宽 $`2D / B`$，又把串行步数压至对数级 $`2\log_2 N`$：
 
 $$
 T_{\text{Tree}}(D, N) \approx 2 \log_2(N)\alpha + \frac{2D}{B}
 $$
 
-代入同组 64 MiB、50 GB/s、5 us 参数，从 8 卡扩至 64、256、1,024 直至 4,096 卡，双二叉树步数仅从 6 步增至 24 步（步延迟 0.03 ms → 0.12 ms），总耗时依次为 2.71 ms、2.74 ms、2.76 ms、2.78 ms 与 2.80 ms，在 4,096 卡下比 Ring 快 15.6 倍（见图 6）。生产中 NCCL 按张量大小与拓扑自动在 `Ring`、`Tree` 及硬件多播 `NVLS` 间动态切换 [[6]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)。
+代入同组 64 MiB、50 GB/s、5 us 参数，从 8 卡扩至 64、256、1,024 直至 4,096 卡，双二叉树步数仅从 6 步增至 24 步（步延迟 0.03 ms → 0.12 ms），总耗时依次为 2.71 ms、2.74 ms、2.76 ms、2.78 ms 与 2.80 ms，在 4,096 卡下比 Ring 快 15.6 倍（见图 6）。生产中 NCCL 按张量大小与拓扑自动在 `Ring`、`Tree` 及硬件多播 `NVLS` 间动态切换 [[13]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)。
 
 ![千卡规模下 Ring 步数延迟失控，双二叉树稳压在 2.80 ms](assets/18-ai-collective-traffic/fig-06.svg)
 
@@ -163,7 +163,7 @@ $$
 
 #### 1. 张量并行（TP）：逐层阻塞同步，严禁跨出 Scale-Up 超节点
 
-Megatron-LM 张量并行将层内 Attention 与 MLP 矩阵按列再按行切分 [[8]](https://arxiv.org/abs/1909.08053)。行切分输出局部和后必须当场执行阻塞式 `AllReduce`（开启序列并行时拆为等量 `ReduceScatter` + `AllGather`）：每层前反向共触发 2–4 次不可隐藏同步通信（80 层模型单微批次阻塞 320 次）。每次同步数十 `MiB` 在 H100 `NVLink` 上仅需约 0.15 ms，若跨机走 400 Gbps 以太网则膨胀近 9 倍至 `1.3 ms+`，故 `TP` 必须严格限制在单机 `NVSwitch` 或整机柜 `NVL72` 超节点域内。
+Megatron-LM 张量并行将层内 Attention 与 MLP 矩阵按列再按行切分 [[7]](https://arxiv.org/abs/1909.08053)。行切分输出局部和后必须当场执行阻塞式 `AllReduce`（开启序列并行时拆为等量 `ReduceScatter` + `AllGather`）：每层前反向共触发 2–4 次不可隐藏同步通信（80 层模型单微批次阻塞 320 次）。每次同步数十 `MiB` 在 H100 `NVLink` 上仅需约 0.15 ms，若跨机走 400 Gbps 以太网则膨胀近 9 倍至 `1.3 ms+`，故 `TP` 必须严格限制在单机 `NVSwitch` 或整机柜 `NVL72` 超节点域内。
 
 #### 2. 流水线并行（PP）：跨阶段低频点对点，适配跨机柜链路
 
@@ -171,11 +171,11 @@ Megatron-LM 张量并行将层内 Attention 与 MLP 矩阵按列再按行切分 
 
 #### 3. 数据并行（DP / FSDP / ZeRO）：分桶流水与计算重叠
 
-标准 DDP 在反向求导中分桶异步 `AllReduce`；ZeRO-3 与 FSDP 则逐层异步预取 `AllGather` 并在反向后触发 `ReduceScatter` [[9]](https://arxiv.org/abs/1910.02054) [[10]](https://arxiv.org/abs/2304.11277)。其数百 `MiB` 至数 `GiB` 流量运行在独立 CUDA Stream 上，只要跨机 `400/800 Gbps` RDMA 持续 `busbw` 达标即可大部分隐藏在计算耗时内。
+标准 DDP 在反向求导中分桶异步 `AllReduce`；ZeRO-3 与 FSDP 则逐层异步预取 `AllGather` 并在反向后触发 `ReduceScatter` [[14]](https://arxiv.org/abs/1910.02054) [[15]](https://arxiv.org/abs/2304.11277)。其数百 `MiB` 至数 `GiB` 流量运行在独立 CUDA Stream 上，只要跨机 `400/800 Gbps` RDMA 持续 `busbw` 达标即可大部分隐藏在计算耗时内。
 
 #### 4. 专家并行（EP）：同步 `All-to-All` 与路由倾斜把网络推向极限
 
-DeepSeek-V3（`671B` 总参数、256 专家选 `top-8`）等稀疏 MoE 模型将专家分散在 `EP=64` 张 GPU 上，每个 MoE 层均需执行 Dispatch（分发）与 Combine（合并）两次全员同步 `All-to-All` [[11]](https://arxiv.org/abs/2412.19437)。设每卡单微批次 4,096 token、隐藏表示 `7,168 B`（`FP8`）、激活 `top-8`、`EP=64`、网卡 400 Gbps，均匀路由下远端占比 $`63/64`$，往返通信量为：
+DeepSeek-V3（`671B` 总参数、256 专家选 `top-8`）等稀疏 MoE 模型将专家分散在 `EP=64` 张 GPU 上，每个 MoE 层均需执行 Dispatch（分发）与 Combine（合并）两次全员同步 `All-to-All` [[8]](https://arxiv.org/abs/2412.19437)。设每卡单微批次 4,096 token、隐藏表示 `7,168 B`（`FP8`）、激活 `top-8`、`EP=64`、网卡 400 Gbps，均匀路由下远端占比 $`63/64`$，往返通信量为：
 
 $$
 V_{\text{A2A}} = 2 \times N_{\text{tok}} \times k \times H_{\text{bytes}} \times \frac{\text{EP} - 1}{\text{EP}}
@@ -188,7 +188,7 @@ $ python3 tools/arith.py alltoall 4096 7168 8 64 400
 dispatch+combine 441.00 MiB/GPU, ideal wire 9.25 ms
 ```
 
-仅单层 MoE 前向传播，每卡即需收发 `441.00 MiB/GPU`（若 Combine 用 `BF16` 回传更达 `661.50 MiB/GPU`），在 400 Gbps 满线速下光串行发包就占 9.25 ms。一旦热门专家遭遇 2 倍路由倾斜，目标网卡立即承受 63 打 1 的 Incast 拥塞，单卡耗时翻倍至 `18.5 ms+` 并拖停全组 64 卡。这正是 DeepSeek-V3 在训练阶段设计 `DualPipe` 与定制跨机 IB/NVLink 通信核函数、在解码推理阶段引入 `IBGDA` 压低 All-to-All 延迟 [[11]](https://arxiv.org/abs/2412.19437)，以及整柜 72 卡 GB200 NVL72 以 1800 GB/s 双向 NVLink 5 扩展 Scale-Up 域 [[13]](https://www.nvidia.com/en-us/data-center/nvlink/) 的重要工程背景。
+仅单层 MoE 前向传播，每卡即需收发 `441.00 MiB/GPU`（若 Combine 用 `BF16` 回传更达 `661.50 MiB/GPU`），在 400 Gbps 满线速下光串行发包就占 9.25 ms。一旦热门专家遭遇 2 倍路由倾斜，目标网卡立即承受 63 打 1 的 Incast 拥塞，单卡耗时翻倍至 `18.5 ms+` 并拖停全组 64 卡。这正是 DeepSeek-V3 在训练阶段设计 `DualPipe` 与定制跨机 IB/NVLink 通信核函数、在解码推理阶段引入 `IBGDA` 压低 All-to-All 延迟 [[8]](https://arxiv.org/abs/2412.19437)，以及整柜 72 卡 GB200 NVL72 以 1800 GB/s 双向 NVLink 5 扩展 Scale-Up 域 [[9]](https://www.nvidia.com/en-us/data-center/nvlink/) 的重要工程背景。
 
 ## 第 3 章 · AI 服务器的三网物理隔离架构：Scale-Up、Scale-Out 与前端存储/管理网
 
@@ -198,26 +198,26 @@ dispatch+combine 441.00 MiB/GPU, ideal wire 9.25 ms
 
 ### 3.1 Scale-Up 超节点平面：从 PCIe Gen5 / NUMA 拓扑到 NVSwitch 整机柜铜缆背板
 
-Scale-Up（纵向扩展 / 超节点网）专职承载亚毫秒敏感的 `TP` 与高密 `EP`。主板现成的 PCIe Gen5 x16（`32.0 GT/s`、`128b/130b` 编码）理论单向峰值仅 64 GB/s（双向 128 GB/s） [[12]](https://pcisig.com/specifications/pciexpress/)，远不足以匹配 H100 3,350 GB/s 的显存带宽。且双路服务器内 `nvidia-smi topo -m` 呈现严格的五档拓扑距离：
+Scale-Up（纵向扩展 / 超节点网）专职承载亚毫秒敏感的 `TP` 与高密 `EP`。主板现成的 PCIe Gen5 x16（`32.0 GT/s`、`128b/130b` 编码）理论单向峰值仅 64 GB/s（双向 128 GB/s） [[16]](https://pcisig.com/specifications/pciexpress/)，远不足以匹配 H100 3,350 GB/s 的显存带宽。且双路服务器内 `nvidia-smi topo -m` 呈现严格的五档拓扑距离：
 
 - **`NV#`（如 `NV18`）**：经 18 条 NVLink 或 `NVSwitch` 全互联，完全旁路 PCIe 与 CPU；
 - **`PIX`**：GPU 与配对 RDMA 网卡共挂在同一颗专用 PCIe Switch 下，是跨机 `GPUDirect RDMA` 零拷贝的最优路径；
 - **`PXB`**：穿越多级 PCIe Switch，未进入 CPU 根复合体；
-- **`PHB` / `NODE`**：上绕同颗 CPU 插槽（`NUMA 0/1`）内的 PCIe Root Complex，x86 根复合体对跨端口 P2P 分片限制严苛，吞吐急剧下降 [[14]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)；
+- **`PHB` / `NODE`**：上绕同颗 CPU 插槽（`NUMA 0/1`）内的 PCIe Root Complex，x86 根复合体对跨端口 P2P 分片限制严苛，吞吐急剧下降 [[10]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)；
 - **`SYS`**：横跨双路 CPU 间的 UPI / Infinity Fabric 插槽总线，延迟激增且 `GPUDirect RDMA` 往往失效。
 
-为此，NVIDIA 构建了独立的 NVLink + NVSwitch Scale-Up 交换平面 [[13]](https://www.nvidia.com/en-us/data-center/nvlink/)：8 卡 HGX H100 经 18 条 NVLink 4 与 4 颗 NVSwitch 提供每卡 450 GB/s 单向 / 900 GB/s 双向无阻塞带宽；整机柜 GB200 NVL72 借 NVLink 5（每卡 900 GB/s 单向 / 1800 GB/s（`1.8 TB/s`）双向）与 5,000+ 根背部无源铜缆、9 台交换托盘将无阻塞 Scale-Up 域扩至 72 张 GPU（整柜双向 `130 TB/s`）。
+为此，NVIDIA 构建了独立的 NVLink + NVSwitch Scale-Up 交换平面 [[9]](https://www.nvidia.com/en-us/data-center/nvlink/)：8 卡 HGX H100 经 18 条 NVLink 4 与 4 颗 NVSwitch 提供每卡 450 GB/s 单向 / 900 GB/s 双向无阻塞带宽；整机柜 GB200 NVL72 借 NVLink 5（每卡 900 GB/s 单向 / 1800 GB/s（`1.8 TB/s`）双向）与 5,000+ 根背部无源铜缆、9 台交换托盘将无阻塞 Scale-Up 域扩至 72 张 GPU（整柜双向 `130 TB/s`）。
 
 ### 3.2 Scale-Out 东西向计算平面：`1:1` 网卡配比与 `GPUDirect RDMA` 零拷贝直通
 
-铜缆半径仅限柜内 `1–2 m`，跨柜扩展万卡依赖第二张专网：Scale-Out（后端东西向计算网）。图 8 对数坐标清晰标出了层间带宽落差：B200 NVLink 5 单向达 900 GB/s，而跨机 400 Gbps RDMA 网卡（ConnectX-7）单向线速仅 50 GB/s（最新 800 Gbps ConnectX-8 为 100 GB/s），超节点内外存在 9 至 18 倍单向带宽断层 [[13]](https://www.nvidia.com/en-us/data-center/nvlink/) [[17]](https://www.nvidia.com/en-us/networking/ethernet-adapters/)。
+铜缆半径仅限柜内 `1–2 m`，跨柜扩展万卡依赖第二张专网：Scale-Out（后端东西向计算网）。图 8 对数坐标清晰标出了层间带宽落差：B200 NVLink 5 单向达 900 GB/s，而跨机 400 Gbps RDMA 网卡（ConnectX-7）单向线速仅 50 GB/s（最新 800 Gbps ConnectX-8 为 100 GB/s），超节点内外存在 9 至 18 倍单向带宽断层 [[9]](https://www.nvidia.com/en-us/data-center/nvlink/) [[17]](https://www.nvidia.com/en-us/networking/ethernet-adapters/)。
 
 ![超节点与跨机网卡存在 18 倍单向带宽断层，ACS 误开再砍六成](assets/18-ai-collective-traffic/fig-08.svg)
 
 为守住稀缺的跨机带宽，AI 节点遵循两条硬件准则：
 
 1. **每张 GPU 按 `1:1` 独享一张 `400/800 Gbps` RDMA 网卡**：典型 8 卡服务器配齐 8 张后端网卡，常将每 2 张 GPU 与 2 张网卡共挂 1 颗 PCIe Gen5 Switch（整机 4 颗），构成纯净 `PIX` 直连拓扑 [[1]](https://dl.acm.org/doi/10.1145/3651890.3672233)。
-2. **启用 `GPUDirect RDMA` 显存零拷贝**：加载 `nvidia-peermem` 内核模块后，GPU 驱动将 HBM 显存的 PCIe `BAR1` 物理地址直接注册给 `ib_core` [[14]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)，RDMA 网卡穿过同级 PCIe Switch（单向 64 GB/s 足以喂满 400 Gbps 的 50 GB/s 线速）直接读写 GPU HBM，实现 0 次主机内存拷贝与 0 CPU 干预。
+2. **启用 `GPUDirect RDMA` 显存零拷贝**：加载 `nvidia-peermem` 内核模块后，GPU 驱动将 HBM 显存的 PCIe `BAR1` 物理地址直接注册给 `ib_core` [[10]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)，RDMA 网卡穿过同级 PCIe Switch（单向 64 GB/s 足以喂满 400 Gbps 的 50 GB/s 线速）直接读写 GPU HBM，实现 0 次主机内存拷贝与 0 CPU 干预。
 
 ### 3.3 前端存储与管理平面：为什么不能让 Checkpoint 写盘混入后端计算网
 
@@ -228,7 +228,7 @@ Scale-Up（纵向扩展 / 超节点网）专职承载亚毫秒敏感的 `TP` 与
 
 ## 第 4 章 · 用 nccl-tests 建立集群网络验收基线：读懂 algbw、busbw 与拓扑降级
 
-云原生集群可用 `iperf3` 验收，但在 AI 集群里，`iperf3` 乃至 `ib_write_bw` 全绿的节点，跑分布式训练仍可能慢一倍以上。因 `ib_write_bw` 默认只测“主机内存到主机内存”的单流 RDMA Verbs，绕过了显存 `BAR1` 映射、PCIe Switch P2P、NVLink 接力与多卡同步屏障。验收 AI 节点的标准工具是 `nccl-tests`（`all_reduce_perf`、`alltoall_perf`、`reduce_scatter_perf`、`all_gather_perf`）[[7]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)。
+云原生集群可用 `iperf3` 验收，但在 AI 集群里，`iperf3` 乃至 `ib_write_bw` 全绿的节点，跑分布式训练仍可能慢一倍以上。因 `ib_write_bw` 默认只测“主机内存到主机内存”的单流 RDMA Verbs，绕过了显存 `BAR1` 映射、PCIe Switch P2P、NVLink 接力与多卡同步屏障。验收 AI 节点的标准工具是 `nccl-tests`（`all_reduce_perf`、`alltoall_perf`、`reduce_scatter_perf`、`all_gather_perf`）[[4]](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)。
 
 ### 4.1 四级阶梯压测方法论：从单机 Scale-Up 到全集群 Scale-Out 二分定界
 
@@ -260,7 +260,7 @@ Scale-Up（纵向扩展 / 超节点网）专职承载亚毫秒敏感的 `TP` 与
 
 ### 4.2 读懂 `NCCL_DEBUG=INFO` 关键日志：`NET/IB`、`GDRDMA` 与 `PXN` 跨轨代理
 
-跑分异常时，首屏 `NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,NET,GRAPH` 日志直接给出底层路径证据 [[6]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html) [[15]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)：
+跑分异常时，首屏 `NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,NET,GRAPH` 日志直接给出底层路径证据 [[13]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html) [[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)：
 
 ```text
 gpu-node01:1042:1042 [0] NCCL INFO Bootstrap : Using bond0:10.120.4.11<0>
@@ -273,15 +273,15 @@ gpu-node01:1042:1058 [0] NCCL INFO Ring 00 : 7 -> 8 [send] via NET/IB/7/GDRDMA
 
 1. **控制面与数据面插件分离**：`Bootstrap/OOB` 走前端 `bond0`，数据面必须命中 `NET/IB` 并认齐 8 张 `mlx5_0..7`。若退化为 `NET/Socket : Using [0]bond0`，说明容器漏挂 `/dev/infiniband/uverbs*` 或缺驱动，GPU 流量正挤在前端 100 Gbps TCP 网上跑。
 2. **核验 `/GDRDMA` 后缀**：跨机行末尾带 `/GDRDMA` 证明显存经 PCIe Switch 零拷贝直通网卡；若变成无后缀的 `via NET/IB/7`，说明 P2P 被拒，已回退宿主机 CPU 内存弹跳缓冲。
-3. **检查 `PXN`（PCI × NVLink）跨轨代理**：轨道优化拓扑下，本机 `GPU 0` 发包给远端 `Rail 3` 上的 `GPU 3` 时，NCCL 2.12+ 的 `PXN` 会先走机内 900 GB/s `NVLink` 借道本机 `GPU 3`，再从同级 `PIX` 的 `NIC 3` 直发 `Rail 3` ToR，免除跨轨上绕 Spine 与机内跨 `SYS` 总线 [[16]](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)。怀疑跨轨代理异常时，注入 `-x NCCL_PXN_DISABLE=1`（图 9 `PXN_DISABLE=1`）对比即可定界。
+3. **检查 `PXN`（PCI × NVLink）跨轨代理**：轨道优化拓扑下，本机 `GPU 0` 发包给远端 `Rail 3` 上的 `GPU 3` 时，NCCL 2.12+ 的 `PXN` 会先走机内 900 GB/s `NVLink` 借道本机 `GPU 3`，再从同级 `PIX` 的 `NIC 3` 直发 `Rail 3` ToR，免除跨轨上绕 Spine 与机内跨 `SYS` 总线 [[18]](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)。怀疑跨轨代理异常时，注入 `-x NCCL_PXN_DISABLE=1`（图 9 `PXN_DISABLE=1`）对比即可定界。
 
 ### 4.3 【示意】典型隐性降级：BIOS 漏关 `PCIe ACS` 让 400 Gbps 吞吐跌超六成至 18 GB/s
 
-某新交付批次 8×H100 节点（`8×400 Gbps` ConnectX-7），`ib_write_bw` 跑出 392 Gbps（49 GB/s），单机 `all_reduce_perf` 达 382 GB/s，唯独双机 16 卡 `all_reduce_perf` 的 `busbw` 卡在 18 GB/s（下降 `60%+`），且宿主机内存带宽飙高 [[15]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。
+某新交付批次 8×H100 节点（`8×400 Gbps` ConnectX-7），`ib_write_bw` 跑出 392 Gbps（49 GB/s），单机 `all_reduce_perf` 达 382 GB/s，唯独双机 16 卡 `all_reduce_perf` 的 `busbw` 卡在 18 GB/s（下降 `60%+`），且宿主机内存带宽飙高 [[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。
 
 #### 根因与修复：PCIe ACS 重定向打断同级 Switch P2P
 
-按 PCIe 5.0 规范 [[12]](https://pcisig.com/specifications/pciexpress/)，主板开启虚拟化隔离（`IOMMU` / `VT-d`）时默认置位 PCIe Switch 下游端口的 ACS（访问控制服务）标志（`SrcValid+`、`ReqRedir+`、`CmpltRedir+`）。一旦 `ReqRedir+` 开启，PCIe Switch 被禁止在下游端口间直接横向转发 `GPU 0 ↔ mlx5_0` 的 P2P TLP，必须强行上推至 CPU Root Complex 的 IOMMU 校验（图 7 虚线路径）。即便 `nvidia-peermem` 已加载且 NCCL 拓扑仍判定为 `PIX`，PCIe Switch 硬件在 ACS 重定向下仍会把同级 P2P 事务经 CPU Root Complex 折返；而 x86 Root Complex 的跨端口 P2P 读带宽受限，导致性能剧烈劣化甚至挂起 [[14]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html) [[15]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。需要区分的是，日志中 `/GDRDMA` 消失并回退主机内存拷贝通常由缺失 `nvidia-peermem`/DMA-BUF 或拓扑距离超出 `NCCL_NET_GDR_LEVEL` 引起。这也解释了为何纯主机内存的 `ib_write_bw` 看似满速，而集合通信 `busbw` 却跌至 18 GB/s。
+按 PCIe 5.0 规范 [[16]](https://pcisig.com/specifications/pciexpress/)，主板开启虚拟化隔离（`IOMMU` / `VT-d`）时默认置位 PCIe Switch 下游端口的 ACS（访问控制服务）标志（`SrcValid+`、`ReqRedir+`、`CmpltRedir+`）。一旦 `ReqRedir+` 开启，PCIe Switch 被禁止在下游端口间直接横向转发 `GPU 0 ↔ mlx5_0` 的 P2P TLP，必须强行上推至 CPU Root Complex 的 IOMMU 校验（图 7 虚线路径）。即便 `nvidia-peermem` 已加载且 NCCL 拓扑仍判定为 `PIX`，PCIe Switch 硬件在 ACS 重定向下仍会把同级 P2P 事务经 CPU Root Complex 折返；而 x86 Root Complex 的跨端口 P2P 读带宽受限，导致性能剧烈劣化甚至挂起 [[10]](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html) [[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。需要区分的是，日志中 `/GDRDMA` 消失并回退主机内存拷贝通常由缺失 `nvidia-peermem`/DMA-BUF 或拓扑距离超出 `NCCL_NET_GDR_LEVEL` 引起。这也解释了为何纯主机内存的 `ib_write_bw` 看似满速，而集合通信 `busbw` 却跌至 18 GB/s。
 
 现场用 `lspci -vvv` 即可取证：
 
@@ -291,7 +291,7 @@ $ sudo lspci -vvv | grep -E "^[0-9a-f]{2}:[0-9a-f]{2}\.|ACSCtl:"
         ACSCtl: SrcValid+ TransBlk- ReqRedir+ CmpltRedir+ UpstreamFwd+ EgressCtrl- DirectTrans-
 ```
 
-见 `ReqRedir+` 或 `SrcValid+` 带加号即确诊。裸金属训练节点应在 BIOS 模板永久关闭 `ACS Control`（设为 `Disabled`）并配 `iommu=pt`；应急验证可在无流量窗口执行 `setpci -v -s <BDF> ECAP_ACS+0x6.w=0000` 清零控制位 [[15]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。解除硬件重定向后，本示意场景中双机压测 `busbw` 即可从 18 GB/s 恢复至 46.8 GB/s。
+见 `ReqRedir+` 或 `SrcValid+` 带加号即确诊。裸金属训练节点应在 BIOS 模板永久关闭 `ACS Control`（设为 `Disabled`）并配 `iommu=pt`；应急验证可在无流量窗口执行 `setpci -v -s <BDF> ECAP_ACS+0x6.w=0000` 清零控制位 [[11]](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)。解除硬件重定向后，本示意场景中双机压测 `busbw` 即可从 18 GB/s 恢复至 46.8 GB/s。
 
 ## 第 5 章 · Runbook：AI 节点交付 PCIe/NVLink/RDMA 拓扑核验与 nccl-tests 压测校验机制清单
 
@@ -328,38 +328,36 @@ $ sudo lspci -vvv | grep -E "^[0-9a-f]{2}:[0-9a-f]{2}\.|ACSCtl:"
 
 [3] Pitch Patarasuk & Xin Yuan. Bandwidth Optimal All-reduce Algorithms for Clusters of Workstations (Journal of Parallel and Distributed Computing, 2009) [https://doi.org/10.1016/j.jpdc.2008.09.002](https://doi.org/10.1016/j.jpdc.2008.09.002)
 
-[4] Peter Sanders, Jochen Speck, & Jesper Larsson Träff. Two-Tree Algorithms for Full Bandwidth Broadcast, Reduction and Scan (Parallel Computing, 2009) [https://doi.org/10.1016/j.parco.2009.09.001](https://doi.org/10.1016/j.parco.2009.09.001)
+[4] NVIDIA Corporation. nccl-tests Performance Documentation — Algorithm Bandwidth (algbw) and Bus Bandwidth (busbw) Formulas (2025) [https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)
 
-[5] Sylvain Jeaugey (NVIDIA). Massively Scale Your Deep Learning Training with NCCL 2.4 — Double Binary Trees (NVIDIA Technical Blog, 2019) [https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)
+[5] Peter Sanders, Jochen Speck, & Jesper Larsson Träff. Two-Tree Algorithms for Full Bandwidth Broadcast, Reduction and Scan (Parallel Computing, 2009) [https://doi.org/10.1016/j.parco.2009.09.001](https://doi.org/10.1016/j.parco.2009.09.001)
 
-[6] NVIDIA Corporation. NVIDIA Collective Communications Library (NCCL) User Guide and Environment Variables (2025) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)
+[6] Sylvain Jeaugey (NVIDIA). Massively Scale Your Deep Learning Training with NCCL 2.4 — Double Binary Trees (NVIDIA Technical Blog, 2019) [https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/](https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/)
 
-[7] NVIDIA Corporation. nccl-tests Performance Documentation — Algorithm Bandwidth (algbw) and Bus Bandwidth (busbw) Formulas (2025) [https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)
+[7] Mohammad Shoeybi, Mostofa Patwary, Raul Puri, et al. (NVIDIA). Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism (arXiv:1909.08053, 2019) [https://arxiv.org/abs/1909.08053](https://arxiv.org/abs/1909.08053)
 
-[8] Mohammad Shoeybi, Mostofa Patwary, Raul Puri, et al. (NVIDIA). Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism (arXiv:1909.08053, 2019) [https://arxiv.org/abs/1909.08053](https://arxiv.org/abs/1909.08053)
+[8] DeepSeek-AI. DeepSeek-V3 Technical Report (arXiv:2412.19437, 2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
 
-[9] Samyam Rajbhandari, Jeff Rasley, Olatunji Ruwase, & Yuxiong He (Microsoft). ZeRO: Memory Optimizations Toward Training Trillion Parameter Models (SC20, arXiv:1910.02054, 2020) [https://arxiv.org/abs/1910.02054](https://arxiv.org/abs/1910.02054)
+[9] NVIDIA Corporation. NVIDIA NVLink and NVSwitch Architecture — HGX H100 and GB200 NVL72 Rack-Scale Interconnect (2024) [https://www.nvidia.com/en-us/data-center/nvlink/](https://www.nvidia.com/en-us/data-center/nvlink/)
 
-[10] Yanli Zhao, Andrew Gu, Rohan Varma, et al. (Meta PyTorch Team). PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel (PVLDB 2023, arXiv:2304.11277) [https://arxiv.org/abs/2304.11277](https://arxiv.org/abs/2304.11277)
+[10] NVIDIA Corporation. GPUDirect RDMA Documentation — Peer-to-Peer DMA Architecture and nvidia-peermem Module (2025) [https://docs.nvidia.com/cuda/gpudirect-rdma/index.html](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)
 
-[11] DeepSeek-AI. DeepSeek-V3 Technical Report (arXiv:2412.19437, 2024) [https://arxiv.org/abs/2412.19437](https://arxiv.org/abs/2412.19437)
+[11] NVIDIA Corporation. NCCL Troubleshooting Guide — PCIe Access Control Services (ACS) and IOMMU Issues (2025) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)
 
-[12] PCI-SIG. PCI Express Base Specification Revision 5.0 — 32.0 GT/s Signaling and Access Control Services (ACS) (2019) [https://pcisig.com/specifications/pciexpress/](https://pcisig.com/specifications/pciexpress/)
+[12] Kun Qian, Yongqing Xi, Jiamin Cao, et al. Alibaba HPN: A Data Center Network for Large Language Model Training (ACM SIGCOMM 2024) [https://dl.acm.org/doi/10.1145/3651890.3672265](https://dl.acm.org/doi/10.1145/3651890.3672265)
 
-[13] NVIDIA Corporation. NVIDIA NVLink and NVSwitch Architecture — HGX H100 and GB200 NVL72 Rack-Scale Interconnect (2024) [https://www.nvidia.com/en-us/data-center/nvlink/](https://www.nvidia.com/en-us/data-center/nvlink/)
+[13] NVIDIA Corporation. NVIDIA Collective Communications Library (NCCL) User Guide and Environment Variables (2025) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html)
 
-[14] NVIDIA Corporation. GPUDirect RDMA Documentation — Peer-to-Peer DMA Architecture and nvidia-peermem Module (2025) [https://docs.nvidia.com/cuda/gpudirect-rdma/index.html](https://docs.nvidia.com/cuda/gpudirect-rdma/index.html)
+[14] Samyam Rajbhandari, Jeff Rasley, Olatunji Ruwase, & Yuxiong He (Microsoft). ZeRO: Memory Optimizations Toward Training Trillion Parameter Models (SC20, arXiv:1910.02054, 2020) [https://arxiv.org/abs/1910.02054](https://arxiv.org/abs/1910.02054)
 
-[15] NVIDIA Corporation. NCCL Troubleshooting Guide — PCIe Access Control Services (ACS) and IOMMU Issues (2025) [https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html)
+[15] Yanli Zhao, Andrew Gu, Rohan Varma, et al. (Meta PyTorch Team). PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel (PVLDB 2023, arXiv:2304.11277) [https://arxiv.org/abs/2304.11277](https://arxiv.org/abs/2304.11277)
 
-[16] Karthik Mandakolathur (NVIDIA). Doubling all2all Performance with NVIDIA Collective Communication Library 2.12 (NVIDIA Technical Blog, 2022) [https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)
+[16] PCI-SIG. PCI Express Base Specification Revision 5.0 — 32.0 GT/s Signaling and Access Control Services (ACS) (2019) [https://pcisig.com/specifications/pciexpress/](https://pcisig.com/specifications/pciexpress/)
 
 [17] NVIDIA Corporation. Ethernet Network Adapters — ConnectX NICs (ConnectX-7 400G & Ethernet SuperNICs) [https://www.nvidia.com/en-us/networking/ethernet-adapters/](https://www.nvidia.com/en-us/networking/ethernet-adapters/)
 
-[18] Kun Qian, Yongqing Xi, Jiamin Cao, et al. Alibaba HPN: A Data Center Network for Large Language Model Training (ACM SIGCOMM 2024) [https://dl.acm.org/doi/10.1145/3651890.3672265](https://dl.acm.org/doi/10.1145/3651890.3672265)
+[18] Karthik Mandakolathur (NVIDIA). Doubling all2all Performance with NVIDIA Collective Communication Library 2.12 (NVIDIA Technical Blog, 2022) [https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/](https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/)
 
 ---
 
 上一篇：[NET-17｜云原生｜云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md) · [目录](./README.md) · 下一篇：[NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md)
-
-

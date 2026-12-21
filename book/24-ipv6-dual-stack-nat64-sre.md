@@ -6,10 +6,10 @@
 
 ## 核心结论
 
-- **RFC 1918 枯竭迫使万节点集群转向 IPv6，但全量双栈只宜作短期过渡态，终态须收敛为「边缘双栈 + 内部 IPv6-only」**。【示意】每节点 `/24` 下，单座万节点集群消耗 2,560,000 个裸 Pod 地址、对齐占 `/10`（4,194,304），`10.0.0.0/8` 仅容 4 座集群 [[2]](https://datatracker.ietf.org/doc/html/rfc1918)；AWS 16 vCPU 机型（8 ENI × 30 IPv4）按原生 ENI 公式上限仅 234 个 Pod，远逊于 IPv6 `/80` 前缀的 $`2^{48}`$ 空间 [[18]](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)。【示意】5,000 Service / 200,000 端点下，全量双栈使 `EndpointSlice`（5,000 → 10,000）、`iptables` 规则（415,000 → 830,000）与 eBPF 映射（128.0 → 256.0 MiB）全部翻倍 [[15]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/) [[16]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
-- **Linux 默认 NDP 邻居表与无分片 MTU 机制在大二层和严格防火墙下极易成为静默杀手**。Linux 默认 `gc_thresh3 = 1024`，单条 `INCOMPLETE` 项滞留 3.0 s [[3]](https://datatracker.ietf.org/doc/html/rfc4861) [[17]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)；350 pps（240.8 Kbps）随机扫描 `/64` 仅 2.93 s 即攒满 1,050 条并触发溢出丢包 [[5]](https://datatracker.ietf.org/doc/html/rfc6583)。IPv6 禁止中间分片（最小 MTU 1,280 B），防火墙若误杀 ICMPv6 Type 2（Packet Too Big），大包与 TLS 证书握手将在建连后陷入多轮指数退避重传黑洞（按 RFC 6298 1 s 下限 4–5 次即达 15–31 s）[[1]](https://datatracker.ietf.org/doc/html/rfc8200) [[6]](https://datatracker.ietf.org/doc/html/rfc4443) [[7]](https://datatracker.ietf.org/doc/html/rfc8201)。
-- **Happy Eyeballs v2（RFC 8305）会掩盖单栈故障并制造五倍 IPv4 洪峰，排障须靠分栈独立拨测**。【示意】在 20 ms RTT（基线 P99 = 80 ms）双栈服务中，仅 1.0% IPv6 建连黑洞就会让 250 ms 回退把 P99 抬升 275.0% 至 300 ms，同时 HTTP 成功率保持 100.0% [[9]](https://datatracker.ietf.org/doc/html/rfc8305)；若稳态 80% 流量走 IPv6，全断瞬间 IPv4 链路将承受 5.0 倍涌入，且 Happy Eyeballs 对建连后的 PTB 黑洞无法回退。
-- **有状态 NAT64 瓶颈常在关闭态端口滞留，缩短超时配连接复用可省 75% 出口 IPv4**。【示意】面对单高频外部 IPv4 VIP（120,000 活跃连接 + 2,500 cps 周转），RFC 6146 默认 240 s 关闭超时（`TCP_TRANS`）会冻结 600,000 个端口，总需求 720,000 端口需 16 个公网 IPv4（70% 水位）；若仅配 4 个 IPv4（硬上限 258,048）将超限 2.79 倍引发静默丢 SYN [[10]](https://datatracker.ietf.org/doc/html/rfc6146)。将超时对齐 60 s 并通过 HTTP/2 复用将新建降至 500 cps 后，总需求降至 150,000 端口，4 个 IPv4 即可安全承载；【示意】集群 40 Gbps / 6.0 Mpps 出向按三区抗单区丢失部署 6 台网关（2/区），稳态 6.67 Gbps、丢区 10.0 Gbps。
+- **RFC 1918 枯竭迫使万节点集群转向 IPv6，但全量双栈只宜作短期过渡态，终态须收敛为「边缘双栈 + 内部 IPv6-only」**。【示意】每节点 `/24` 下，单座万节点集群消耗 2,560,000 个裸 Pod 地址、对齐占 `/10`（4,194,304），`10.0.0.0/8` 仅容 4 座集群 [[1]](https://datatracker.ietf.org/doc/html/rfc1918)；AWS 16 vCPU 机型（8 ENI × 30 IPv4）按原生 ENI 公式上限仅 234 个 Pod，远逊于 IPv6 `/80` 前缀的 $`2^{48}`$ 空间 [[2]](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)。【示意】5,000 Service / 200,000 端点下，全量双栈使 `EndpointSlice`（5,000 → 10,000）、`iptables` 规则（415,000 → 830,000）与 eBPF 映射（128.0 → 256.0 MiB）全部翻倍 [[3]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/) [[4]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
+- **Linux 默认 NDP 邻居表与无分片 MTU 机制在大二层和严格防火墙下极易成为静默杀手**。Linux 默认 `gc_thresh3 = 1024`，单条 `INCOMPLETE` 项滞留 3.0 s [[5]](https://datatracker.ietf.org/doc/html/rfc4861) [[6]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)；350 pps（240.8 Kbps）随机扫描 `/64` 仅 2.93 s 即攒满 1,050 条并触发溢出丢包 [[7]](https://datatracker.ietf.org/doc/html/rfc6583)。IPv6 禁止中间分片（最小 MTU 1,280 B），防火墙若误杀 ICMPv6 Type 2（Packet Too Big），大包与 TLS 证书握手将在建连后陷入多轮指数退避重传黑洞（按 RFC 6298 1 s 下限 4–5 次即达 15–31 s）[[8]](https://datatracker.ietf.org/doc/html/rfc8200) [[9]](https://datatracker.ietf.org/doc/html/rfc4443) [[10]](https://datatracker.ietf.org/doc/html/rfc8201)。
+- **Happy Eyeballs v2（RFC 8305）会掩盖单栈故障并制造五倍 IPv4 洪峰，排障须靠分栈独立拨测**。【示意】在 20 ms RTT（基线 P99 = 80 ms）双栈服务中，仅 1.0% IPv6 建连黑洞就会让 250 ms 回退把 P99 抬升 275.0% 至 300 ms，同时 HTTP 成功率保持 100.0% [[11]](https://datatracker.ietf.org/doc/html/rfc8305)；若稳态 80% 流量走 IPv6，全断瞬间 IPv4 链路将承受 5.0 倍涌入，且 Happy Eyeballs 对建连后的 PTB 黑洞无法回退。
+- **有状态 NAT64 瓶颈常在关闭态端口滞留，缩短超时配连接复用可省 75% 出口 IPv4**。【示意】面对单高频外部 IPv4 VIP（120,000 活跃连接 + 2,500 cps 周转），RFC 6146 默认 240 s 关闭超时（`TCP_TRANS`）会冻结 600,000 个端口，总需求 720,000 端口需 16 个公网 IPv4（70% 水位）；若仅配 4 个 IPv4（硬上限 258,048）将超限 2.79 倍引发静默丢 SYN [[12]](https://datatracker.ietf.org/doc/html/rfc6146)。将超时对齐 60 s 并通过 HTTP/2 复用将新建降至 500 cps 后，总需求降至 150,000 端口，4 个 IPv4 即可安全承载；【示意】集群 40 Gbps / 6.0 Mpps 出向按三区抗单区丢失部署 6 台网关（2/区），稳态 6.67 Gbps、丢区 10.0 Gbps。
 
 本文沿四个网络维度展开：连通与寻址理清 RFC 1918 碎片、IPv6 `/32 → /48 → /64` 规划、DNS64 `64:ff9b::/96` 与 464XLAT；容量与排队建立双栈表项、1,280 B PPS 代价、NDP 扫描放大与 NAT64 端口池四组模型；故障域与收敛剖析 Happy Eyeballs 隐身、PTB 黑洞、DAD 延迟与三区容灾；可观测与排查收口为 12 项值班 Runbook。
 
@@ -31,18 +31,18 @@
 
 ### 1.1 万节点集群 Pod CIDR 碎片化与云 VPC ENI 瓶颈
 
-RFC 1918 划定了 `10.0.0.0/8`（16,777,216）、`172.16.0.0/12`（1,048,576）与 `192.168.0.0/16`（65,536），总计 17,891,328 个私有 IPv4 地址 [[2]](https://datatracker.ietf.org/doc/html/rfc1918)。在 Kubernetes 中，为实现 BGP 路由聚合（避免向 ToR 灌入数十万条 `/32` 主机路由），节点默认按 `node-cidr-mask-size = 24` 预占 256 个 Pod 地址（参见 [NET-14](./14-container-cni.md)）。以 `calc/24.py` Model 1 核算多座 10,000 节点集群的云区域（算例）：
+RFC 1918 划定了 `10.0.0.0/8`（16,777,216）、`172.16.0.0/12`（1,048,576）与 `192.168.0.0/16`（65,536），总计 17,891,328 个私有 IPv4 地址 [[1]](https://datatracker.ietf.org/doc/html/rfc1918)。在 Kubernetes 中，为实现 BGP 路由聚合（避免向 ToR 灌入数十万条 `/32` 主机路由），节点默认按 `node-cidr-mask-size = 24` 预占 256 个 Pod 地址（参见 [NET-14](./14-container-cni.md)）。以 `calc/24.py` Model 1 核算多座 10,000 节点集群的云区域（算例）：
 
 1. **单集群对齐膨胀**：10,000 节点 × 256 IP = 2,560,000 裸 Pod 地址；按 2 的幂次聚合超出 `/11`（2,097,152），须独占 `/10`（4,194,304 地址）。
 2. **两级碎片率**：按每节点稳态 64 Pod 计，单节点 `/24` 利用率仅 $`64 / 256 = 25.0\%`$；全集群 640,000 活跃 Pod 仅占 `/10` 的 15.26%，近 85% 空间被静态冻结。
 3. **跨集群击穿 `10.0.0.0/8`**：整段 `10.0.0.0/8` 至多切出 4 座互不重叠的 `/10` 集群（未扣宿主机、Service 与 VIP 网段）；扩至 8 座集群需求达 33,554,432 地址，为 `10.0.0.0/8` 的 2.00 倍。
-4. **云 VPC ENI 槽位上限**：在 AWS EKS 等 ENI 模式下，16 vCPU 机型（如 `m5.4xlarge` / `c5.4xlarge`，8 ENI × 30 IPv4）按原生 ENI 公式 $`8 \times (30 - 1) + 2`$ 至多跑 234 个 Pod（托管节点组在 `< 30 vCPU` 下默认进一步限 110 个）；切至 IPv6 模式后，主 ENI 绑定单段 `/80` 前缀即可提供 $`2^{48} = 281{,}474{,}976{,}710{,}656`$ 个地址，彻底解除单机密度与子网天花板 [[18]](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)。
+4. **云 VPC ENI 槽位上限**：在 AWS EKS 等 ENI 模式下，16 vCPU 机型（如 `m5.4xlarge` / `c5.4xlarge`，8 ENI × 30 IPv4）按原生 ENI 公式 $`8 \times (30 - 1) + 2`$ 至多跑 234 个 Pod（托管节点组在 `< 30 vCPU` 下默认进一步限 110 个）；切至 IPv6 模式后，主 ENI 绑定单段 `/80` 前缀即可提供 $`2^{48} = 281{,}474{,}976{,}710{,}656`$ 个地址，彻底解除单机密度与子网天花板 [[2]](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)。
 
 转向 IPv6 后，一段 `/32` 企业前缀按 `/48` 划分可容 $`2^{16} = 65{,}536`$ 座集群，每座 `/48` 再按 `/64` 划分可容 65,536 台节点，全网仍可干净按区域 `/40`、集群 `/48` 与节点 `/64` 三级聚合。
 
 ### 1.2 双栈（Dual-Stack）vs 单栈 IPv6-only 的控制面与数据面税
 
-Kubernetes 1.23+ 支持 IPv4/IPv6 Dual-Stack（KEP-563）：Pod 同时获得双族地址，Service 支持 `PreferDualStack` / `RequireDualStack` [[15]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。但在 10,000 节点、200,000 Pod、5,000 Service（40 端点/服务）、单节点 500,000 活跃流基准下（`calc/24.py` Model 1），长期停留在双栈会背负沉重状态税：
+Kubernetes 1.23+ 支持 IPv4/IPv6 Dual-Stack（KEP-563）：Pod 同时获得双族地址，Service 支持 `PreferDualStack` / `RequireDualStack` [[3]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。但在 10,000 节点、200,000 Pod、5,000 Service（40 端点/服务）、单节点 500,000 活跃流基准下（`calc/24.py` Model 1），长期停留在双栈会背负沉重状态税：
 
 | 维度（10,000 节点 / 200,000 Pod / 5,000 Service 算例） | 纯 IPv4 | 全量 IPv4/IPv6 双栈 | 边缘双栈 + 内部 IPv6-only |
 |---|---|---|---|
@@ -57,13 +57,13 @@ Kubernetes 1.23+ 支持 IPv4/IPv6 Dual-Stack（KEP-563）：Pod 同时获得双�
 
 全量双栈的四大成本：
 1. **API Server Watch 与规则翻倍**：KEP-563 将 `EndpointSlice` 按 `AddressType` 拆分为 `IPv4` 与 `IPv6` 对象，切片数、etcd 体积与万节点 Watch 扇出全翻倍；`kube-proxy` 需分别刷新 415,000 行 `iptables` 与 `ip6tables`（总计 830,000 条），加剧同步抖动（参见 [NET-15](./15-k8s-service-ebpf.md)）。
-2. **eBPF 映射与连接跟踪扩容**：即便改用 Cilium eBPF 旁路，内核仍需维护 `cilium_ct4_global`/`ct6` 与 `lb4`/`lb6` 两套映射（256.0 MiB）[[16]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)；双栈探活与竞速探测会把活跃连接跟踪条目抬高约 50%（500,000 → 750,000 条，228.88 MiB）。
+2. **eBPF 映射与连接跟踪扩容**：即便改用 Cilium eBPF 旁路，内核仍需维护 `cilium_ct4_global`/`ct6` 与 `lb4`/`lb6` 两套映射（256.0 MiB）[[4]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)；双栈探活与竞速探测会把活跃连接跟踪条目抬高约 50%（500,000 → 750,000 条，228.88 MiB）。
 3. **双栈安全策略漂移**：存量防火墙、安全组与 `NetworkPolicy` 极易漏配 IPv6 拒绝项或在加固 IPv6 时误杀 ICMPv6，令同一服务在两个地址族呈现出不同安全边界。
 4. **未解除 IPv4 枯竭**：只要 Pod 仍须持有可路由 IPv4，全量双栈无法缓解 RFC 1918 缺口，仅宜作短期迁移桥梁。
 
 ### 1.3 IPv6 头部开销与 1,280 字节最小 MTU 的 PPS 代价
 
-IPv6 固定 L3 头部从 IPv4 的 20 B 增至 40 B（RFC 8200 取消头部校验和与路由器分片字段）[[1]](https://datatracker.ietf.org/doc/html/rfc8200)。以 1,500 B 以太网 MTU（加 38 B 二层封装线上共 1,538 B）与 20 B TCP 头核算 10 Gbps 净载荷（`calc/24.py` Model 1）：
+IPv6 固定 L3 头部从 IPv4 的 20 B 增至 40 B（RFC 8200 取消头部校验和与路由器分片字段）[[8]](https://datatracker.ietf.org/doc/html/rfc8200)。以 1,500 B 以太网 MTU（加 38 B 二层封装线上共 1,538 B）与 20 B TCP 头核算 10 Gbps 净载荷（`calc/24.py` Model 1）：
 
 - **IPv4（MTU 1,500 B）**：MSS = 1,460 B，效率 94.93%，10 Gbps 需 856,164.4 pps。
 - **IPv6（MTU 1,500 B）**：MSS = 1,440 B，效率 93.63%（仅降 1.30 pp），10 Gbps 需 868,055.6 pps（仅增 1.39%）。
@@ -82,11 +82,11 @@ SELFTEST PASS: all 4 NET-24 models verified.
 
 ## 第 2 章 · Linux IPv6 邻居发现（NDP）、DAD 延迟与 1280 字节 MTU 黑洞
 
-IPv6 用基于 ICMPv6 组播的邻居发现协议（NDP，RFC 4861）取代 ARP [[3]](https://datatracker.ietf.org/doc/html/rfc4861)，并彻底取消中间路由器分片（RFC 8200）[[1]](https://datatracker.ietf.org/doc/html/rfc8200)。这两项设计在大型集群与严格安全组环境中构成了最高频的内核故障面。
+IPv6 用基于 ICMPv6 组播的邻居发现协议（NDP，RFC 4861）取代 ARP [[5]](https://datatracker.ietf.org/doc/html/rfc4861)，并彻底取消中间路由器分片（RFC 8200）[[8]](https://datatracker.ietf.org/doc/html/rfc8200)。这两项设计在大型集群与严格安全组环境中构成了最高频的内核故障面。
 
 ### 2.1 Linux NDP 邻居表 `gc_thresh1/2/3` 溢出与 RFC 6583 扫描放大
 
-IPv6 通过 ICMPv6 邻居请求（NS，Type 135）发往被请求节点组播地址（`ff02::1:ffXX:XXXX`）与邻居通告（NA，Type 136）维护地址到 MAC 的映射。Linux `net.ipv6.neigh.default.*` 以三个阈值管理缓存垃圾回收 [[17]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)：
+IPv6 通过 ICMPv6 邻居请求（NS，Type 135）发往被请求节点组播地址（`ff02::1:ffXX:XXXX`）与邻居通告（NA，Type 136）维护地址到 MAC 的映射。Linux `net.ipv6.neigh.default.*` 以三个阈值管理缓存垃圾回收 [[6]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)：
 
 - **`gc_thresh1`（默认 128）**：低于此值不触发回收。
 - **`gc_thresh2`（默认 512）**：软上限，超标 5 秒后异步清理 `STALE` 项。
@@ -94,7 +94,7 @@ IPv6 通过 ICMPv6 邻居请求（NS，Type 135）发往被请求节点组播地
 
 第一类是扁平大二层工作集自然溢出：【示意】若宿主机或网关位于含 1,600 个活跃 IPv6 邻居的共享二层域内，默认 1,024 硬上限使 36.0% 活跃工作集无法常驻缓存，邻居表陷入持续淘汰、重发 NS 与随机 `-ENOBUFS` 丢包的抖动循环。
 
-第二类更具破坏性——RFC 6583 定义的直连 `/64` 扫描放大耗尽攻击 [[5]](https://datatracker.ietf.org/doc/html/rfc6583)。标准接入子网 `/64` 含 $`2^{64}`$ 个地址，绝大多数处于未分配状态。当路由器或宿主机向直连 `/64` 内未分配地址发包时，内核必须创建 `INCOMPLETE` 表项，并按 `mcast_solicit`（默认 3 次）与 `retrans_time_ms`（默认 1,000 ms）每秒发一次组播 NS，3 次无应答才转入 `FAILED`。单条探测锁槽时长为：
+第二类更具破坏性——RFC 6583 定义的直连 `/64` 扫描放大耗尽攻击 [[7]](https://datatracker.ietf.org/doc/html/rfc6583)。标准接入子网 `/64` 含 $`2^{64}`$ 个地址，绝大多数处于未分配状态。当路由器或宿主机向直连 `/64` 内未分配地址发包时，内核必须创建 `INCOMPLETE` 表项，并按 `mcast_solicit`（默认 3 次）与 `retrans_time_ms`（默认 1,000 ms）每秒发一次组播 NS，3 次无应答才转入 `FAILED`。单条探测锁槽时长为：
 
 $$T_{\text{hold}} = \text{mcast\_solicit} \times \text{retrans\_time} = 3 \times 1.0\text{ s} = 3.0\text{ s}$$
 
@@ -114,23 +114,23 @@ $$N_{\text{incomplete}} = \lambda_{\text{scan}} \times T_{\text{hold}}$$
 
 ![350 pps 扫描三秒内打爆 Linux 默认 NDP 邻居表](assets/24-ipv6-dual-stack-nat64-sre/fig-03.svg)
 
-图 3 揭示了两个极具警示意义的数字：仅 240.8 Kbps（350 pps）的微弱探测流——在 10G/25G 网卡利用率图表上连一条像素毛刺都看不到——就能在 2.93 s 内填满默认 NDP 缓存并引发同一二层域内所有正常邻居的 `-ENOBUFS` 连带丢包，同时产生 3 倍（1,050 pps）的组播 NS 噪音；而即便将 `gc_thresh3` 调高至 8,192（基础 `struct neighbour` 约占 4.00 MiB，按收紧至每条未完成项至多缓存 3 个 1,500 B 未决报文计，已达 39.16 MiB 内核内存；若放任 Linux 3.3+ 默认 `unres_qlen_bytes` 约 208 KiB / `unres_qlen` 默认 101 包不收紧，最坏内存放大将更高），也只需 2.06 Mbps（3,000 pps）扫描就能再次击穿 [[5]](https://datatracker.ietf.org/doc/html/rfc6583) [[17]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)。
+图 3 揭示了两个极具警示意义的数字：仅 240.8 Kbps（350 pps）的微弱探测流——在 10G/25G 网卡利用率图表上连一条像素毛刺都看不到——就能在 2.93 s 内填满默认 NDP 缓存并引发同一二层域内所有正常邻居的 `-ENOBUFS` 连带丢包，同时产生 3 倍（1,050 pps）的组播 NS 噪音；而即便将 `gc_thresh3` 调高至 8,192（基础 `struct neighbour` 约占 4.00 MiB，按收紧至每条未完成项至多缓存 3 个 1,500 B 未决报文计，已达 39.16 MiB 内核内存；若放任 Linux 3.3+ 默认 `unres_qlen_bytes` 约 208 KiB / `unres_qlen` 默认 101 包不收紧，最坏内存放大将更高），也只需 2.06 Mbps（3,000 pps）扫描就能再次击穿 [[7]](https://datatracker.ietf.org/doc/html/rfc6583) [[6]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)。
 
 因此，根治 NDP 缓存耗尽不能只靠无限拔高 `gc_thresh3`，必须组合四道防线：
-1. **宿主机与网关分级调优**：将大网段节点 `gc_thresh1/2/3` 调至 `1024 / 4096 / 8192`（或按实际邻居上限 2 倍留裕），同时通过 `unres_qlen_bytes`（Linux 3.3+ 起已取代废弃的 `unres_qlen`，推荐收紧至 `16384–65536` 字节）防止未决队列耗尽内核 Slab [[17]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)。
-2. **路由器互联采用 RFC 6164 `/127` 点对点前缀**：ToR 与 Spine、宿主机 BGP 对等体链路严禁配 `/64`，改用 `/127`（仅 2 个主机地址）从根源消灭直连扫描空间 [[8]](https://datatracker.ietf.org/doc/html/rfc6164)。
+1. **宿主机与网关分级调优**：将大网段节点 `gc_thresh1/2/3` 调至 `1024 / 4096 / 8192`（或按实际邻居上限 2 倍留裕），同时通过 `unres_qlen_bytes`（Linux 3.3+ 起已取代废弃的 `unres_qlen`，推荐收紧至 `16384–65536` 字节）防止未决队列耗尽内核 Slab [[6]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)。
+2. **路由器互联采用 RFC 6164 `/127` 点对点前缀**：ToR 与 Spine、宿主机 BGP 对等体链路严禁配 `/64`，改用 `/127`（仅 2 个主机地址）从根源消灭直连扫描空间 [[13]](https://datatracker.ietf.org/doc/html/rfc6164)。
 3. **容器网络采用三层路由 `/128` 替代扁平大二层**：在 Cilium、Calico BGP 或云 ENI 路由模式下，宿主机对 Pod 采用点对点 veth 与静态邻居/路由转发，避免将上万个 Pod 暴露在同一广播/组播二层域内。
-4. **入口边缘按 RFC 6583 丢弃未分配路由与限速 NS**：在边界网关为节点未用前缀配置黑洞汇总路由或启用精确主机路由注入，并对发往未知主机的 NDP 解析触发速率实施硬件 CoPP 限速 [[5]](https://datatracker.ietf.org/doc/html/rfc6583)。
+4. **入口边缘按 RFC 6583 丢弃未分配路由与限速 NS**：在边界网关为节点未用前缀配置黑洞汇总路由或启用精确主机路由注入，并对发往未知主机的 NDP 解析触发速率实施硬件 CoPP 限速 [[7]](https://datatracker.ietf.org/doc/html/rfc6583)。
 
 ### 2.2 SLAAC 重复地址检测（DAD）引发的容器冷启动延迟与 `EADDRNOTAVAIL`
 
-SLAAC（RFC 4862）规定新单播 IPv6 地址启用前须进入 `tentative` 状态，发送 `dad_transmits`（默认 1 次）源为 `::` 的 NS 并等待 `retrans_time_ms`（1,000 ms）无冲突后才转为 `preferred` [[4]](https://datatracker.ietf.org/doc/html/rfc4862)。
+SLAAC（RFC 4862）规定新单播 IPv6 地址启用前须进入 `tentative` 状态，发送 `dad_transmits`（默认 1 次）源为 `::` 的 NS 并等待 `retrans_time_ms`（1,000 ms）无冲突后才转为 `preferred` [[14]](https://datatracker.ietf.org/doc/html/rfc4862)。
 
-【示意】在 Kubernetes 弹性伸缩中，容器网络命名空间到进程监听通常仅需 500 ms。若未关闭 DAD，1,000 ms 试探窗会把 Pod 就绪时长拉长至 1,500 ms（慢 3.00 倍，见 `calc/24.py` Model 2）；若进程在 500 ms 抢先调用 `bind()` / `connect()`，内核因地址尚处 `tentative` 态直接返 `EADDRNOTAVAIL` 引发 `CrashLoopBackOff`。点对点容器 veth 由 IPAM 保证唯一性，应由 CNI 经 Netlink 附带 `IFA_F_NODAD`（或同时设 `net.ipv6.conf.all.accept_dad = 0` 与 `eth0.accept_dad = 0`，因 Linux 取 `max(all, dev)` 生效；亦可设 `dad_transmits = 0`）[[17]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)，将 DAD 延迟压至 0 ms。
+【示意】在 Kubernetes 弹性伸缩中，容器网络命名空间到进程监听通常仅需 500 ms。若未关闭 DAD，1,000 ms 试探窗会把 Pod 就绪时长拉长至 1,500 ms（慢 3.00 倍，见 `calc/24.py` Model 2）；若进程在 500 ms 抢先调用 `bind()` / `connect()`，内核因地址尚处 `tentative` 态直接返 `EADDRNOTAVAIL` 引发 `CrashLoopBackOff`。点对点容器 veth 由 IPAM 保证唯一性，应由 CNI 经 Netlink 附带 `IFA_F_NODAD`（或同时设 `net.ipv6.conf.all.accept_dad = 0` 与 `eth0.accept_dad = 0`，因 Linux 取 `max(all, dev)` 生效；亦可设 `dad_transmits = 0`）[[6]](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)，将 DAD 延迟压至 0 ms。
 
 ### 2.3 IPv6 无分片路径、1,280 字节最小 MTU 与 ICMPv6 Type 2 黑洞
 
-RFC 8200 明确规定两项铁律：IPv6 链路最小 MTU 为 1,280 字节，且中间路由器严禁分片——分片只能由源端主机完成 [[1]](https://datatracker.ietf.org/doc/html/rfc8200)。当 1,500 B 报文途经更小 MTU 的隧道链路（如 VXLAN、IPsec/WireGuard 或跨云专线，乃至回退 1,280 B）时，路由器丢弃该包并回发 ICMPv6 Type 2（Packet Too Big，PTB）携带下一跳 MTU [[6]](https://datatracker.ietf.org/doc/html/rfc4443)；源端经 PMTUD（RFC 8201）更新路由缓存（`ip -6 route get <dst>` 可见 `mtu` 与 `expires`）后缩小分段重传 [[7]](https://datatracker.ietf.org/doc/html/rfc8201)。
+RFC 8200 明确规定两项铁律：IPv6 链路最小 MTU 为 1,280 字节，且中间路由器严禁分片——分片只能由源端主机完成 [[8]](https://datatracker.ietf.org/doc/html/rfc8200)。当 1,500 B 报文途经更小 MTU 的隧道链路（如 VXLAN、IPsec/WireGuard 或跨云专线，乃至回退 1,280 B）时，路由器丢弃该包并回发 ICMPv6 Type 2（Packet Too Big，PTB）携带下一跳 MTU [[9]](https://datatracker.ietf.org/doc/html/rfc4443)；源端经 PMTUD（RFC 8201）更新路由缓存（`ip -6 route get <dst>` 可见 `mtu` 与 `expires`）后缩小分段重传 [[10]](https://datatracker.ietf.org/doc/html/rfc8201)。
 
 生产中最常见的 IPv6 黑洞源于沿用 IPv4 时代「全禁 ICMP」的安全组习惯，把全部 ICMPv6 入向规则一并 `DROP`：
 
@@ -139,11 +139,11 @@ RFC 8200 明确规定两项铁律：IPv6 链路最小 MTU 为 1,280 字节，且
 如图 4 所示，ICMPv6 PTB 黑洞的症状极具迷惑性：
 1. **小包探活 100% 绿灯**：`ping6`（默认 64 B）、DNS 查询、TCP 三次握手（SYN/SYN-ACK 约 60–80 B）乃至 HTTP 简短健康检查 `GET /healthz` 全部远小于 1,280 B，一路畅通无阻。
 2. **大包与 TLS 握手瞬间假死**：一旦进入 TLS 1.3 ServerHello + 证书链（通常 1,500–4,000 B）或业务返回超过 1,400 B 的 JSON 载荷，服务端发出的满载分段撞上中间隧道网关被丢弃，网关回发的 ICMPv6 Type 2 PTB 又被边界防火墙无情吞掉。
-3. **重传陷入多轮退避超时且无法触发 Happy Eyeballs 回退**：服务端既收不到 ACK 也收不到 PTB，只能按原始 1,440 B MSS 反复执行指数退避重传（按 RFC 6298 §2.4 规定的 1 s 最小 RTO 下限，依次为 1 s、2 s、4 s、8 s、16 s，4 次重传耗时 15 s、5 次达 31 s，见 `calc/24.py` Model 3；Linux 内核采用 `TCP_RTO_MIN = 200 ms`，20 ms RTT 下 4–5 次重传约 3.3–6.8 s、6–7 次达 14–30 s，同样远超常规 RPC 超时）直到连接超时断开。由于 TCP 三次握手早已完成，客户端的 Happy Eyeballs 竞速已经结束，绝不会再回退到 IPv4 [[9]](https://datatracker.ietf.org/doc/html/rfc8305)。
+3. **重传陷入多轮退避超时且无法触发 Happy Eyeballs 回退**：服务端既收不到 ACK 也收不到 PTB，只能按原始 1,440 B MSS 反复执行指数退避重传（按 RFC 6298 §2.4 规定的 1 s 最小 RTO 下限，依次为 1 s、2 s、4 s、8 s、16 s，4 次重传耗时 15 s、5 次达 31 s，见 `calc/24.py` Model 3；Linux 内核采用 `TCP_RTO_MIN = 200 ms`，20 ms RTT 下 4–5 次重传约 3.3–6.8 s、6–7 次达 14–30 s，同样远超常规 RPC 超时）直到连接超时断开。由于 TCP 三次握手早已完成，客户端的 Happy Eyeballs 竞速已经结束，绝不会再回退到 IPv4 [[11]](https://datatracker.ietf.org/doc/html/rfc8305)。
 
 此外，在多节点 Anycast / ECMP 负载均衡器后方还存在「PTB 哈希错位」陷阱：中间路由器发回的 ICMPv6 PTB 报文仅包含原始 IPv6 头部与部分内层载荷，若四层负载均衡器仅按外层源/目的 IPv6（而非解包提取内层五元组）做 ECMP 哈希，PTB 报文就会被送到一台并未承载该 TCP 连接的后端机器并被静默丢弃，制造与防火墙拦截完全等价的 PMTUD 黑洞。
 
-生产级防护必须同时落实三条规则：安全组与边界 ACL 必须无条件放行 ICMPv6 Type 1（Destination Unreachable）、Type 2（Packet Too Big）、Type 3（Time Exceeded）、Type 4（Parameter Problem）及链路本地 NDP Type 133–136 [[6]](https://datatracker.ietf.org/doc/html/rfc4443)；在 Overlay 隧道与公网边界网关上部署 TCP MSS Clamping（或开启 RFC 4821 / Linux `net.ipv4.tcp_mtu_probing = 1` 对应的封包层 PLPMTUD）；Anycast 四层均衡器须开启基于内层五元组的 ICMPv6 PTB 定向转发。
+生产级防护必须同时落实三条规则：安全组与边界 ACL 必须无条件放行 ICMPv6 Type 1（Destination Unreachable）、Type 2（Packet Too Big）、Type 3（Time Exceeded）、Type 4（Parameter Problem）及链路本地 NDP Type 133–136 [[9]](https://datatracker.ietf.org/doc/html/rfc4443)；在 Overlay 隧道与公网边界网关上部署 TCP MSS Clamping（或开启 RFC 4821 / Linux `net.ipv4.tcp_mtu_probing = 1` 对应的封包层 PLPMTUD）；Anycast 四层均衡器须开启基于内层五元组的 ICMPv6 PTB 定向转发。
 
 ---
 
@@ -153,7 +153,7 @@ RFC 8200 明确规定两项铁律：IPv6 链路最小 MTU 为 1,280 字节，且
 
 ### 3.1 Happy Eyeballs v2（RFC 8305）：250 ms 竞速如何掩盖单栈故障并拉爆 P99
 
-为避免双栈客户端在 IPv6 中断时遭遇漫长串行超时（如 Linux 默认 `tcp_syn_retries = 6` 耗时 63 s 或 3,000 ms 建连超时），RFC 8305 定义了 Happy Eyeballs v2，已内置于主流浏览器与现代 `curl`（Go `net.Dialer` 则实现 RFC 6555 Fast Fallback，默认 `FallbackDelay = 300 ms`）[[9]](https://datatracker.ietf.org/doc/html/rfc8305)。其两个核心计时器为：
+为避免双栈客户端在 IPv6 中断时遭遇漫长串行超时（如 Linux 默认 `tcp_syn_retries = 6` 耗时 63 s 或 3,000 ms 建连超时），RFC 8305 定义了 Happy Eyeballs v2，已内置于主流浏览器与现代 `curl`（Go `net.Dialer` 则实现 RFC 6555 Fast Fallback，默认 `FallbackDelay = 300 ms`）[[11]](https://datatracker.ietf.org/doc/html/rfc8305)。其两个核心计时器为：
 
 1. **DNS 解析延迟（50 ms）**：并发查询 `AAAA` 与 `A`；若 `A` 先到则等待至多 50 ms 盼望 `AAAA` 抵达。
 2. **连接尝试延迟（推荐 250 ms，范围 100 ms – 2 s）**：首选 IPv6 发 SYN；250 ms 内未获 SYN-ACK 则并发向备选 IPv4 发第二个 SYN，先建连者胜出并关闭另一路。
@@ -183,15 +183,15 @@ RFC 8200 明确规定两项铁律：IPv6 链路最小 MTU 为 1,280 字节，且
 
 当集群内部彻底取消 IPv4、演进为 IPv6-only 之后，工作负载依然不可避免地需要访问仅支持 IPv4 的外部 SaaS、支付接口、镜像仓库或遗留合作伙伴 API。标准解决方案由三项协同 RFC 构成：
 
-1. **地址映射前缀（RFC 6052）**：IETF 保留了知名翻译前缀 `64:ff9b::/96`（Well-Known Prefix，WKP），将任意 32 位公网 IPv4 地址直接嵌入低 32 位（例如 `198.51.100.10` 映射为 `64:ff9b::c633:640a` 或可读形式 `64:ff9b::198.51.100.10`）[[12]](https://datatracker.ietf.org/doc/html/rfc6052)。需要注意 RFC 6052 禁止将 RFC 1918 私有 IPv4 嵌入 `64:ff9b::/96`；若需翻译私有 IPv4 遗留系统，须改用网络专属前缀（NSP，如组织自留的 `/96` 或 RFC 8215 规定的本地翻译前缀 `64:ff9b:1::/48`）。
-2. **DNS64 合成解析（RFC 6147）**：IPv6-only Pod 向集群 CoreDNS（启用 `dns64` 插件 [[20]](https://coredns.io/plugins/dns64/)）查询外部域名的 `AAAA` 记录。若目标域名本身已有原生 `AAAA` 记录，DNS64 原样返回（走原生 IPv6 直连，零翻译开销）；若目标域名返回 `NODATA`（仅有 IPv4），DNS64 立即向权威侧发起一次额外 `A` 查询，将返回的 IPv4 地址拼接上 `64:ff9b::/96` 合成伪 `AAAA` 记录返回给 Pod [[11]](https://datatracker.ietf.org/doc/html/rfc6147)。
-3. **有状态 NAT64 协议翻译（RFC 6146）**：集群路由表将发往 `64:ff9b::/96` 的全部 IPv6 流量引向有状态 NAT64 网关池（如 Linux 内核态 Jool、独立双栈网关节点上 `lb-only` 模式的 Cilium NAT46/64 或云厂商 NAT64 网关）[[10]](https://datatracker.ietf.org/doc/html/rfc6146) [[16]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。网关剥离 `64:ff9b::/96` 提取真实目的 IPv4，同时从出口 IPv4 池分配 `(pool_v4, mapped_port)`，在绑定信息库（BIB，Binding Information Base）与会话表（Session Table）中记录映射关系，执行 IPv6↔IPv4 头部与 ICMPv6↔ICMPv4 翻译并重算传输层校验和（L4 伪首部变化）。
+1. **地址映射前缀（RFC 6052）**：IETF 保留了知名翻译前缀 `64:ff9b::/96`（Well-Known Prefix，WKP），将任意 32 位公网 IPv4 地址直接嵌入低 32 位（例如 `198.51.100.10` 映射为 `64:ff9b::c633:640a` 或可读形式 `64:ff9b::198.51.100.10`）[[15]](https://datatracker.ietf.org/doc/html/rfc6052)。需要注意 RFC 6052 禁止将 RFC 1918 私有 IPv4 嵌入 `64:ff9b::/96`；若需翻译私有 IPv4 遗留系统，须改用网络专属前缀（NSP，如组织自留的 `/96` 或 RFC 8215 规定的本地翻译前缀 `64:ff9b:1::/48`）。
+2. **DNS64 合成解析（RFC 6147）**：IPv6-only Pod 向集群 CoreDNS（启用 `dns64` 插件 [[16]](https://coredns.io/plugins/dns64/)）查询外部域名的 `AAAA` 记录。若目标域名本身已有原生 `AAAA` 记录，DNS64 原样返回（走原生 IPv6 直连，零翻译开销）；若目标域名返回 `NODATA`（仅有 IPv4），DNS64 立即向权威侧发起一次额外 `A` 查询，将返回的 IPv4 地址拼接上 `64:ff9b::/96` 合成伪 `AAAA` 记录返回给 Pod [[17]](https://datatracker.ietf.org/doc/html/rfc6147)。
+3. **有状态 NAT64 协议翻译（RFC 6146）**：集群路由表将发往 `64:ff9b::/96` 的全部 IPv6 流量引向有状态 NAT64 网关池（如 Linux 内核态 Jool、独立双栈网关节点上 `lb-only` 模式的 Cilium NAT46/64 或云厂商 NAT64 网关）[[12]](https://datatracker.ietf.org/doc/html/rfc6146) [[4]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。网关剥离 `64:ff9b::/96` 提取真实目的 IPv4，同时从出口 IPv4 池分配 `(pool_v4, mapped_port)`，在绑定信息库（BIB，Binding Information Base）与会话表（Session Table）中记录映射关系，执行 IPv6↔IPv4 头部与 ICMPv6↔ICMPv4 翻译并重算传输层校验和（L4 伪首部变化）。
 
 然而，DNS64 + NAT64 组合在生产落地中有三个极易踩中的协议级陷阱：
 
-- **陷阱一：DNS64 与 DNSSEC 校验的天然冲突**。由于 DNS64 合成的 `AAAA` 记录并非由权威域名服务器签发，不存在合法的 `RRSIG` 签名。当 Pod 内运行开启了本地 DNSSEC 校验的 Stub Resolver（如带 `DO=1` 且要求本地验签的 `systemd-resolved` 或安全代理）时，解析器会因签名缺失或伪造直接判定该合成记录为 `BOGUS` 并返回 `SERVFAIL` [[11]](https://datatracker.ietf.org/doc/html/rfc6147)。标准解法有两条：一是由支持 DNSSEC-aware DNS64 的校验型递归器（如 Unbound/BIND9；注意 CoreDNS 内置 `dns64` 插件目前仅实现基础合成、不支持 RFC 6147 §3 DNSSEC 感知 [[20]](https://coredns.io/plugins/dns64/)）完成上游验签后再向受信任内部客户端返回合成记录；二是客户端通过 RFC 7050（查询 `ipv4only.arpa.`）自动发现网络中的 `PREF64` 前缀，在本地验签原生 `A` 记录后自行完成地址合成 [[14]](https://datatracker.ietf.org/doc/html/rfc7050)。
+- **陷阱一：DNS64 与 DNSSEC 校验的天然冲突**。由于 DNS64 合成的 `AAAA` 记录并非由权威域名服务器签发，不存在合法的 `RRSIG` 签名。当 Pod 内运行开启了本地 DNSSEC 校验的 Stub Resolver（如带 `DO=1` 且要求本地验签的 `systemd-resolved` 或安全代理）时，解析器会因签名缺失或伪造直接判定该合成记录为 `BOGUS` 并返回 `SERVFAIL` [[17]](https://datatracker.ietf.org/doc/html/rfc6147)。标准解法有两条：一是由支持 DNSSEC-aware DNS64 的校验型递归器（如 Unbound/BIND9；注意 CoreDNS 内置 `dns64` 插件目前仅实现基础合成、不支持 RFC 6147 §3 DNSSEC 感知 [[16]](https://coredns.io/plugins/dns64/)）完成上游验签后再向受信任内部客户端返回合成记录；二是客户端通过 RFC 7050（查询 `ipv4only.arpa.`）自动发现网络中的 `PREF64` 前缀，在本地验签原生 `A` 记录后自行完成地址合成 [[18]](https://datatracker.ietf.org/doc/html/rfc7050)。
 - **陷阱二：未缓存 IPv4-only 域名的 2 倍上游 DNS 放大**。按 `calc/24.py` Model 4（【示意】），每次未命中缓存的 IPv4-only 外部域名查询都必须顺序经历「查 `AAAA` → 得 `NODATA` → 查 `A`」两轮上游查询；20,000 QPS 的未缓存外部解析会在上游产生 40,000 QPS（2.0×）请求与额外一轮 RTT。因此 CoreDNS 启用 `dns64` 时必须保留合理正负缓存（RFC 2308）与 `NodeLocal DNSCache`（参见 [NET-23](./23-cluster-dns-xds-storms.md)）。
-- **陷阱三：硬编码 IPv4 字面量与老旧协议穿透失败，须用 464XLAT（RFC 6877）兜底**。不经 DNS 而直连 IPv4 字面量（如硬编码 `169.254.169.254`、老旧数据库驱动或裸 IP 白名单）的进程在纯 IPv6-only Pod 中会直接报错 `ENETUNREACH`。此时须引入 464XLAT（RFC 6877）[[13]](https://datatracker.ietf.org/doc/html/rfc6877)：在宿主机或 DaemonSet 部署无状态翻译器 CLAT（RFC 7915 SIIT），为容器提供本地私有 IPv4（如 `192.0.0.0/29`）并将出向 IPv4 无状态转译为目的 `64:ff9b::<dst_v4>` 的 IPv6 报文，再由集群出口有状态 NAT64（PLAT）还原为公网 IPv4，在不污染底层纯 IPv6 路由的前提下兼容少量遗留镜像。
+- **陷阱三：硬编码 IPv4 字面量与老旧协议穿透失败，须用 464XLAT（RFC 6877）兜底**。不经 DNS 而直连 IPv4 字面量（如硬编码 `169.254.169.254`、老旧数据库驱动或裸 IP 白名单）的进程在纯 IPv6-only Pod 中会直接报错 `ENETUNREACH`。此时须引入 464XLAT（RFC 6877）[[19]](https://datatracker.ietf.org/doc/html/rfc6877)：在宿主机或 DaemonSet 部署无状态翻译器 CLAT（RFC 7915 SIIT），为容器提供本地私有 IPv4（如 `192.0.0.0/29`）并将出向 IPv4 无状态转译为目的 `64:ff9b::<dst_v4>` 的 IPv6 报文，再由集群出口有状态 NAT64（PLAT）还原为公网 IPv4，在不污染底层纯 IPv6 路由的前提下兼容少量遗留镜像。
 
 ---
 
@@ -207,11 +207,11 @@ RFC 8200 明确规定两项铁律：IPv6 链路最小 MTU 为 1,280 字节，且
 
 $$P_{\text{safe}} = \lfloor 64{,}512 \times 0.70 \rfloor = 45{,}158\text{ 端口/IPv4}$$
 
-关键在于，NAT64 对同一目的 `(dst_v4, dst_port)` 的唯一并发五元组要求每个活跃连接与尚未释放的关闭态连接都必须独占一个 `(pool_v4, mapped_port)` 槽位（而在 RFC 6146 严格端点无关映射 EIM 模式下，甚至跨不同目的地也受限于 BIB 端口独占）[[10]](https://datatracker.ietf.org/doc/html/rfc6146)。由利特尔定律，面向单个高频外部 IPv4 SaaS VIP（例如某对象存储、短信或支付网关 `dst_v4:443`）的总端口占用等于「稳态活跃长连接数」加上「新建速率 × 关闭保持超时」：
+关键在于，NAT64 对同一目的 `(dst_v4, dst_port)` 的唯一并发五元组要求每个活跃连接与尚未释放的关闭态连接都必须独占一个 `(pool_v4, mapped_port)` 槽位（而在 RFC 6146 严格端点无关映射 EIM 模式下，甚至跨不同目的地也受限于 BIB 端口独占）[[12]](https://datatracker.ietf.org/doc/html/rfc6146)。由利特尔定律，面向单个高频外部 IPv4 SaaS VIP（例如某对象存储、短信或支付网关 `dst_v4:443`）的总端口占用等于「稳态活跃长连接数」加上「新建速率 × 关闭保持超时」：
 
 $$P_{\text{total}} = C_{\text{active}} + \lambda_{\text{churn}} \times T_{\text{trans}}$$
 
-RFC 6146 §3.5.2.2 规定的默认 TCP 关闭过渡超时 `TCP_TRANS` 长达 4 分钟（240 s），已建立空闲超时 `TCP_EST` 长达 2 小时（7,200 s）[[10]](https://datatracker.ietf.org/doc/html/rfc6146)。现以 `calc/24.py` Model 4 构造【示意】万节点集群算例：全集群 200,000 个 Pod 同时对某一核心外部 IPv4 SaaS VIP 保持 $`C_{\text{active}} = 120{,}000`$ 条活跃连接，且因部分服务未复用短连接，每秒产生 $`\lambda_{\text{churn}} = 2{,}500\text{ cps}`$ 的新建/关闭周转：
+RFC 6146 §3.5.2.2 规定的默认 TCP 关闭过渡超时 `TCP_TRANS` 长达 4 分钟（240 s），已建立空闲超时 `TCP_EST` 长达 2 小时（7,200 s）[[12]](https://datatracker.ietf.org/doc/html/rfc6146)。现以 `calc/24.py` Model 4 构造【示意】万节点集群算例：全集群 200,000 个 Pod 同时对某一核心外部 IPv4 SaaS VIP 保持 $`C_{\text{active}} = 120{,}000`$ 条活跃连接，且因部分服务未复用短连接，每秒产生 $`\lambda_{\text{churn}} = 2{,}500\text{ cps}`$ 的新建/关闭周转：
 
 | 配置演进方案（【示意】单一高频外部 IPv4 VIP，活跃 120,000 连接） | 新建速率（cps） | 关闭超时 $`T_{\text{trans}}`$ | 滞留端口数 | 总端口需求 | 100% 理论最少 IPv4 | 70% 安全水位所需 IPv4 |
 |---|---|---|---|---|---|---|
@@ -259,20 +259,20 @@ RFC 6146 §3.5.2.2 规定的默认 TCP 关闭过渡超时 `TCP_TRANS` 长达 4 �
 
 ### 5.1 【厂商公告】Meta 基础设施 IPv6-only 演进与边缘隧道实践
 
-2017 年 Meta 生产工程团队公开了数据中心向 IPv6-only 演进的实证（*Legacy Support on IPv6-Only Infra*）[[19]](https://engineering.fb.com/2017/01/17/production-engineering/legacy-support-on-ipv6-only-infra/)：彼时全球仅约 15% 用户具备 IPv6，但 Meta 已将 99% 数据中心东西向流量迁至 IPv6，约一半集群彻底实现 IPv6-only、不再为计算主机分配可路由 IPv4。
+2017 年 Meta 生产工程团队公开了数据中心向 IPv6-only 演进的实证（*Legacy Support on IPv6-Only Infra*）[[20]](https://engineering.fb.com/2017/01/17/production-engineering/legacy-support-on-ipv6-only-infra/)：彼时全球仅约 15% 用户具备 IPv6，但 Meta 已将 99% 数据中心东西向流量迁至 IPv6，约一半集群彻底实现 IPv6-only、不再为计算主机分配可路由 IPv4。
 
 为了在不破坏内部单栈的前提下继续服务 85% 的 IPv4 外部用户，Meta 仅在边缘 L4LB（`shiv`）与 L7LB（`proxygen`）保留受限 IPv4：L4LB 经 ExaBGP 以 IPv4 链路本地地址作下一跳通告公网 IPv4 VIP，收到外部 IPv4 报文后将其封装在 IPv6 隧道内跨机架送往 L7LB，L7LB 解封装终结外部连接后经 IPv4 链路本地默认网关直接回包（DSR）并全量走纯 IPv6 回源后端集群。这印证了核心原则：双栈须牢牢锁死在接入边缘，绝不扩散至内部计算节点。
 
 ### 5.2 【公开事件·标准实践】IETF RFC 6583 邻居缓存耗尽与 RFC 8305 竞速超时调优
 
-RFC 6583 记录了多家运营商与数据中心早期部署 IPv6 时的真实教训 [[5]](https://datatracker.ietf.org/doc/html/rfc6583)：接入路由器对直连网段配 `/64` 时，极低速率的随机地址扫描在数秒内以 `INCOMPLETE` 条目填满硬件邻居缓存并逐出合法表项，由此确立了路由器互联改用 `/127`（RFC 6164）[[8]](https://datatracker.ietf.org/doc/html/rfc6164) 及对未分配地址 NDP 解析限速的行业准则。在客户端侧，RFC 8305 总结了 Happy Eyeballs v1 超时过短（如 50 ms）在移动无线电唤醒与高 RTT 链路下引发大量无谓 IPv4 回流的教训，最终将推荐连接尝试延迟校准为 250 ms（最小 100 ms）[[9]](https://datatracker.ietf.org/doc/html/rfc8305)。
+RFC 6583 记录了多家运营商与数据中心早期部署 IPv6 时的真实教训 [[7]](https://datatracker.ietf.org/doc/html/rfc6583)：接入路由器对直连网段配 `/64` 时，极低速率的随机地址扫描在数秒内以 `INCOMPLETE` 条目填满硬件邻居缓存并逐出合法表项，由此确立了路由器互联改用 `/127`（RFC 6164）[[13]](https://datatracker.ietf.org/doc/html/rfc6164) 及对未分配地址 NDP 解析限速的行业准则。在客户端侧，RFC 8305 总结了 Happy Eyeballs v1 超时过短（如 50 ms）在移动无线电唤醒与高 RTT 链路下引发大量无谓 IPv4 回流的教训，最终将推荐连接尝试延迟校准为 250 ms（最小 100 ms）[[11]](https://datatracker.ietf.org/doc/html/rfc8305)。
 
 ### 5.3 【厂商公告】Kubernetes 双栈（KEP-563）、AWS EKS IPv6 `/80` 前缀与 Cilium NAT46/64 实践
 
 云原生生态的三项公开架构印证了单栈 IPv6-only 的收敛方向：
-- **Kubernetes 双栈（KEP-563）**：官方文档明确指出双栈需同时维护两套地址族的 `EndpointSlice` 与服务转发规则，因此新建超大规模集群优先直接选用 IPv6-only 单栈 [[15]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。
-- **AWS EKS IPv6 集群**：主 ENI 绑定单段 `/80` IPv6 前缀打破次级 IPv4 槽位上限，Pod 与 Service 纯 IPv6 通信，外部 IPv4 经 VPC NAT64 与 DNS64（`64:ff9b::/96`）透明兜底 [[18]](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)。
-- **Cilium eBPF IPv6 与 NAT46/64**：在无 `kube-proxy` 数据面原生支持 IPv6 BIG TCP，并可在独立双栈边缘节点以 `lb-only` 网关模式启用 `--enable-nat46x64-gateway`（XDP + Maglev L4LB 直接完成 RFC 6052 协议翻译），省去外挂传统硬件翻译设备 [[16]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
+- **Kubernetes 双栈（KEP-563）**：官方文档明确指出双栈需同时维护两套地址族的 `EndpointSlice` 与服务转发规则，因此新建超大规模集群优先直接选用 IPv6-only 单栈 [[3]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。
+- **AWS EKS IPv6 集群**：主 ENI 绑定单段 `/80` IPv6 前缀打破次级 IPv4 槽位上限，Pod 与 Service 纯 IPv6 通信，外部 IPv4 经 VPC NAT64 与 DNS64（`64:ff9b::/96`）透明兜底 [[2]](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)。
+- **Cilium eBPF IPv6 与 NAT46/64**：在无 `kube-proxy` 数据面原生支持 IPv6 BIG TCP，并可在独立双栈边缘节点以 `lb-only` 网关模式启用 `--enable-nat46x64-gateway`（XDP + Maglev L4LB 直接完成 RFC 6052 协议翻译），省去外挂传统硬件翻译设备 [[4]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
 
 ### 5.4 【示意】双栈静默黑洞叠合 NAT64 端口枯竭的连锁雪崩推演
 
@@ -311,45 +311,45 @@ RFC 6583 记录了多家运营商与数据中心早期部署 IPv6 时的真实�
 
 ## 参考文献
 
-[1] S. Deering & R. Hinden. RFC 8200: Internet Protocol, Version 6 (IPv6) Specification (IETF, 2017) [https://datatracker.ietf.org/doc/html/rfc8200](https://datatracker.ietf.org/doc/html/rfc8200)
+[1] Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot & E. Lear. RFC 1918: Address Allocation for Private Internets (IETF, 1996) [https://datatracker.ietf.org/doc/html/rfc1918](https://datatracker.ietf.org/doc/html/rfc1918)
 
-[2] Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot & E. Lear. RFC 1918: Address Allocation for Private Internets (IETF, 1996) [https://datatracker.ietf.org/doc/html/rfc1918](https://datatracker.ietf.org/doc/html/rfc1918)
+[2] AWS Documentation. Amazon EKS — Assigning IPv6 Addresses to Pods and Services (VPC CNI IPv6 /80 Prefix & NAT64) [https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)
 
-[3] T. Narten, E. Nordmark, W. Simpson & H. Soliman. RFC 4861: Neighbor Discovery for IP version 6 (IPv6) (IETF, 2007) [https://datatracker.ietf.org/doc/html/rfc4861](https://datatracker.ietf.org/doc/html/rfc4861)
+[3] Kubernetes Documentation. IPv4/IPv6 Dual-Stack Networking (KEP-563) (2025) [https://kubernetes.io/docs/concepts/services-networking/dual-stack/](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)
 
-[4] S. Thomson, T. Narten & T. Jinmei. RFC 4862: IPv6 Stateless Address Autoconfiguration (IETF, 2007) [https://datatracker.ietf.org/doc/html/rfc4862](https://datatracker.ietf.org/doc/html/rfc4862)
+[4] Cilium Documentation. Kubernetes Without kube-proxy — eBPF Socket-LB and NAT46/NAT64 Gateway [https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
 
-[5] I. Gashinsky, J. Jaeggli & W. Kumari. RFC 6583: Operational Neighbor Discovery Problems (IETF, 2012) [https://datatracker.ietf.org/doc/html/rfc6583](https://datatracker.ietf.org/doc/html/rfc6583)
+[5] T. Narten, E. Nordmark, W. Simpson & H. Soliman. RFC 4861: Neighbor Discovery for IP version 6 (IPv6) (IETF, 2007) [https://datatracker.ietf.org/doc/html/rfc4861](https://datatracker.ietf.org/doc/html/rfc4861)
 
-[6] A. Conta, S. Deering & M. Gupta. RFC 4443: Internet Control Message Protocol (ICMPv6) for the Internet Protocol Version 6 (IPv6) Specification (IETF, 2006) [https://datatracker.ietf.org/doc/html/rfc4443](https://datatracker.ietf.org/doc/html/rfc4443)
+[6] Linux Kernel Documentation. IP Sysctl — net.ipv6.neigh.* (gc_thresh1/2/3, mcast_solicit, unres_qlen) and accept_dad [https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)
 
-[7] J. McCann, S. Deering, J. Mogul & R. Hinden. RFC 8201: Path MTU Discovery for IP version 6 (IETF, 2017) [https://datatracker.ietf.org/doc/html/rfc8201](https://datatracker.ietf.org/doc/html/rfc8201)
+[7] I. Gashinsky, J. Jaeggli & W. Kumari. RFC 6583: Operational Neighbor Discovery Problems (IETF, 2012) [https://datatracker.ietf.org/doc/html/rfc6583](https://datatracker.ietf.org/doc/html/rfc6583)
 
-[8] M. Kohno, B. Nitzan, R. Bush, Y. Matsuzaki, L. Colitti & T. Narten. RFC 6164: Using 127-Bit IPv6 Prefixes on Inter-Router Links (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6164](https://datatracker.ietf.org/doc/html/rfc6164)
+[8] S. Deering & R. Hinden. RFC 8200: Internet Protocol, Version 6 (IPv6) Specification (IETF, 2017) [https://datatracker.ietf.org/doc/html/rfc8200](https://datatracker.ietf.org/doc/html/rfc8200)
 
-[9] D. Schinazi & T. Pauly. RFC 8305: Happy Eyeballs Version 2: Better Connectivity Using Concurrency (IETF, 2017) [https://datatracker.ietf.org/doc/html/rfc8305](https://datatracker.ietf.org/doc/html/rfc8305)
+[9] A. Conta, S. Deering & M. Gupta. RFC 4443: Internet Control Message Protocol (ICMPv6) for the Internet Protocol Version 6 (IPv6) Specification (IETF, 2006) [https://datatracker.ietf.org/doc/html/rfc4443](https://datatracker.ietf.org/doc/html/rfc4443)
 
-[10] M. Bagnulo, P. Matthews & I. van Beijnum. RFC 6146: Stateful NAT64: Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6146](https://datatracker.ietf.org/doc/html/rfc6146)
+[10] J. McCann, S. Deering, J. Mogul & R. Hinden. RFC 8201: Path MTU Discovery for IP version 6 (IETF, 2017) [https://datatracker.ietf.org/doc/html/rfc8201](https://datatracker.ietf.org/doc/html/rfc8201)
 
-[11] M. Bagnulo, A. Sullivan, P. Matthews & I. van Beijnum. RFC 6147: DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6147](https://datatracker.ietf.org/doc/html/rfc6147)
+[11] D. Schinazi & T. Pauly. RFC 8305: Happy Eyeballs Version 2: Better Connectivity Using Concurrency (IETF, 2017) [https://datatracker.ietf.org/doc/html/rfc8305](https://datatracker.ietf.org/doc/html/rfc8305)
 
-[12] C. Bao, C. Huitema, M. Bagnulo, M. Boucadair & X. Li. RFC 6052: IPv6 Addressing of IPv4/IPv6 Translators (Well-Known Prefix 64:ff9b::/96) (IETF, 2010) [https://datatracker.ietf.org/doc/html/rfc6052](https://datatracker.ietf.org/doc/html/rfc6052)
+[12] M. Bagnulo, P. Matthews & I. van Beijnum. RFC 6146: Stateful NAT64: Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6146](https://datatracker.ietf.org/doc/html/rfc6146)
 
-[13] M. Mawatari, M. Kawashima & C. Byrne. RFC 6877: 464XLAT: Combination of Stateful and Stateless Translation (IETF, 2013) [https://datatracker.ietf.org/doc/html/rfc6877](https://datatracker.ietf.org/doc/html/rfc6877)
+[13] M. Kohno, B. Nitzan, R. Bush, Y. Matsuzaki, L. Colitti & T. Narten. RFC 6164: Using 127-Bit IPv6 Prefixes on Inter-Router Links (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6164](https://datatracker.ietf.org/doc/html/rfc6164)
 
-[14] T. Savolainen, J. Korhonen & D. Wing. RFC 7050: Discovery of the IPv6 Prefix Used for IPv6 Address Synthesis (IETF, 2013) [https://datatracker.ietf.org/doc/html/rfc7050](https://datatracker.ietf.org/doc/html/rfc7050)
+[14] S. Thomson, T. Narten & T. Jinmei. RFC 4862: IPv6 Stateless Address Autoconfiguration (IETF, 2007) [https://datatracker.ietf.org/doc/html/rfc4862](https://datatracker.ietf.org/doc/html/rfc4862)
 
-[15] Kubernetes Documentation. IPv4/IPv6 Dual-Stack Networking (KEP-563) (2025) [https://kubernetes.io/docs/concepts/services-networking/dual-stack/](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)
+[15] C. Bao, C. Huitema, M. Bagnulo, M. Boucadair & X. Li. RFC 6052: IPv6 Addressing of IPv4/IPv6 Translators (Well-Known Prefix 64:ff9b::/96) (IETF, 2010) [https://datatracker.ietf.org/doc/html/rfc6052](https://datatracker.ietf.org/doc/html/rfc6052)
 
-[16] Cilium Documentation. Kubernetes Without kube-proxy — eBPF Socket-LB and NAT46/NAT64 Gateway [https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
+[16] CoreDNS Documentation. dns64 Plugin — RFC 6147 Synthesis for IPv6-Only Clusters [https://coredns.io/plugins/dns64/](https://coredns.io/plugins/dns64/)
 
-[17] Linux Kernel Documentation. IP Sysctl — net.ipv6.neigh.* (gc_thresh1/2/3, mcast_solicit, unres_qlen) and accept_dad [https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)
+[17] M. Bagnulo, A. Sullivan, P. Matthews & I. van Beijnum. RFC 6147: DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers (IETF, 2011) [https://datatracker.ietf.org/doc/html/rfc6147](https://datatracker.ietf.org/doc/html/rfc6147)
 
-[18] AWS Documentation. Amazon EKS — Assigning IPv6 Addresses to Pods and Services (VPC CNI IPv6 /80 Prefix & NAT64) [https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html](https://docs.aws.amazon.com/eks/latest/userguide/cni-ipv6.html)
+[18] T. Savolainen, J. Korhonen & D. Wing. RFC 7050: Discovery of the IPv6 Prefix Used for IPv6 Address Synthesis (IETF, 2013) [https://datatracker.ietf.org/doc/html/rfc7050](https://datatracker.ietf.org/doc/html/rfc7050)
 
-[19] Meta Engineering. Legacy Support on IPv6-Only Infra (2017) [https://engineering.fb.com/2017/01/17/production-engineering/legacy-support-on-ipv6-only-infra/](https://engineering.fb.com/2017/01/17/production-engineering/legacy-support-on-ipv6-only-infra/)
+[19] M. Mawatari, M. Kawashima & C. Byrne. RFC 6877: 464XLAT: Combination of Stateful and Stateless Translation (IETF, 2013) [https://datatracker.ietf.org/doc/html/rfc6877](https://datatracker.ietf.org/doc/html/rfc6877)
 
-[20] CoreDNS Documentation. dns64 Plugin — RFC 6147 Synthesis for IPv6-Only Clusters [https://coredns.io/plugins/dns64/](https://coredns.io/plugins/dns64/)
+[20] Meta Engineering. Legacy Support on IPv6-Only Infra (2017) [https://engineering.fb.com/2017/01/17/production-engineering/legacy-support-on-ipv6-only-infra/](https://engineering.fb.com/2017/01/17/production-engineering/legacy-support-on-ipv6-only-infra/)
 
 ---
 

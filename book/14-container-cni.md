@@ -7,10 +7,10 @@
 ## 核心结论
 
 - **Kubernetes“免 NAT 三不变量”消除了端口冲突，也将十倍级寻址压力下沉给 CNI**。任意 Pod 间免 NAT 直通、Node 与同机 Pod 免 NAT 直通、Pod 自见与他见 IP 一致[[1]](https://kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model)，使集群路由规模从千节点级跃升至十万 Pod `/32` 级。
-- **传统 `veth` 跨命名空间必经软中断二次入队，Linux 6.7+ `netkit` 与 eBPF 将其压成同核直推**。经典 `veth` 调用 `enqueue_to_backlog` 触发 `NET_RX_SOFTIRQ` 二次过栈。入向由 Cilium `bpf_redirect_peer` 从物理口直投容器；出向由 Linux 6.7+ 内核 `netkit` 在容器发送栈内直接执行 eBPF 查表与重定向推入物理口发送环，绕开 backlog 与冗余 Netfilter[[4]](https://lwn.net/Articles/949960/) [[5]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。
-- **大规模直通优先选 `IPVLAN L3/L3S` 而非 `MACVLAN`，高带宽负载用 Multus 拆出 `net1` 专网**。`MACVLAN` 每 Pod 随机 MAC 在云端会撞防欺骗丢包，在裸金属机房易占满 ToR MAC 表。`IPVLAN` 共享宿主机 `eth0` 单 MAC，`L3S` 兼顾零广播转发与 `conntrack` 兼容[[6]](https://docs.kernel.org/networking/ipvlan.html)。AI 训练可用 Multus 保持 `eth0` 走管理网，`net1` 独占 `200/400 Gbps` SR-IOV RoCEv2 专网[[8]](https://github.com/k8snetworkplumbingwg/multus-cni)。
-- **跨节点数据面各有代价：Overlay 付 `50 B` 封装开销换解耦，BGP 占用物理路由表换线速，云 ENI 受制于配额与限流**。`1500 B` 物理链路下 VXLAN/GENEVE 内层 MTU 降至 `1450 B`（载荷率 91.68%）[[10]](https://datatracker.ietf.org/doc/html/rfc7348)；BGP 直通实现 `0 B` 封装与真实 Pod IP 可见[[12]](https://docs.tigera.io/calico/latest/networking/determine-best-networking)。AWS ENI 在 `m5.large`（`3×9 = 27` 个辅助 IP）上会限制密度，需结合 `/28` 前缀委派（单槽 16 个 IP，最高 432 个 IP）与 `WARM_IP_TARGET`，在扩容速度与 `/24` 子网可用地址（AWS 保留 5 个地址，可用 251 个 IP）损耗间取平衡[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)。
-- **生产排障不要向精简镜像装包，应借 `nsenter` 挂载 Netns 并按 `@if` 索引双点抓包**。通过 `crictl inspectp` 取宿主 PID 后执行 `nsenter -t <pid> -n`，或用 `kubectl debug --profile=netadmin` 挂临时容器[[19]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)，再凭 `eth0@if42` 锁定宿主机 `cali*`/`lxc*` 定界。
+- **传统 `veth` 跨命名空间必经软中断二次入队，Linux 6.7+ `netkit` 与 eBPF 将其压成同核直推**。经典 `veth` 调用 `enqueue_to_backlog` 触发 `NET_RX_SOFTIRQ` 二次过栈。入向由 Cilium `bpf_redirect_peer` 从物理口直投容器；出向由 Linux 6.7+ 内核 `netkit` 在容器发送栈内直接执行 eBPF 查表与重定向推入物理口发送环，绕开 backlog 与冗余 Netfilter[[2]](https://lwn.net/Articles/949960/) [[3]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。
+- **大规模直通优先选 `IPVLAN L3/L3S` 而非 `MACVLAN`，高带宽负载用 Multus 拆出 `net1` 专网**。`MACVLAN` 每 Pod 随机 MAC 在云端会撞防欺骗丢包，在裸金属机房易占满 ToR MAC 表。`IPVLAN` 共享宿主机 `eth0` 单 MAC，`L3S` 兼顾零广播转发与 `conntrack` 兼容[[4]](https://docs.kernel.org/networking/ipvlan.html)。AI 训练可用 Multus 保持 `eth0` 走管理网，`net1` 独占 `200/400 Gbps` SR-IOV RoCEv2 专网[[5]](https://github.com/k8snetworkplumbingwg/multus-cni)。
+- **跨节点数据面各有代价：Overlay 付 `50 B` 封装开销换解耦，BGP 占用物理路由表换线速，云 ENI 受制于配额与限流**。`1500 B` 物理链路下 VXLAN/GENEVE 内层 MTU 降至 `1450 B`（载荷率 91.68%）[[6]](https://datatracker.ietf.org/doc/html/rfc7348)；BGP 直通实现 `0 B` 封装与真实 Pod IP 可见[[7]](https://docs.tigera.io/calico/latest/networking/determine-best-networking)。AWS ENI 在 `m5.large`（`3×9 = 27` 个辅助 IP）上会限制密度，需结合 `/28` 前缀委派（单槽 16 个 IP，最高 432 个 IP）与 `WARM_IP_TARGET`，在扩容速度与 `/24` 子网可用地址（AWS 保留 5 个地址，可用 251 个 IP）损耗间取平衡[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)。
+- **生产排障不要向精简镜像装包，应借 `nsenter` 挂载 Netns 并按 `@if` 索引双点抓包**。通过 `crictl inspectp` 取宿主 PID 后执行 `nsenter -t <pid> -n`，或用 `kubectl debug --profile=netadmin` 挂临时容器[[9]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)，再凭 `eth0@if42` 锁定宿主机 `cali*`/`lxc*` 定界。
 
 本文承接 [NET-05](./05-linux-netstack.md) 与 [NET-08](./08-overlay-evpn-dpu.md)，按四个网络运维维度展开容器网络。连通与寻址拆解 Pod `/32` 路由、代理 ARP、隧道/BGP/ENI 寻址与双栈；容量与排队核算 `veth` backlog 开销、`50 B / 20 B` 封装载荷率、ENI 槽位上限与 API 限流；故障域与收敛剖析节点硬掉电 IPAM 泄漏、`/24` 子网枯竭与双网卡隔离；可观测与排查建立 `CNI GC` 自愈核查、`nsenter` 进入 Netns 与 `@if` 对照抓包规程。
 
@@ -40,11 +40,11 @@ Pod 是最小网络分配单元：主容器、日志采集与 Mesh Sidecar 共�
 
 ### 1.2 徒手用 `iproute2` 拼出两套同机容器网络：Linux Bridge 交换 vs 纯三层 `/32` 路由
 
-在没有 Kubernetes 和任何 CNI 插件的裸 Linux 主机上，仅凭 `iproute2` 的 10 条命令即可重现主流 CNI 的两种单机数据面形态[[3]](https://man7.org/linux/man-pages/man8/ip-netns.8.html) [[7]](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)。
+在没有 Kubernetes 和任何 CNI 插件的裸 Linux 主机上，仅凭 `iproute2` 的 10 条命令即可重现主流 CNI 的两种单机数据面形态[[10]](https://man7.org/linux/man-pages/man8/ip-netns.8.html) [[11]](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)。
 
 #### 形态 A：虚拟网桥二层交换模式（Flannel `bridge` / Cilium 网桥遗留模式原理）
 
-Linux 网络命名空间（`netns`）会将网络设备列表、IPv4/IPv6 协议栈、路由表（FIB）、ARP/NDP 邻居表、`iptables/nftables` 规则集、`conntrack` 状态表、Socket 哈希表以及 `/proc/sys/net/*` 内核参数隔离出独立实例[[3]](https://man7.org/linux/man-pages/man8/ip-netns.8.html)。要连通隔离的 `netns` 与宿主机根命名空间（Root Netns），最常见的管道是 `veth pair`（Virtual Ethernet Pair），即一对成对创建的虚拟网口，从一端写入的以太网帧会从另一端发出：
+Linux 网络命名空间（`netns`）会将网络设备列表、IPv4/IPv6 协议栈、路由表（FIB）、ARP/NDP 邻居表、`iptables/nftables` 规则集、`conntrack` 状态表、Socket 哈希表以及 `/proc/sys/net/*` 内核参数隔离出独立实例[[10]](https://man7.org/linux/man-pages/man8/ip-netns.8.html)。要连通隔离的 `netns` 与宿主机根命名空间（Root Netns），最常见的管道是 `veth pair`（Virtual Ethernet Pair），即一对成对创建的虚拟网口，从一端写入的以太网帧会从另一端发出：
 
 ```bash
 # 1. 创建两个 Pod netns 与宿主机二层网桥 cni0 (10.244.1.1/24)
@@ -67,7 +67,7 @@ ip -n pod-b route add default via 10.244.1.1
 
 #### 形态 B：无网桥每 Pod `/32` 纯三层路由模式（Calico `cali*` / Cilium `lxc*`）
 
-大规模 CNI（Calico、Cilium、AWS VPC CNI）普遍废除 Linux Bridge，由宿主机直接持有每张 `veth`（`cali*` / `lxc*`）的 `/32` 主机路由[[12]](https://docs.tigera.io/calico/latest/networking/determine-best-networking) [[13]](https://docs.cilium.io/en/stable/network/concepts/routing/)：
+大规模 CNI（Calico、Cilium、AWS VPC CNI）普遍废除 Linux Bridge，由宿主机直接持有每张 `veth`（`cali*` / `lxc*`）的 `/32` 主机路由[[7]](https://docs.tigera.io/calico/latest/networking/determine-best-networking) [[12]](https://docs.cilium.io/en/stable/network/concepts/routing/)：
 
 ```bash
 # 1. 创建无网桥路由式 Pod netns 与 veth pair
@@ -94,7 +94,7 @@ ip route add 10.244.2.25/32 dev cali01 scope link
 
 ### 1.3 传统 `veth` 的性能开销：二次入队与 `NET_RX_SOFTIRQ` 软中断
 
-传统 `veth`（`drivers/net/veth.c`）在高 PPS 微服务下存在可观的内核路径损耗[[4]](https://lwn.net/Articles/949960/) [[5]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。结合 [NET-05](./05-linux-netstack.md) 追踪一次容器出向发包（`Pod eth0 -> Host cali01 -> Host eth0`）：
+传统 `veth`（`drivers/net/veth.c`）在高 PPS 微服务下存在可观的内核路径损耗[[2]](https://lwn.net/Articles/949960/) [[3]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。结合 [NET-05](./05-linux-netstack.md) 追踪一次容器出向发包（`Pod eth0 -> Host cali01 -> Host eth0`）：
 
 1. **第一遍过栈（Pod Netns）**：`sendmsg()` 完成容器内 TCP 分段、路由与 Netfilter 检查，调用 `veth_xmit()`。
 2. **跨界异步入队（`enqueue_to_backlog`）**：`veth_xmit()` 翻转设备指针为 `cali01`，调 `__netif_rx() -> enqueue_to_backlog()` 塞入当前 CPU 的 `softnet_data.input_pkt_queue`（受 `netdev_max_backlog` 限制），唤醒 `NET_RX_SOFTIRQ` 软中断。
@@ -104,16 +104,16 @@ ip route add 10.244.2.25/32 dev cali01 scope link
 
 ### 1.4 破局：`bpf_redirect_peer` 与 Linux 6.7+ `netkit` 可编程设备
 
-为了省去这段软中断回环路径，Cilium 与 Linux 内核网络维护者分两代完成了内核旁路快径演进[[4]](https://lwn.net/Articles/949960/) [[5]](https://docs.cilium.io/en/stable/operations/performance/tuning/)：
+为了省去这段软中断回环路径，Cilium 与 Linux 内核网络维护者分两代完成了内核旁路快径演进[[2]](https://lwn.net/Articles/949960/) [[3]](https://docs.cilium.io/en/stable/operations/performance/tuning/)：
 
-- **第一代（Linux 5.10+，Cilium eBPF Host-Routing）**：入向在物理口 TC ingress 调用 `bpf_redirect_peer()`，一步跨过宿主机协议栈与 `veth` backlog 直投容器 `eth0`。出向在宿主机侧 `lxc*` TC ingress 调用 `bpf_fib_lookup()` 查 FIB 改写 MAC 后，由 `bpf_redirect_neigh()` 直送物理口 `eth0` 发送环，短路宿主机上层协议栈与 `iptables`。此时入向不再走 `veth` backlog，但出向仍需先经 `veth_xmit` 跨入宿主机侧[[5]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。
-- **第二代（Linux 6.7+，内核原生 `netkit` 设备）**：传统 `veth` 出向仍需跨过 `veth_xmit` 才触发对端钩子。Linux 6.7 合入专为容器设计的 `netkit` 设备（Cilium 的 netkit 模式要求内核 6.8+）[[4]](https://lwn.net/Articles/949960/)，直接在容器内 `eth0` 发送函数原地执行宿主机管理的 eBPF 程序（`netkit_xmit`），且非特权容器无法篡改。它在应用发包同一 CPU 调用栈内完成策略、NAT 与物理网卡重定向，实现零 backlog 入队与零软中断切换，TCP 传输性能接近宿主机原生进程[[4]](https://lwn.net/Articles/949960/) [[5]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。
+- **第一代（Linux 5.10+，Cilium eBPF Host-Routing）**：入向在物理口 TC ingress 调用 `bpf_redirect_peer()`，一步跨过宿主机协议栈与 `veth` backlog 直投容器 `eth0`。出向在宿主机侧 `lxc*` TC ingress 调用 `bpf_fib_lookup()` 查 FIB 改写 MAC 后，由 `bpf_redirect_neigh()` 直送物理口 `eth0` 发送环，短路宿主机上层协议栈与 `iptables`。此时入向不再走 `veth` backlog，但出向仍需先经 `veth_xmit` 跨入宿主机侧[[3]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。
+- **第二代（Linux 6.7+，内核原生 `netkit` 设备）**：传统 `veth` 出向仍需跨过 `veth_xmit` 才触发对端钩子。Linux 6.7 合入专为容器设计的 `netkit` 设备（Cilium 的 netkit 模式要求内核 6.8+）[[2]](https://lwn.net/Articles/949960/)，直接在容器内 `eth0` 发送函数原地执行宿主机管理的 eBPF 程序（`netkit_xmit`），且非特权容器无法篡改。它在应用发包同一 CPU 调用栈内完成策略、NAT 与物理网卡重定向，实现零 backlog 入队与零软中断切换，TCP 传输性能接近宿主机原生进程[[2]](https://lwn.net/Articles/949960/) [[3]](https://docs.cilium.io/en/stable/operations/performance/tuning/)。
 
 ![netkit 与 bpf_redirect_peer 绕开宿主机软中断二次排队](assets/14-container-cni/fig-02.svg)
 
 ## 第 2 章 · MACVLAN、IPVLAN 与 SR-IOV：绕开虚拟网桥与 veth 的二三层直通
 
-除采用 eBPF 加速成对虚拟网口外，Linux 内核还原生提供将一块物理网卡（Parent Interface，如 `eth0` 或 `bond0`）切分出多个子接口并移入不同 Pod `netns` 的直通驱动，即 `MACVLAN`、`IPVLAN` 与硬件级 `SR-IOV`[[6]](https://docs.kernel.org/networking/ipvlan.html) [[7]](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)。三者的核心分水岭在于如何向物理网络暴露 MAC 地址，以及是否经过宿主机内核栈。
+除采用 eBPF 加速成对虚拟网口外，Linux 内核还原生提供将一块物理网卡（Parent Interface，如 `eth0` 或 `bond0`）切分出多个子接口并移入不同 Pod `netns` 的直通驱动，即 `MACVLAN`、`IPVLAN` 与硬件级 `SR-IOV`[[4]](https://docs.kernel.org/networking/ipvlan.html) [[11]](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)。三者的核心分水岭在于如何向物理网络暴露 MAC 地址，以及是否经过宿主机内核栈。
 
 ### 2.1 `MACVLAN`：每 Pod 独立 MAC 的便利、交换机表溢出与云防欺骗限制
 
@@ -125,19 +125,19 @@ ip link add mv0 link eth0 type macvlan mode bridge
 ip link set mv0 netns pod-a name eth0
 ```
 
-`MACVLAN` 支持 `private`、`vepa`、`bridge` 与 `passthru` 四种模式[[7]](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)；其中 `bridge` 模式支持同机子口驱动层二层直通，但宿主机自身需另建 `macvlan` 子口才能访问本机 Pod。物理口按目的 MAC 哈希直投容器 `netns`，绕过宿主三层栈。但其在大规模生产中有两处局限：
+`MACVLAN` 支持 `private`、`vepa`、`bridge` 与 `passthru` 四种模式[[11]](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)；其中 `bridge` 模式支持同机子口驱动层二层直通，但宿主机自身需另建 `macvlan` 子口才能访问本机 Pod。物理口按目的 MAC 哈希直投容器 `netns`，绕过宿主三层栈。但其在大规模生产中有两处局限：
 1. **常规公有云虚拟主机触发防欺骗丢包（MAC Anti-Spoofing）**：AWS/GCP/Azure 默认虚拟交换机严格绑定云网卡唯一 MAC，容器 `MACVLAN` 发出的陌生源 MAC 帧会被底层虚拟交换层静默丢弃。
 2. **裸金属撑满 ToR MAC 表与网卡单播过滤槽**：单机 200 个 Pod 灌入 201 个 MAC，整柜 40 台即近万动态 MAC；同时填满物理网卡单播过滤表迫使其退化为硬件混杂模式。
 
 ### 2.2 `IPVLAN`（`L2 / L3 / L3S`）：全节点复用单一 MAC 的大规模云原生直通
 
-为解决多 MAC 污染，Linux 内核（3.19+）推出了 `IPVLAN` 驱动[[6]](https://docs.kernel.org/networking/ipvlan.html)。其核心设计是：所有派生进入 Pod `netns` 的子虚拟网卡严格共享父物理网卡 `eth0` 的同一个 MAC 地址，内核驱动改为拆开二层头、按三层 IP 地址哈希分流报文。
+为解决多 MAC 污染，Linux 内核（3.19+）推出了 `IPVLAN` 驱动[[4]](https://docs.kernel.org/networking/ipvlan.html)。其核心设计是：所有派生进入 Pod `netns` 的子虚拟网卡严格共享父物理网卡 `eth0` 的同一个 MAC 地址，内核驱动改为拆开二层头、按三层 IP 地址哈希分流报文。
 
-根据内核文档 `ipvlan.rst`，`IPVLAN` 提供三种工作模式[[6]](https://docs.kernel.org/networking/ipvlan.html)：
+根据内核文档 `ipvlan.rst`，`IPVLAN` 提供三种工作模式[[4]](https://docs.kernel.org/networking/ipvlan.html)：
 
 1. **`IPVLAN L2` 模式**：行为近似网桥，仍收发 ARP 与二层广播（应答中 Sender MAC 全填父口 `eth0` 同一 MAC）；兼容二层网关，但大子网仍有广播干扰且绕过宿主 `iptables`。
 2. **`IPVLAN L3` 模式**：父网卡化作纯三层路由器，容器口置 `NOARP` 禁止二层广播；出向按三层目的 IP 查表，入向在宿主 `NF_INET_PRE_ROUTING` 之前即截走投递进 Pod `netns`，延迟接近裸卡。
-3. **`IPVLAN L3S`（L3-Symmetric）模式**：纯 `L3` 因跳过宿主 Netfilter 会令依赖 `iptables/conntrack` 的 Service 或安全钩子失效；`L3S` 将挂钩点移回 `NF_INET_LOCAL_IN/OUT`，让容器流量受控于宿主 `conntrack` 与防火墙，兼顾单 MAC 零广播与生态兼容[[6]](https://docs.kernel.org/networking/ipvlan.html)。
+3. **`IPVLAN L3S`（L3-Symmetric）模式**：纯 `L3` 因跳过宿主 Netfilter 会令依赖 `iptables/conntrack` 的 Service 或安全钩子失效；`L3S` 将挂钩点移回 `NF_INET_LOCAL_IN/OUT`，让容器流量受控于宿主 `conntrack` 与防火墙，兼顾单 MAC 零广播与生态兼容[[4]](https://docs.kernel.org/networking/ipvlan.html)。
 
 ```bash
 # 创建大规模容器直通推荐的 IPVLAN L3S 子接口并验证单 MAC 共享
@@ -156,7 +156,7 @@ ip -n pod-a route add default dev eth0
 
 标准 CNI 仅插单块 `eth0`。在高性能存储、NFV 与大模型训练（见 [NET-18](./18-ai-collective-traffic.md)、[NET-19](./19-rdma-rocev2-pfc.md)）中，管理面需 `10/25 Gbps` TCP 跑 DNS、Service 与探针，参数面则需 `200/400 Gbps` 无损 RoCEv2 或 DPDK 零内核干扰。
 
-Kubernetes Network Plumbing Working Group 维护的 Multus CNI 以“元插件”解耦双平面[[8]](https://github.com/k8snetworkplumbingwg/multus-cni)：先调主 CNI（Cilium/Calico）建 `eth0` 与默认路由保障标准管控语义；再按 Pod 注解 `k8s.v1.cni.cncf.io/networks` 关联的 `NetworkAttachmentDefinition`（NAD）CRD 调辅 CNI（`sriov-cni`、`rdma-cni` 或 `ipvlan`）[[8]](https://github.com/k8snetworkplumbingwg/multus-cni) [[9]](https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin)，向同一 `netns` 插入 `net1`（乃至 `net1..net8`）。配合 SR-IOV 将 `200/400 Gbps` 物理网卡（PF）在 PCIe 层切出多个虚拟功能（VF）[[9]](https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin)，`sriov-cni` 把 VF 直移容器 `netns` 作 `net1`。NCCL 或 DPDK 经 PCIe 直驱硬件队列，`net1` 跑满 400 Gbps 集合通信也不抢占 `eth0` 的 `kubelet` 心跳。
+Kubernetes Network Plumbing Working Group 维护的 Multus CNI 以“元插件”解耦双平面[[5]](https://github.com/k8snetworkplumbingwg/multus-cni)：先调主 CNI（Cilium/Calico）建 `eth0` 与默认路由保障标准管控语义；再按 Pod 注解 `k8s.v1.cni.cncf.io/networks` 关联的 `NetworkAttachmentDefinition`（NAD）CRD 调辅 CNI（`sriov-cni`、`rdma-cni` 或 `ipvlan`）[[5]](https://github.com/k8snetworkplumbingwg/multus-cni) [[13]](https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin)，向同一 `netns` 插入 `net1`（乃至 `net1..net8`）。配合 SR-IOV 将 `200/400 Gbps` 物理网卡（PF）在 PCIe 层切出多个虚拟功能（VF）[[13]](https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin)，`sriov-cni` 把 VF 直移容器 `netns` 作 `net1`。NCCL 或 DPDK 经 PCIe 直驱硬件队列，`net1` 跑满 400 Gbps 集合通信也不抢占 `eth0` 的 `kubelet` 心跳。
 
 ![Multus 双网卡把控制面保活与百 G 数据面彻底物理隔离](assets/14-container-cni/fig-04.svg)
 
@@ -166,12 +166,12 @@ Kubernetes Network Plumbing Working Group 维护的 Multus CNI 以“元插件�
 
 ### 3.1 Overlay 隧道封装（VXLAN / GENEVE / IPIP）：以封装开销换底层解耦
 
-当底层物理机房不开放 ToR BGP 对等、节点跨越多层异构三层子网，或在公有云上自建与云商解耦的混合云集群时，Overlay 是兼容性最强的保底方案：只要宿主机 Node IP 之间三层互通，就能在上方架起全集群扁平 Pod 网络[[10]](https://datatracker.ietf.org/doc/html/rfc7348) [[13]](https://docs.cilium.io/en/stable/network/concepts/routing/)。主流 CNI 采用两类隧道协议：
+当底层物理机房不开放 ToR BGP 对等、节点跨越多层异构三层子网，或在公有云上自建与云商解耦的混合云集群时，Overlay 是兼容性最强的保底方案：只要宿主机 Node IP 之间三层互通，就能在上方架起全集群扁平 Pod 网络[[6]](https://datatracker.ietf.org/doc/html/rfc7348) [[12]](https://docs.cilium.io/en/stable/network/concepts/routing/)。主流 CNI 采用两类隧道协议：
 
 1. **UDP 封装族（Flannel VXLAN、Calico VXLAN、Cilium VXLAN `UDP 4789` / GENEVE `UDP 6081`）**：
-   如 [NET-08](./08-overlay-evpn-dpu.md) 所述，IPv4 VXLAN 与无选项 GENEVE 压入 `14 B` 内层二层头 + `8 B` 隧道头 + `8 B` UDP 头 + `20 B` 外层 IPv4 头，固定消耗 `50 B` MTU[[10]](https://datatracker.ietf.org/doc/html/rfc7348) [[11]](https://datatracker.ietf.org/doc/html/rfc8926)。Cilium 现行 VXLAN 默认端口仍为 8472，跨系统互通时可按需改为 IANA 标准端口 4789。外层 UDP 源端口按内层五元组哈希填充以用满 Spine ECMP；若宿主机漏开硬件隧道 TSO（`tx-udp_tnl-segmentation`），25G 网卡单流吞吐会因软切分跌破 5 Gbps。
+   如 [NET-08](./08-overlay-evpn-dpu.md) 所述，IPv4 VXLAN 与无选项 GENEVE 压入 `14 B` 内层二层头 + `8 B` 隧道头 + `8 B` UDP 头 + `20 B` 外层 IPv4 头，固定消耗 `50 B` MTU[[6]](https://datatracker.ietf.org/doc/html/rfc7348) [[14]](https://datatracker.ietf.org/doc/html/rfc8926)。Cilium 现行 VXLAN 默认端口仍为 8472，跨系统互通时可按需改为 IANA 标准端口 4789。外层 UDP 源端口按内层五元组哈希填充以用满 Spine ECMP；若宿主机漏开硬件隧道 TSO（`tx-udp_tnl-segmentation`），25G 网卡单流吞吐会因软切分跌破 5 Gbps。
 2. **IP-in-IP 轻量封装（Calico `IPIP`，外层 IP 协议号 4）**：
-   路由式 `veth` 无需传二层头，Calico 直接套一层 `20 B` 外层 IPv4 头（协议号 4）经 `tunl0` 收发，并支持实用的 `CrossSubnet` 模式（同二层子网 `0 B` 直通，仅跨子网节点对走 `20 B` IPIP）[[12]](https://docs.tigera.io/calico/latest/networking/determine-best-networking)。其三处注意事项是：公有云安全组与硬件防火墙常默认拦截协议号 4；无外层端口熵难以打散老交换机 ECMP；`tunl0` 收包易撞非对称校验，宿主机 `rp_filter` 必须由严格模式 1 改为 0 或 2。
+   路由式 `veth` 无需传二层头，Calico 直接套一层 `20 B` 外层 IPv4 头（协议号 4）经 `tunl0` 收发，并支持实用的 `CrossSubnet` 模式（同二层子网 `0 B` 直通，仅跨子网节点对走 `20 B` IPIP）[[7]](https://docs.tigera.io/calico/latest/networking/determine-best-networking)。其三处注意事项是：公有云安全组与硬件防火墙常默认拦截协议号 4；无外层端口熵难以打散老交换机 ECMP；`tunl0` 收包易撞非对称校验，宿主机 `rp_filter` 必须由严格模式 1 改为 0 或 2。
 
 用 `tools/arith.py` 对比 `1500 B` 标准物理网下三种封装深度的内层 MTU、TCP MSS 与物理线路有效载荷率：
 
@@ -188,7 +188,7 @@ inner MTU 1500 B, TCP MSS 1460 B, wire payload efficiency 94.93%
 
 ### 3.2 Underlay BGP 路由直通：零封装线速、路由反射器与 `/26` 动态块借用
 
-在裸金属集群中，Underlay BGP 路由直通（Calico Pure BGP、Cilium BGP Control Plane / FRR）兼顾线速与物理网透明[[12]](https://docs.tigera.io/calico/latest/networking/determine-best-networking) [[13]](https://docs.cilium.io/en/stable/network/concepts/routing/)：线上跑 `0 B` 封装的原生 `1500 B`（或 `9000 B`）Pod IP 报文，用满网卡硬件 TSO/GRO 卸载；物理防火墙与交换机 sFlow 直接看见真实源目 Pod IP，无需剥离 `UDP 4789/6081` 外壳。
+在裸金属集群中，Underlay BGP 路由直通（Calico Pure BGP、Cilium BGP Control Plane / FRR）兼顾线速与物理网透明[[7]](https://docs.tigera.io/calico/latest/networking/determine-best-networking) [[12]](https://docs.cilium.io/en/stable/network/concepts/routing/)：线上跑 `0 B` 封装的原生 `1500 B`（或 `9000 B`）Pod IP 报文，用满网卡硬件 TSO/GRO 卸载；物理防火墙与交换机 sFlow 直接看见真实源目 Pod IP，无需剥离 `UDP 4789/6081` 外壳。
 
 规模化落地须跨过两道控制面门槛：
 1. **打破 Node-to-Node Full Mesh 的 $`O(N^2)`$ 会话墙**：Calico 默认全互联 iBGP 会话数按 $`S = N(N-1)/2`$ 增长，100 节点为 4,950 条，500 节点涨至 124,750 条，单机抖动即引发全网 `UPDATE` 风暴。逾 100 节点应关闭 Full Mesh，改用双活 BGP 路由反射器（RR）降为 $`O(N)`$，或按 [NET-07](./07-dc-bgp-bfd.md) 直连头顶双 ToR 跑 eBGP（见 [Calico BGP 配置文档](https://docs.tigera.io/calico/latest/networking/configuring/bgp)）。
@@ -198,7 +198,7 @@ inner MTU 1500 B, TCP MSS 1460 B, wire payload efficiency 94.93%
 
 ### 3.3 云厂商 VPC Native / ENI 直通：硬件线速背后的子网枯竭与 API 限流
 
-公有云托管集群（EKS、GKE、AKS 等）默认采用 VPC 原生路由或弹性网卡（ENI）直通，包括 AWS VPC CNI（L-IPAMD）[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)、GKE Alias IP[[16]](https://cloud.google.com/kubernetes-engine/docs/how-to/alias-ips)、Azure CNI Pod Subnet[[17]](https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview) 及 Cilium / Terway ENI 模式[[13]](https://docs.cilium.io/en/stable/network/concepts/routing/)。它们直接从 VPC 子网向宿主机的多块 ENI 绑定辅助私网 IP（Secondary IP）或次级网段分配给 Pod，由云端 DPU（AWS Nitro、Google Titanium）以 `0 B` 封装硬件线速转发并直通云安全组与流日志。但这也将三项云配额约束直接传导至应用层[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html) [[15]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html)：
+公有云托管集群（EKS、GKE、AKS 等）默认采用 VPC 原生路由或弹性网卡（ENI）直通，包括 AWS VPC CNI（L-IPAMD）[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)、GKE Alias IP[[15]](https://cloud.google.com/kubernetes-engine/docs/how-to/alias-ips)、Azure CNI Pod Subnet[[16]](https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview) 及 Cilium / Terway ENI 模式[[12]](https://docs.cilium.io/en/stable/network/concepts/routing/)。它们直接从 VPC 子网向宿主机的多块 ENI 绑定辅助私网 IP（Secondary IP）或次级网段分配给 Pod，由云端 DPU（AWS Nitro、Google Titanium）以 `0 B` 封装硬件线速转发并直通云安全组与流日志。但这也将三项云配额约束直接传导至应用层[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html) [[17]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html)：
 
 #### 陷阱一：VPC 子网可用 IP 快速枯竭（`/24` 仅剩 252 个 IP）
 
@@ -215,21 +215,21 @@ $ python3 tools/arith.py cidr 28 0      # AWS /28 前缀委派块：每槽位整
 total 16 IPs, usable 16 (reserved 0)
 ```
 
-在 ENI 直通模式下，10 台节点每机跑 30 个 Pod 连同热备池就会快速耗尽整个 `/24` 子网（AWS 保留 5 个地址，仅 251 个可用 IP；GCP 保留 4 个，为 252 个）。滚动发布（RollingUpdate `maxSurge: 25%`）期间新旧副本并存，子网一旦见底，新扩容 Pod 将全数挂在 `ContainerCreating`。生产上通常需要通过 VPC 附加次要网段（Secondary CIDR，如挂载整段 100.64.0.0/16 Carrier-Grade NAT 空间）并开启 CNI 自定义网络（Custom Networking），把节点主机 IP 与海量易变的 Pod IP 拆进两套独立子网[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)。按 AWS 保留 5 个地址计算，单 `/16` 子网可提供 65,531 个可用 IP，多子网切分时每个子网各再扣 5 个。
+在 ENI 直通模式下，10 台节点每机跑 30 个 Pod 连同热备池就会快速耗尽整个 `/24` 子网（AWS 保留 5 个地址，仅 251 个可用 IP；GCP 保留 4 个，为 252 个）。滚动发布（RollingUpdate `maxSurge: 25%`）期间新旧副本并存，子网一旦见底，新扩容 Pod 将全数挂在 `ContainerCreating`。生产上通常需要通过 VPC 附加次要网段（Secondary CIDR，如挂载整段 100.64.0.0/16 Carrier-Grade NAT 空间）并开启 CNI 自定义网络（Custom Networking），把节点主机 IP 与海量易变的 Pod IP 拆进两套独立子网[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)。按 AWS 保留 5 个地址计算，单 `/16` 子网可提供 65,531 个可用 IP，多子网切分时每个子网各再扣 5 个。
 
 #### 陷阱二：小规格机型的单机 `ENI × 辅助 IP` 密度上限与 `/28` 前缀委派
 
-云主机按规格限制最大 ENI 数与每卡私网 IP 数（第 1 槽位固定归主 IP）[[15]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html)。以 AWS `m5` 系列为例：
+云主机按规格限制最大 ENI 数与每卡私网 IP 数（第 1 槽位固定归主 IP）[[17]](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html)。以 AWS `m5` 系列为例：
 - **`m5.large`（2 vCPU / 8 GiB）**：3 ENI × 9 辅助槽（总 10 IP/卡）= 27 个辅助 IP（含 2 个 `hostNetwork` 守护 Pod 时 `maxPods = 29`），不足 `kubelet` 默认 `maxPods = 110` 的四分之一；
 - **`m5.xlarge`（4 vCPU / 16 GiB）**：`4×14 = 56` 个辅助 IP，跑轻量服务常出现 CPU 闲置过半却因 IP 槽满拒调；需 `m5.4xlarge`（`8×29 = 232` 个辅助 IP）等大机型才破 110。
 
-AWS VPC CNI（Nitro 机型）通过 `/28` 前缀委派（`ENABLE_PREFIX_DELEGATION=true`）突破这一限制[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)：每个辅助槽位改挂整段 `/28` 前缀（16 个连续 IP）。`m5.large` 每卡仅挂 1 个前缀即得 `3×16 = 48` 个 IP，挂满 9 槽理论可达 `3×9×16 = 432` 个 IP，小机型得以达到 EKS 对 30 vCPU 以下实例设定的 110 Pod 上限（250 Pod 上限仅适用于超过 30 vCPU 的大规格实例）。注意 `/28` 要求子网内存在对齐的连续 16 地址块，碎片化老子网即使面板剩 80 个零散 IP 也会报 `InsufficientCidrBlocks`，须搭配独立纯净 Pod 子网启用（见 [EKS Prefix Delegation 指南](https://docs.aws.amazon.com/eks/latest/best-practices/prefix-mode-linux.html)）。
+AWS VPC CNI（Nitro 机型）通过 `/28` 前缀委派（`ENABLE_PREFIX_DELEGATION=true`）突破这一限制[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)：每个辅助槽位改挂整段 `/28` 前缀（16 个连续 IP）。`m5.large` 每卡仅挂 1 个前缀即得 `3×16 = 48` 个 IP，挂满 9 槽理论可达 `3×9×16 = 432` 个 IP，小机型得以达到 EKS 对 30 vCPU 以下实例设定的 110 Pod 上限（250 Pod 上限仅适用于超过 30 vCPU 的大规格实例）。注意 `/28` 要求子网内存在对齐的连续 16 地址块，碎片化老子网即使面板剩 80 个零散 IP 也会报 `InsufficientCidrBlocks`，须搭配独立纯净 Pod 子网启用（见 [EKS Prefix Delegation 指南](https://docs.aws.amazon.com/eks/latest/best-practices/prefix-mode-linux.html)）。
 
 ![AWS /28 前缀委派突破小规格机型 27 个辅助 IP 瓶颈](assets/14-container-cni/fig-06.svg)
 
 #### 陷阱三：热备池（`WARM_IP_TARGET`）与 500 副本扩容云 API 限流
 
-若每次启动 Pod 都同步调云侧 `CreateNetworkInterface` / `AssignPrivateIpAddresses`，单次耗时常在秒级（经验量级），且 HPA 同时弹出 500 个副本必撞云账户 API 令牌桶限流（`RequestLimitExceeded`）。各节点热备池调优准则如下[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)：子网吃紧时禁开整卡预热 `WARM_ENI_TARGET=1`（100 台 `m5.4xlarge` 空载即锁死 `100×29 = 2,900` 个 IP），改配 `MINIMUM_IP_TARGET=15` 加 `WARM_IP_TARGET=5`，兼顾毫秒级本地出沙箱与低闲置损耗；前缀模式下设 `WARM_PREFIX_TARGET=1`，单次 API 批取 16 个 IP，将云控制面调用频次降至 1/16。
+若每次启动 Pod 都同步调云侧 `CreateNetworkInterface` / `AssignPrivateIpAddresses`，单次耗时常在秒级（经验量级），且 HPA 同时弹出 500 个副本必撞云账户 API 令牌桶限流（`RequestLimitExceeded`）。各节点热备池调优准则如下[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)：子网吃紧时禁开整卡预热 `WARM_ENI_TARGET=1`（100 台 `m5.4xlarge` 空载即锁死 `100×29 = 2,900` 个 IP），改配 `MINIMUM_IP_TARGET=15` 加 `WARM_IP_TARGET=5`，兼顾毫秒级本地出沙箱与低闲置损耗；前缀模式下设 `WARM_PREFIX_TARGET=1`，单次 API 批取 16 个 IP，将云控制面调用频次降至 1/16。
 
 ## 第 4 章 · CNI 插件生命周期与 IPAM 地址泄漏/耗尽事故
 
@@ -237,15 +237,15 @@ AWS VPC CNI（Nitro 机型）通过 `/28` 前缀委派（`ENABLE_PREFIX_DELEGATI
 
 ### 4.1 CNI Spec `v1.1.0` 约定剖析：`ADD / DEL / CHECK / GC` 四步生命周期
 
-与直觉不同，CNCF CNI 规范（现行 `v1.1.0`）并非后台常驻 gRPC 服务，而是简洁的一次性标准输入/输出进程协议[[2]](https://www.cni.dev/docs/spec/)：
+与直觉不同，CNCF CNI 规范（现行 `v1.1.0`）并非后台常驻 gRPC 服务，而是简洁的一次性标准输入/输出进程协议[[18]](https://www.cni.dev/docs/spec/)：
 
-1. **同步调用链**：`kubelet` 调 CRI `RunPodSandbox` 时，运行时建好 Pause 容器与空 `netns`（`/var/run/netns/cni-xxx`），读取 `/etc/cni/net.d/` 首份配置（如 `10-cilium.conflist`）并 fork `/opt/cni/bin/` 二进制进程。运行时以环境变量传入 `CNI_COMMAND`、`CNI_CONTAINERID`、`CNI_NETNS`、`CNI_IFNAME=eth0`，从 `stdin` 喂入 JSON 配置，阻塞等待 `stdout` 返回 IP 与路由结果[[2]](https://www.cni.dev/docs/spec/)。
+1. **同步调用链**：`kubelet` 调 CRI `RunPodSandbox` 时，运行时建好 Pause 容器与空 `netns`（`/var/run/netns/cni-xxx`），读取 `/etc/cni/net.d/` 首份配置（如 `10-cilium.conflist`）并 fork `/opt/cni/bin/` 二进制进程。运行时以环境变量传入 `CNI_COMMAND`、`CNI_CONTAINERID`、`CNI_NETNS`、`CNI_IFNAME=eth0`，从 `stdin` 喂入 JSON 配置，阻塞等待 `stdout` 返回 IP 与路由结果[[18]](https://www.cni.dev/docs/spec/)。
 2. **链式组合（`.conflist`）**：支持串联多插件，例如主插件建口配 IP -> `bandwidth` 插件设 `tc` 限速 -> `portmap` 写 `hostPort`；销毁时严格逆序回调。
 3. **四类标准动作**：
    - **`ADD`**：建网卡并向 IPAM 申领 IP；非 0 退出即中止沙箱，Pod 卡在 `ContainerCreating` 抛 `FailedCreatePodSandBox`。
-   - **`DEL`**：销毁沙箱归还 IP；规范强制 `DEL` 幂等，即使 `netns` 已消失或重复调用，也须清掉残余 IPAM 记录并返回 0[[2]](https://www.cni.dev/docs/spec/)。
+   - **`DEL`**：销毁沙箱归还 IP；规范强制 `DEL` 幂等，即使 `netns` 已消失或重复调用，也须清掉残余 IPAM 记录并返回 0[[18]](https://www.cni.dev/docs/spec/)。
    - **`CHECK`**：核验存量沙箱网卡与路由完整性。
-   - **`GC`（`v1.1.0` 新增）**：专门解决运行时崩溃或节点硬掉电未跑 `DEL` 遗留的孤儿泄漏。运行时启动时将存活附件表（`cni.dev/valid-attachments`）传给插件，一次性清掉不在表内的僵尸网卡与泄漏 IP[[2]](https://www.cni.dev/docs/spec/)。
+   - **`GC`（`v1.1.0` 新增）**：专门解决运行时崩溃或节点硬掉电未跑 `DEL` 遗留的孤儿泄漏。运行时启动时将存活附件表（`cni.dev/valid-attachments`）传给插件，一次性清掉不在表内的僵尸网卡与泄漏 IP[[18]](https://www.cni.dev/docs/spec/)。
 
 ![CNI ADD 串行阻塞沙箱启动，节点硬掉电易泄漏 IP](assets/14-container-cni/fig-07.svg)
 
@@ -262,9 +262,9 @@ CNI 将“建网卡连通路”与“管地址池（IPAM，IP Address Management
 
 ### 4.3 根治 RFC 1918 私网枯竭：IPv4/IPv6 双栈与纯 IPv6 集群
 
-多集群互联与跨 VPC 对等常撞上 10.0.0.0/8（16,777,216 个地址）重叠与枯竭。Kubernetes `v1.23+` GA 的双栈（Dual-Stack）与纯 IPv6 数据面给出了治本路径[[18]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)：
-- **双栈平滑演进**：配置 `--cluster-cidr=10.244.0.0/16,fd00:10:244::/56` 后，CNI 单次 `ADD` 为 Pod `eth0` 同绑 IPv4/IPv6 写入 `status.podIPs`，Service 按 `PreferDualStack` 双发记录[[18]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。
-- **纯 IPv6 Pod 网 + 边界 NAT64/DNS64**：双栈仍每 Pod 耗 1 个 IPv4。超大规模集群（如 AWS EKS IPv6 模式）直接为每块 ENI 委派 `/80` IPv6 前缀，单槽可达 $`2^{48} \approx 2.81 \times 10^{14}`$ 个地址，从而消除 IPv4 下的 `WARM_IP_TARGET` 调优与子网耗尽问题[[14]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)（`/80` 前缀规格见 [EC2 Prefix Delegation 文档](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-prefix-eni.html)）。入口挂双栈网关，出向访问纯 IPv4 外部接口走 CoreDNS `dns64`（`64:ff9b::/96`）与 NAT64 网关。
+多集群互联与跨 VPC 对等常撞上 10.0.0.0/8（16,777,216 个地址）重叠与枯竭。Kubernetes `v1.23+` GA 的双栈（Dual-Stack）与纯 IPv6 数据面给出了治本路径[[19]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)：
+- **双栈平滑演进**：配置 `--cluster-cidr=10.244.0.0/16,fd00:10:244::/56` 后，CNI 单次 `ADD` 为 Pod `eth0` 同绑 IPv4/IPv6 写入 `status.podIPs`，Service 按 `PreferDualStack` 双发记录[[19]](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)。
+- **纯 IPv6 Pod 网 + 边界 NAT64/DNS64**：双栈仍每 Pod 耗 1 个 IPv4。超大规模集群（如 AWS EKS IPv6 模式）直接为每块 ENI 委派 `/80` IPv6 前缀，单槽可达 $`2^{48} \approx 2.81 \times 10^{14}`$ 个地址，从而消除 IPv4 下的 `WARM_IP_TARGET` 调优与子网耗尽问题[[8]](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)（`/80` 前缀规格见 [EC2 Prefix Delegation 文档](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-prefix-eni.html)）。入口挂双栈网关，出向访问纯 IPv4 外部接口走 CoreDNS `dns64`（`64:ff9b::/96`）与 NAT64 网关。
 
 ### 4.4 【公开事故】Datadog 宿主机自动安全更新重启 `systemd-networkd` 清空 5 大区域 Cilium 路由（`2023-03-08`，`26 h 55 min`）
 
@@ -301,14 +301,14 @@ nsenter -t "$PID" -n tcpdump -ni eth0 -s 128 -C 100 -W 2 -w /tmp/payment-pod.pca
 
 #### 路径二：无节点 SSH 权限时，用 `kubectl debug --profile=netadmin` 挂载临时容器
 
-在不可变操作系统（Bottlerocket、Talos）或收回节点 SSH 的托管集群中，使用原生 Ephemeral Containers 动态共享目标 Pod 的 `netns` 并注入 `CAP_NET_ADMIN / CAP_NET_RAW`[[19]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)：
+在不可变操作系统（Bottlerocket、Talos）或收回节点 SSH 的托管集群中，使用原生 Ephemeral Containers 动态共享目标 Pod 的 `netns` 并注入 `CAP_NET_ADMIN / CAP_NET_RAW`[[9]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)：
 
 ```bash
 kubectl debug -it payment-api-7c8d9-x4k2p \
   --image=nicolaka/netshoot:v0.13 --target=payment-api --profile=netadmin
 ```
 
-因同 Pod 容器共享 Pause 沙箱持有的同一 `netns`，`netshoot` 启动即见业务容器的 `eth0` 与全部活跃 TCP 套接字，全程无需重启业务进程[[19]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)。
+因同 Pod 容器共享 Pause 沙箱持有的同一 `netns`，`netshoot` 启动即见业务容器的 `eth0` 与全部活跃 TCP 套接字，全程无需重启业务进程[[9]](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)。
 
 ### 5.2 百张宿主机虚拟口中定位目标 Pod：`@ifXX` 对端 `ifindex` 映射法
 
@@ -372,46 +372,44 @@ $ ip -d link show | grep -A 2 '^42:'
 
 [1] Kubernetes Authors. Services, Load Balancing, and Networking — The Kubernetes Network Model [https://kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model](https://kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model)
 
-[2] Cloud Native Computing Foundation (CNCF) CNI Maintainers. Container Network Interface (CNI) Specification v1.1.0 (2024) [https://www.cni.dev/docs/spec/](https://www.cni.dev/docs/spec/)
+[2] Jonathan Corbet. The BPF-programmable network device (LWN.net, 2023) [https://lwn.net/Articles/949960/](https://lwn.net/Articles/949960/)
 
-[3] Eric W. Biederman & Nicolas Dichtel (iproute2). ip-netns(8) — process network namespace management [https://man7.org/linux/man-pages/man8/ip-netns.8.html](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
+[3] Cilium Authors. Tuning Guide (Cilium Documentation) [https://docs.cilium.io/en/stable/operations/performance/tuning/](https://docs.cilium.io/en/stable/operations/performance/tuning/)
 
-[4] Jonathan Corbet. The BPF-programmable network device (LWN.net, 2023) [https://lwn.net/Articles/949960/](https://lwn.net/Articles/949960/)
+[4] Mahesh Bandewar, The Linux Kernel documentation. IPVLAN Driver HOWTO [https://docs.kernel.org/networking/ipvlan.html](https://docs.kernel.org/networking/ipvlan.html)
 
-[5] Cilium Authors. Tuning Guide (Cilium Documentation) [https://docs.cilium.io/en/stable/operations/performance/tuning/](https://docs.cilium.io/en/stable/operations/performance/tuning/)
+[5] Kubernetes Network Plumbing Working Group. Multus CNI: A CNI meta-plugin for multi-homed pods in Kubernetes [https://github.com/k8snetworkplumbingwg/multus-cni](https://github.com/k8snetworkplumbingwg/multus-cni)
 
-[6] Mahesh Bandewar, The Linux Kernel documentation. IPVLAN Driver HOWTO [https://docs.kernel.org/networking/ipvlan.html](https://docs.kernel.org/networking/ipvlan.html)
+[6] Mallik Mahalingam, Dinesh Dutt, Kenneth Duda et al. Virtual eXtensible Local Area Network (VXLAN): A Framework for Overlaying Virtualized Layer 2 Networks over Layer 3 Networks. RFC 7348 (2014) [https://datatracker.ietf.org/doc/html/rfc7348](https://datatracker.ietf.org/doc/html/rfc7348)
 
-[7] Hangbin Liu (Red Hat Developer). Introduction to Linux interfaces for virtual networking (2018, updated 2026) [https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)
+[7] Project Calico / Tigera Authors. Determine best networking option [https://docs.tigera.io/calico/latest/networking/determine-best-networking](https://docs.tigera.io/calico/latest/networking/determine-best-networking)
 
-[8] Kubernetes Network Plumbing Working Group. Multus CNI: A CNI meta-plugin for multi-homed pods in Kubernetes [https://github.com/k8snetworkplumbingwg/multus-cni](https://github.com/k8snetworkplumbingwg/multus-cni)
+[8] Amazon Web Services. Amazon EKS Best Practices Guide: Optimizing IP Address Utilization [https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)
 
-[9] Kubernetes Network Plumbing Working Group. SR-IOV Network Device Plugin for Kubernetes [https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin](https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin)
+[9] Kubernetes Authors. Debug Running Pods [https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)
 
-[10] Mallik Mahalingam, Dinesh Dutt, Kenneth Duda et al. Virtual eXtensible Local Area Network (VXLAN): A Framework for Overlaying Virtualized Layer 2 Networks over Layer 3 Networks. RFC 7348 (2014) [https://datatracker.ietf.org/doc/html/rfc7348](https://datatracker.ietf.org/doc/html/rfc7348)
+[10] Eric W. Biederman & Nicolas Dichtel (iproute2). ip-netns(8) — process network namespace management [https://man7.org/linux/man-pages/man8/ip-netns.8.html](https://man7.org/linux/man-pages/man8/ip-netns.8.html)
 
-[11] Jesse Gross, Ilango Ganga & T. Sridhar (Eds.). Geneve: Generic Network Virtualization Encapsulation. RFC 8926 (2020) [https://datatracker.ietf.org/doc/html/rfc8926](https://datatracker.ietf.org/doc/html/rfc8926)
+[11] Hangbin Liu (Red Hat Developer). Introduction to Linux interfaces for virtual networking (2018, updated 2026) [https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking](https://developers.redhat.com/blog/2018/10/22/introduction-to-linux-interfaces-for-virtual-networking)
 
-[12] Project Calico / Tigera Authors. Determine best networking option [https://docs.tigera.io/calico/latest/networking/determine-best-networking](https://docs.tigera.io/calico/latest/networking/determine-best-networking)
+[12] Cilium Authors. Routing (Cilium Documentation) [https://docs.cilium.io/en/stable/network/concepts/routing/](https://docs.cilium.io/en/stable/network/concepts/routing/)
 
-[13] Cilium Authors. Routing (Cilium Documentation) [https://docs.cilium.io/en/stable/network/concepts/routing/](https://docs.cilium.io/en/stable/network/concepts/routing/)
+[13] Kubernetes Network Plumbing Working Group. SR-IOV Network Device Plugin for Kubernetes [https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin](https://github.com/k8snetworkplumbingwg/sriov-network-device-plugin)
 
-[14] Amazon Web Services. Amazon EKS Best Practices Guide: Optimizing IP Address Utilization [https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html](https://docs.aws.amazon.com/eks/latest/best-practices/ip-opt.html)
+[14] Jesse Gross, Ilango Ganga & T. Sridhar (Eds.). Geneve: Generic Network Virtualization Encapsulation. RFC 8926 (2020) [https://datatracker.ietf.org/doc/html/rfc8926](https://datatracker.ietf.org/doc/html/rfc8926)
 
-[15] Amazon Web Services. Amazon EC2 User Guide: Maximum IP addresses per network interface [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html)
+[15] Google Cloud. Create a VPC-native cluster (GKE networking) [https://cloud.google.com/kubernetes-engine/docs/how-to/alias-ips](https://cloud.google.com/kubernetes-engine/docs/how-to/alias-ips)
 
-[16] Google Cloud. Create a VPC-native cluster (GKE networking) [https://cloud.google.com/kubernetes-engine/docs/how-to/alias-ips](https://cloud.google.com/kubernetes-engine/docs/how-to/alias-ips)
+[16] Microsoft Azure. Azure Kubernetes Service (AKS) CNI networking overview [https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview](https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview)
 
-[17] Microsoft Azure. Azure Kubernetes Service (AKS) CNI networking overview [https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview](https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview)
+[17] Amazon Web Services. Amazon EC2 User Guide: Maximum IP addresses per network interface [https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/AvailableIpPerENI.html)
 
-[18] Kubernetes Authors. IPv4/IPv6 Dual-Stack Networking in Kubernetes (2025) [https://kubernetes.io/docs/concepts/services-networking/dual-stack/](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)
+[18] Cloud Native Computing Foundation (CNCF) CNI Maintainers. Container Network Interface (CNI) Specification v1.1.0 (2024) [https://www.cni.dev/docs/spec/](https://www.cni.dev/docs/spec/)
 
-[19] Kubernetes Authors. Debug Running Pods [https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)
+[19] Kubernetes Authors. IPv4/IPv6 Dual-Stack Networking in Kubernetes (2025) [https://kubernetes.io/docs/concepts/services-networking/dual-stack/](https://kubernetes.io/docs/concepts/services-networking/dual-stack/)
 
 [20] Alexis Lê-Quôc. 2023-03-08 Incident: Infrastructure connectivity issue affecting multiple regions. Datadog Blog (2023) [https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/](https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/)
 
 ---
 
 上一篇：[NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md) · [目录](./README.md) · 下一篇：[NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md)
-
-

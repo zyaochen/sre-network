@@ -223,20 +223,20 @@ Llama 3 16,384 张 H100 54 天内意外中断 419 次[[6]](https://arxiv.org/abs
 
 | 编号 | 时间 | 组织与事件 | 标签 | 核心根因与实测关键数据 | 正文与对应清单 |
 |---|---|---|---|---|---|
-| S-01 | 2015-02 | Cloudflare 内部 ECMP 上线触发 ICMP 黑洞与 PMTUD 失效 [[23]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/) | `【公开事故】` | ECMP 按二元组哈希 ICMP 致 `Packet Too Big` 错路由；临时将 IPv6 MTU 降至 `1,280 B`、启用 RFC 4821（`tcp_base_mss=1024`）并开源 `pmtud` 广播 | [NET-01](./01-l2-l3-mtu.md) 第 5.1 节 / 第 10–12 项 |
-| S-02 | 2019-05 | NovoCom 区域 ISP 对等环路在 RSTP 与 VLAN 隔离下仍发约 900 Mbps 广播风暴 [[24]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/) | `【公开事故】` | 对端未开 STP 成环，单次 `PING` 产约 900 Mbps 广播；未收自身 BPDU 致 RSTP 不阻塞，逐帧查标签丢包将 CPU 推满 100%、丢包最高 100% | [NET-01](./01-l2-l3-mtu.md) 第 5.2 节 / 第 4–5 项 |
-| S-03 | 2019-12 | Dropbox 边缘网络 BBRv1 超 6% 丢包与 BBRv2 对比评估 [[25]](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network) | `【厂商公告】` | BBRv1 忽略丢包致部分主机 > 6% 丢包与 RTT 不公平；东京 PoP Linux 5.3 实测 BBRv2 丢包降至 BBRv1 的 1/4（仍为 CUBIC 的 2 倍）、在途量降至 1/3 | [NET-03](./03-tcp-congestion.md) 第 5.3 节 / 第 10–11 项 |
-| S-04 | `2017-05-19` | Let's Encrypt OCSP 双斜杠修复击穿 CDN 12 h 缓存引发约 80% 失败 [[26]](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922) | `【公开事故】` | 关斜杠折叠撞上 AIA URL 末尾斜杠返回不可缓存 400；12 h 缓存于 `06:05 UTC` 集中失效回源洪泛，叠加两级 ISP 误判 DDoS 清洗至 `22:58 UTC` 恢复 | [NET-04](./04-udp-quic-dns-tls.md) 第 5.2 节 / 第 6 项 |
-| S-05 | `2025-07-14` | Cloudflare 1.1.1.1 公共 DNS 全局前缀撤回中断 62 min [[27]](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/) | `【公开事故】` | 06-06 误将 1.1.1.1 前缀绑入未投产 DLS 拓扑，07-14 挂离线站点触发全局撤回；UDP/TCP/DoT 骤降 62 min（`21:52`–`22:54 UTC`），独立 IP 的 DoH 幸免 | [NET-04](./04-udp-quic-dns-tls.md) 第 5.2 节 / 第 2、4 项 |
-| S-06 | 2019-11 | GitHub K8s 宿主机 `cAdvisor` 慢系统调用阻塞软中断致 `100 ms+` 收包停顿 [[28]](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/) | `【公开事故】` | `hping3` 抓到成组 104.1–127.1 ms `SYN` 停顿；`perf` 回溯 `ksoftirqd/11` 前栈确认 `cAdvisor` 读 `memcg_stat_show` 阻塞同核软中断处理 | [NET-05](./05-linux-netstack.md) 第 5.3 节 / 第 2、4 项 |
-| S-07 | `2018-10-11` | Google Cloud `us-central1-c` 路由器替换回滚误删 BGP 会话致 61% VM 断外联 41 min [[29]](https://status.cloud.google.com/incident/cloud-networking/18016) | `【公开事故】` | 新旧型号不兼容的自动回滚分两批删除机房至骨干 BGP 会话（`16:13`–`16:54 PDT`），波及单物理集群 61% VM、30% Bigtable 与 10% Cloud SQL | [NET-06](./06-clos-topology.md) 第 5.3 节 / 第 7、9–11 项 |
-| S-08 | `2022-06-21` | Cloudflare 19 座 Clos 数据中心 Spine BGP 策略顺序误排波及 50% 全球 HTTP 请求 [[30]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/) | `【公开事故】` | `AGGREGATES-OUT` 将 `SITE-LOCALS` 挪至 `REJECT-THE-REST` 后，撤回 19 座 MCP 机房（占全网 4%）本地前缀，并发手工回滚致恢复拖至 `07:42 UTC` | [NET-07](./07-dc-bgp-bfd.md) 第 5.4 节 / 第 1、6、8 项 |
-| S-09 | 2023-06 | Cloudflare IPVS GUE 隧道迁移触发负头长（`tnl_hlen = -2`）致大包静默丢弃 [[31]](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/) | `【公开事故】` | 切 IPVS 原生 GUE 后 `1544 B` 封包在 `skb_udp_tunnel_segment` 静默丢包；`pwru` 与 `perf probe` 追到内层 MAC 偏移错位致 `tnl_hlen = -2` | [NET-08](./08-overlay-evpn-dpu.md) 第 5.3 节 / 第 2、5、7 项 |
-| S-10 | 2023-01 | Cloudflare `AF_XDP` 叠加多队列 `veth` 触发 `veth_poll()` NAPI 竞态致载荷损坏 [[32]](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/) | `【公开事故】` | `flowtrackd` 报 `Invalid TCP packet: Truncated`；根因为 `veth_poll()` 先调 `napi_complete_done()` 再调 `xdp_do_flush()`，致双核并发读写单生产者 RX 环 | [NET-09](./09-microburst-kernel-bypass.md) 第 5.2 节 / 第 9–10 项 |
-| S-11 | `2021-09-02` | AWS 东京区 Direct Connect 收敛优化协议触发潜伏缺陷中断 `6 h 12 min` [[33]](https://aws.amazon.com/message/17908/) | `【公开事故】` | `07:30`–`13:42 JST`，运行 8 个月的收敛协议遇罕见流量模式在同层多设备复发故障，禁用该协议后恢复；AZ 互通与 VPN 备份未受影响 | [NET-10](./10-dci-backbone-srv6.md) 第 5.4 节 / 第 1、5 项 |
-| S-12 | `2024-12-11` | OpenAI 遥测变更打满 K8s API Server 与节点 DNS 缓存遮蔽中断 `4 h 22 min` [[34]](https://status.openai.com/incidents/ctrsv3lwd797) | `【公开事故】` | `15:16`–`19:38 PST`，每节点高开销 K8s API 查询压垮大型集群控制面，节点 DNS 缓存掩盖约 20 min 致推满全网，缓存过期后集群服务发现全面失效 | [NET-15](./15-k8s-service-ebpf.md) 第 4.4 节 / 第 1、3 项 |
-| S-13 | `2026-08-17` | GitHub 美中区 Istio Sidecar 饱和触发 4 台 HAProxy 耗尽与重试风暴（`7 h 47 min`） [[35]](https://www.githubstatus.com/incidents/zkxwbgr0cnmx) | `【公开事故】` | `13:28`–`21:15 UTC`，扩缩策略漏监 Sidecar 并发，级联耗尽 4 台 HAProxy（Web/API 报错 20%、下载 50%），VS Code 重试将令牌流量放大 10 倍至 `70–100K RPS` | [NET-16](./16-gateway-service-mesh.md) 第 4.3 节 / 第 5–6 项 |
-| S-14 | 2024-08 | Meta 万卡级 400G RoCEv2 路由演进与停用 DCQCN 生产实证 [[36]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/) | `【厂商公告】` | 路径固定在碎片机柜劣化超 30%；QP 扩展配 E-ECMP 提速最高 40%；400G 遇固件 DCQCN 缺陷后关 DCQCN，凭深缓冲 CTSW + PFC + NCCL CTS 稳跑逾一年 | [NET-19](./19-rdma-rocev2-pfc.md) 第 4.3 节 / 第 1、6、8 项 |
+| S-01 | 2015-02 | Cloudflare 内部 ECMP 上线触发 ICMP 黑洞与 PMTUD 失效 [[22]](https://blog.cloudflare.com/path-mtu-discovery-in-practice/) | `【公开事故】` | ECMP 按二元组哈希 ICMP 致 `Packet Too Big` 错路由；临时将 IPv6 MTU 降至 `1,280 B`、启用 RFC 4821（`tcp_base_mss=1024`）并开源 `pmtud` 广播 | [NET-01](./01-l2-l3-mtu.md) 第 5.1 节 / 第 10–12 项 |
+| S-02 | 2019-05 | NovoCom 区域 ISP 对等环路在 RSTP 与 VLAN 隔离下仍发约 900 Mbps 广播风暴 [[23]](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/) | `【公开事故】` | 对端未开 STP 成环，单次 `PING` 产约 900 Mbps 广播；未收自身 BPDU 致 RSTP 不阻塞，逐帧查标签丢包将 CPU 推满 100%、丢包最高 100% | [NET-01](./01-l2-l3-mtu.md) 第 5.2 节 / 第 4–5 项 |
+| S-03 | 2019-12 | Dropbox 边缘网络 BBRv1 超 6% 丢包与 BBRv2 对比评估 [[24]](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network) | `【厂商公告】` | BBRv1 忽略丢包致部分主机 > 6% 丢包与 RTT 不公平；东京 PoP Linux 5.3 实测 BBRv2 丢包降至 BBRv1 的 1/4（仍为 CUBIC 的 2 倍）、在途量降至 1/3 | [NET-03](./03-tcp-congestion.md) 第 5.3 节 / 第 10–11 项 |
+| S-04 | `2017-05-19` | Let's Encrypt OCSP 双斜杠修复击穿 CDN 12 h 缓存引发约 80% 失败 [[25]](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922) | `【公开事故】` | 关斜杠折叠撞上 AIA URL 末尾斜杠返回不可缓存 400；12 h 缓存于 `06:05 UTC` 集中失效回源洪泛，叠加两级 ISP 误判 DDoS 清洗至 `22:58 UTC` 恢复 | [NET-04](./04-udp-quic-dns-tls.md) 第 5.2 节 / 第 6 项 |
+| S-05 | `2025-07-14` | Cloudflare 1.1.1.1 公共 DNS 全局前缀撤回中断 62 min [[26]](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/) | `【公开事故】` | 06-06 误将 1.1.1.1 前缀绑入未投产 DLS 拓扑，07-14 挂离线站点触发全局撤回；UDP/TCP/DoT 骤降 62 min（`21:52`–`22:54 UTC`），独立 IP 的 DoH 幸免 | [NET-04](./04-udp-quic-dns-tls.md) 第 5.2 节 / 第 2、4 项 |
+| S-06 | 2019-11 | GitHub K8s 宿主机 `cAdvisor` 慢系统调用阻塞软中断致 `100 ms+` 收包停顿 [[27]](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/) | `【公开事故】` | `hping3` 抓到成组 104.1–127.1 ms `SYN` 停顿；`perf` 回溯 `ksoftirqd/11` 前栈确认 `cAdvisor` 读 `memcg_stat_show` 阻塞同核软中断处理 | [NET-05](./05-linux-netstack.md) 第 5.3 节 / 第 2、4 项 |
+| S-07 | `2018-10-11` | Google Cloud `us-central1-c` 路由器替换回滚误删 BGP 会话致 61% VM 断外联 41 min [[28]](https://status.cloud.google.com/incident/cloud-networking/18016) | `【公开事故】` | 新旧型号不兼容的自动回滚分两批删除机房至骨干 BGP 会话（`16:13`–`16:54 PDT`），波及单物理集群 61% VM、30% Bigtable 与 10% Cloud SQL | [NET-06](./06-clos-topology.md) 第 5.3 节 / 第 7、9–11 项 |
+| S-08 | `2022-06-21` | Cloudflare 19 座 Clos 数据中心 Spine BGP 策略顺序误排波及 50% 全球 HTTP 请求 [[29]](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/) | `【公开事故】` | `AGGREGATES-OUT` 将 `SITE-LOCALS` 挪至 `REJECT-THE-REST` 后，撤回 19 座 MCP 机房（占全网 4%）本地前缀，并发手工回滚致恢复拖至 `07:42 UTC` | [NET-07](./07-dc-bgp-bfd.md) 第 5.4 节 / 第 1、6、8 项 |
+| S-09 | 2023-06 | Cloudflare IPVS GUE 隧道迁移触发负头长（`tnl_hlen = -2`）致大包静默丢弃 [[30]](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/) | `【公开事故】` | 切 IPVS 原生 GUE 后 `1544 B` 封包在 `skb_udp_tunnel_segment` 静默丢包；`pwru` 与 `perf probe` 追到内层 MAC 偏移错位致 `tnl_hlen = -2` | [NET-08](./08-overlay-evpn-dpu.md) 第 5.3 节 / 第 2、5、7 项 |
+| S-10 | 2023-01 | Cloudflare `AF_XDP` 叠加多队列 `veth` 触发 `veth_poll()` NAPI 竞态致载荷损坏 [[31]](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/) | `【公开事故】` | `flowtrackd` 报 `Invalid TCP packet: Truncated`；根因为 `veth_poll()` 先调 `napi_complete_done()` 再调 `xdp_do_flush()`，致双核并发读写单生产者 RX 环 | [NET-09](./09-microburst-kernel-bypass.md) 第 5.2 节 / 第 9–10 项 |
+| S-11 | `2021-09-02` | AWS 东京区 Direct Connect 收敛优化协议触发潜伏缺陷中断 `6 h 12 min` [[32]](https://aws.amazon.com/message/17908/) | `【公开事故】` | `07:30`–`13:42 JST`，运行 8 个月的收敛协议遇罕见流量模式在同层多设备复发故障，禁用该协议后恢复；AZ 互通与 VPN 备份未受影响 | [NET-10](./10-dci-backbone-srv6.md) 第 5.4 节 / 第 1、5 项 |
+| S-12 | `2024-12-11` | OpenAI 遥测变更打满 K8s API Server 与节点 DNS 缓存遮蔽中断 `4 h 22 min` [[33]](https://status.openai.com/incidents/ctrsv3lwd797) | `【公开事故】` | `15:16`–`19:38 PST`，每节点高开销 K8s API 查询压垮大型集群控制面，节点 DNS 缓存掩盖约 20 min 致推满全网，缓存过期后集群服务发现全面失效 | [NET-15](./15-k8s-service-ebpf.md) 第 4.4 节 / 第 1、3 项 |
+| S-13 | `2026-08-17` | GitHub 美中区 Istio Sidecar 饱和触发 4 台 HAProxy 耗尽与重试风暴（`7 h 47 min`） [[34]](https://www.githubstatus.com/incidents/zkxwbgr0cnmx) | `【公开事故】` | `13:28`–`21:15 UTC`，扩缩策略漏监 Sidecar 并发，级联耗尽 4 台 HAProxy（Web/API 报错 20%、下载 50%），VS Code 重试将令牌流量放大 10 倍至 `70–100K RPS` | [NET-16](./16-gateway-service-mesh.md) 第 4.3 节 / 第 5–6 项 |
+| S-14 | 2024-08 | Meta 万卡级 400G RoCEv2 路由演进与停用 DCQCN 生产实证 [[35]](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/) | `【厂商公告】` | 路径固定在碎片机柜劣化超 30%；QP 扩展配 E-ECMP 提速最高 40%；400G 遇固件 DCQCN 缺陷后关 DCQCN，凭深缓冲 CTSW + PFC + NCCL CTS 稳跑逾一年 | [NET-19](./19-rdma-rocev2-pfc.md) 第 4.3 节 / 第 1、6、8 项 |
 
 ---
 
@@ -248,7 +248,7 @@ Llama 3 16,384 张 H100 54 天内意外中断 419 次[[6]](https://arxiv.org/abs
 
 ### 6.1 五种共同放大器与确定性防护机制
 
-1. **放大器①：策略与动态配置缺静态验算和金丝雀，全网秒级直推生效**（Cloudflare 2020 / Fastly 2021 / Rogers 2022 / Datadog 2023）。对冲手段：推送前 CI 强制跑 Batfish 形式化验算[[22]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel)拦截裸 `accept` 与控制面误伤；实机强制 `commit confirmed 5`（5 min 失联自动回滚）；动态配置与 OS 补丁严守单 PoP 金丝雀烤机 15 min 及逐会话 `maximum-prefix` 上限。
+1. **放大器①：策略与动态配置缺静态验算和金丝雀，全网秒级直推生效**（Cloudflare 2020 / Fastly 2021 / Rogers 2022 / Datadog 2023）。对冲手段：推送前 CI 强制跑 Batfish 形式化验算[[36]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel)拦截裸 `accept` 与控制面误伤；实机强制 `commit confirmed 5`（5 min 失联自动回滚）；动态配置与 OS 补丁严守单 PoP 金丝雀烤机 15 min 及逐会话 `maximum-prefix` 上限。
 2. **放大器②：单点合理的局部自愈，在全局异常时 100% 同步触发成级联过载**（Meta 2021 / Slack 2021 / DynamoDB 2025）。对冲手段：边缘权威 DNS 探活脱钩核心网；全局调度器锁死 75% 最小活跃 PoP 底线（并发撤流请求超 25% 立即熔断转 `Fail-Open`）；自动缩容叠加在途请求约束；自动化 DNS 写入加原子版本锁。
 3. **放大器③：带外管理网、内部 DNS、监控看板与业务承载网同域自锁**（Meta 2021 / AWS 2021 / Google 2019）。对冲手段：建设独立 OOB ASN + 异网宽带 + `4G/5G/LEO` 串口网，预置不依赖内部 DNS 与中心 SSO 的离线密钥及离线校验机制白名单。
 4. **放大器④：伪异路由专线咽喉同沟（SRLG），或几十秒闪断触发不可逆有状态切换**（GitHub 2018 43 s 闪断 / 跨城双线同沟双断）。对冲手段：双专线 `.kmz` 审计确保南北双出局井异向且桥隧咽喉间距 `> 500 m`；无状态流量靠 BFD < 500 ms 快切，跨地域异步主库严禁短抖动无共识自动切主。
@@ -314,6 +314,7 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 [2] Santosh Janardhan. More Details About the October 4 Outage. Meta Engineering Blog (2021) [https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)
 
 [3] Jason Warner. October 21 Post-Incident Analysis. The GitHub Blog (2018) [https://github.blog/news-insights/company-news/oct21-post-incident-analysis/](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
+
 [4] Nick Rockwell. Summary of June 8 Outage. Fastly Blog (2021) [https://www.fastly.com/blog/summary-of-june-8-outage](https://www.fastly.com/blog/summary-of-june-8-outage)
 
 [5] Amazon Web Services. Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region (2021) [https://aws.amazon.com/message/12721/](https://aws.amazon.com/message/12721/)
@@ -321,6 +322,7 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 [6] Abhimanyu Dubey et al. (Meta AI). The Llama 3 Herd of Models (arXiv:2407.21783, 2024) [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
 [7] Ziheng Jiang, Haibin Lin, Yinmin Zhong, Qi Huang, Yangrui Chen, Zhi Zhang, Yanghua Peng, Xiang Li, et al. MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (USENIX NSDI, 2024) [https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng](https://www.usenix.org/conference/nsdi24/presentation/jiang-ziheng)
+
 [8] Tom Strickx. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
 
 [9] John Graham-Cumming. Cloudflare Outage on July 17, 2020. Cloudflare Blog (2020) [https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/](https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/)
@@ -349,38 +351,36 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 
 [21] Shuihai Hu, Yibo Zhu, Peng Cheng, Chuanxiong Guo, Kun Tan, Jitendra Padhye & Kai Chen. Deadlocks in Datacenter Networks: Why Do They Form, and How to Avoid Them (ACM HotNets, 2016) [https://dl.acm.org/doi/10.1145/3005745.3005760](https://dl.acm.org/doi/10.1145/3005745.3005760)
 
-[22] Ari Fogel, Stanley Fung, Luis Pedrosa, Meg Walraed-Sullivan, Ramesh Govindan, Ratul Mahajan & Todd Millstein. A General Approach to Network Configuration Analysis (USENIX NSDI, 2015) [https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel)
+[22] Marek Majkowski. Path MTU discovery in practice. Cloudflare Blog (2015) [https://blog.cloudflare.com/path-mtu-discovery-in-practice/](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)
 
-[23] Marek Majkowski. Path MTU discovery in practice. Cloudflare Blog (2015) [https://blog.cloudflare.com/path-mtu-discovery-in-practice/](https://blog.cloudflare.com/path-mtu-discovery-in-practice/)
+[23] Nafeez Islam (NovoCom Limited). Broadcast storms in service provider networks. APNIC Blog (2019) [https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)
 
-[24] Nafeez Islam (NovoCom Limited). Broadcast storms in service provider networks. APNIC Blog (2019) [https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/](https://blog.apnic.net/2019/05/28/broadcast-storms-in-service-provider-networks/)
+[24] Alexey Ivanov. Evaluating BBRv2 on the Dropbox Edge Network. Dropbox Tech Blog (2019) [https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network)
 
-[25] Alexey Ivanov. Evaluating BBRv2 on the Dropbox Edge Network. Dropbox Tech Blog (2019) [https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network](https://dropbox.tech/infrastructure/evaluating-bbrv2-on-the-dropbox-edge-network)
+[25] Josh Aas (Let's Encrypt). May 19, 2017: OCSP and Issuance Outage Postmortem. Let's Encrypt Community Support (2017) [https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922)
 
-[26] Josh Aas (Let's Encrypt). May 19, 2017: OCSP and Issuance Outage Postmortem. Let's Encrypt Community Support (2017) [https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922](https://community.letsencrypt.org/t/may-19-2017-ocsp-and-issuance-outage-postmortem/34922)
+[26] Ash Pallarito & Joe Abley. Cloudflare 1.1.1.1 Incident on July 14, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)
 
-[27] Ash Pallarito & Joe Abley. Cloudflare 1.1.1.1 Incident on July 14, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/](https://blog.cloudflare.com/cloudflare-1-1-1-1-incident-on-july-14-2025/)
+[27] Theo Julienne. Debugging network stalls on Kubernetes. The GitHub Blog (2019) [https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)
 
-[28] Theo Julienne. Debugging network stalls on Kubernetes. The GitHub Blog (2019) [https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/](https://github.blog/2019-11-21-debugging-network-stalls-on-kubernetes/)
+[28] Google Cloud. Google Cloud Networking Incident #18016: Networking issues in us-central1-c impacting multiple GCP products (2018) [https://status.cloud.google.com/incident/cloud-networking/18016](https://status.cloud.google.com/incident/cloud-networking/18016)
 
-[29] Google Cloud. Google Cloud Networking Incident #18016: Networking issues in us-central1-c impacting multiple GCP products (2018) [https://status.cloud.google.com/incident/cloud-networking/18016](https://status.cloud.google.com/incident/cloud-networking/18016)
+[29] Tom Strickx & Jeremy Hartman. Cloudflare outage on June 21, 2022. Cloudflare Blog (2022) [https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
 
-[30] Tom Strickx & Jeremy Hartman. Cloudflare outage on June 21, 2022. Cloudflare Blog (2022) [https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
+[30] Terin Stock. Lost in transit: debugging dropped packets from negative header lengths. Cloudflare Blog (2023) [https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/)
 
-[31] Terin Stock. Lost in transit: debugging dropped packets from negative header lengths. Cloudflare Blog (2023) [https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/](https://blog.cloudflare.com/lost-in-transit-debugging-dropped-packets-from-negative-header-lengths/)
+[31] Bastien Dhiver & Shawn Bohrer. A debugging story: corrupt packets in AF_XDP; a kernel bug or user error? Cloudflare Blog (2023) [https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)
 
-[32] Bastien Dhiver & Shawn Bohrer. A debugging story: corrupt packets in AF_XDP; a kernel bug or user error? Cloudflare Blog (2023) [https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/](https://blog.cloudflare.com/a-debugging-story-corrupt-packets-in-af_xdp-kernel-bug-or-user-error/)
+[32] Amazon Web Services. Summary of AWS Direct Connect Event in the Tokyo (AP-NORTHEAST-1) Region (2021) [https://aws.amazon.com/message/17908/](https://aws.amazon.com/message/17908/)
 
-[33] Amazon Web Services. Summary of AWS Direct Connect Event in the Tokyo (AP-NORTHEAST-1) Region (2021) [https://aws.amazon.com/message/17908/](https://aws.amazon.com/message/17908/)
+[33] OpenAI. Incident Report: API, ChatGPT & Sora Facing Issues (December 11, 2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
 
-[34] OpenAI. Incident Report: API, ChatGPT & Sora Facing Issues (December 11, 2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
+[34] GitHub Status. Incident Report for GitHub.com (August 17, 2026) [https://www.githubstatus.com/incidents/zkxwbgr0cnmx](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)
 
-[35] GitHub Status. Incident Report for GitHub.com (August 17, 2026) [https://www.githubstatus.com/incidents/zkxwbgr0cnmx](https://www.githubstatus.com/incidents/zkxwbgr0cnmx)
+[35] Adi Gangidi & James Hongyi Zeng. RoCE networks for distributed AI training at scale. Engineering at Meta (2024) [https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)
 
-[36] Adi Gangidi & James Hongyi Zeng. RoCE networks for distributed AI training at scale. Engineering at Meta (2024) [https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/](https://engineering.fb.com/2024/08/05/data-center-engineering/roce-network-distributed-ai-training-at-scale/)
+[36] Ari Fogel, Stanley Fung, Luis Pedrosa, Meg Walraed-Sullivan, Ramesh Govindan, Ratul Mahajan & Todd Millstein. A General Approach to Network Configuration Analysis (USENIX NSDI, 2015) [https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/fogel)
 
 ---
 
 上一篇：[NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](./20-gpu-fabric-sre.md) · [目录](./README.md) · 下一篇：[NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)
-
-

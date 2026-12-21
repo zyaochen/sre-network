@@ -6,11 +6,11 @@
 
 ## 核心结论
 
-- **两份运营商合同不等于两条独立光缆，不审 KMZ 管道坐标就防不住「同沟双断」**。受桥隧与入园管道审批限制，运营商常转租同一段地下管孔形成共享风险链路组（SRLG）[[3]](https://datatracker.ietf.org/doc/html/rfc4202) [[4]](https://dl.acm.org/doi/10.1145/2785956.2787499)。验收必须索取全程 KMZ 经纬度路由文件，核验咽喉段间距 `> 500 m` 且走南北异向出局井；跨城流量超 100 Gbps 时，租裸纤直插 `400ZR/ZR+` 相干彩光兼具路由透明与单波低成本优势 [[2]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。
-- **DCI 边界不能拉通大二层广播域，须用三层路由终结广播并配备 GiB 级 HBM 深缓冲**。Stretched L2 会将单侧 ARP 洪泛与 MAC 漂移灌入异地机房，生产标准均在边界用三层 eBGP 或 BGP EVPN 终结广播 [[5]](https://datatracker.ietf.org/doc/html/rfc7432)。`100 Gbps × 50 ms` RTT 链路单倍 BDP 高达 596.05 MiB（`625,000,000 B`），浅缓冲 ToR（32–132 MiB SRAM）无法吸收降速汇聚，须配 GiB 级 HBM 与 VOQ 的深缓冲路由器（如典型配 8 GB–16 GB 缓冲的 Jericho2 系列）[[6]](https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690)。
-- **骨干网利用率从 35% 提至 90%–98%，靠集中式 SDN 流量工程取代 IGP 最短路与分布式 RSVP-TE**。OSPF/IS-IS 宁可占满最短路也让次短路闲置；分布式 RSVP-TE（RFC 3209）[[9]](https://datatracker.ietf.org/doc/html/rfc3209) 受制于 $`O(N^2)`$ 隧道软状态与贪心抢占碎片，较繁忙链路平均利用率常停在 40%–60% [[11]](https://dl.acm.org/doi/10.1145/2486001.2486012)。Google B4 按应用优先级做集中式最大最小公平分配，将热点跨洲链路推至近 100%（全网长期均值约 70%）[[10]](https://dl.acm.org/doi/10.1145/2486001.2486019)。Microsoft SWAN 预留 10% 腾挪余量执行多步无拥塞切换（余量供后台流量复用），承载量达最优解的 98% [[11]](https://dl.acm.org/doi/10.1145/2486001.2486012)。
-- **Segment Routing（SR-MPLS / SRv6）将路径状态搬回源头包头，配合 TI-LFA 实现 50 ms 内无状态切流**。头端压入 SID 栈后，核心路由器零会话状态转发 [[12]](https://datatracker.ietf.org/doc/html/rfc8402) [[15]](https://datatracker.ietf.org/doc/html/rfc8986)。RFC 9800 压缩 SID（如 NEXT-CSID / uSID）在省略 SRH 时仅用 `40 B` 外层 IPv6 头（携带单容器 SRH 时为 `64 B`）即可编入 6 跳指令 [[16]](https://datatracker.ietf.org/doc/html/rfc9800)。TI-LFA 预装无环备份下一跳，工程实践中常可在 50 ms 内完成本地快重路由 [[13]](https://datatracker.ietf.org/doc/html/rfc9855)。
-- **跨区最隐蔽的故障是越过 FEC 纠错门限的「光衰灰障」与无隔离复制流**。接收光功率逼近 `-14 dBm` 且 `uncorrected > 0` 时，仅 0.01% 残余丢包就会在 50 ms RTT 链路上按 Mathis 公式把单条传统丢包型 TCP 流限制在 23.36 Mbps（CUBIC 按 RFC 9438 同条件下亦仅约 26 Mbps）[[18]](https://dl.acm.org/doi/10.1145/263932.264023)。后台备份必须打入 `CS1`（拾荒队列）以免挤占在线 RPC 缓冲 [[19]](https://datatracker.ietf.org/doc/html/rfc4594)。
+- **两份运营商合同不等于两条独立光缆，不审 KMZ 管道坐标就防不住「同沟双断」**。受桥隧与入园管道审批限制，运营商常转租同一段地下管孔形成共享风险链路组（SRLG）[[1]](https://datatracker.ietf.org/doc/html/rfc4202) [[2]](https://dl.acm.org/doi/10.1145/2785956.2787499)。验收必须索取全程 KMZ 经纬度路由文件，核验咽喉段间距 `> 500 m` 且走南北异向出局井；跨城流量超 100 Gbps 时，租裸纤直插 `400ZR/ZR+` 相干彩光兼具路由透明与单波低成本优势 [[3]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。
+- **DCI 边界不能拉通大二层广播域，须用三层路由终结广播并配备 GiB 级 HBM 深缓冲**。Stretched L2 会将单侧 ARP 洪泛与 MAC 漂移灌入异地机房，生产标准均在边界用三层 eBGP 或 BGP EVPN 终结广播 [[4]](https://datatracker.ietf.org/doc/html/rfc7432)。`100 Gbps × 50 ms` RTT 链路单倍 BDP 高达 596.05 MiB（`625,000,000 B`），浅缓冲 ToR（32–132 MiB SRAM）无法吸收降速汇聚，须配 GiB 级 HBM 与 VOQ 的深缓冲路由器（如典型配 8 GB–16 GB 缓冲的 Jericho2 系列）[[5]](https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690)。
+- **骨干网利用率从 35% 提至 90%–98%，靠集中式 SDN 流量工程取代 IGP 最短路与分布式 RSVP-TE**。OSPF/IS-IS 宁可占满最短路也让次短路闲置；分布式 RSVP-TE（RFC 3209）[[6]](https://datatracker.ietf.org/doc/html/rfc3209) 受制于 $`O(N^2)`$ 隧道软状态与贪心抢占碎片，较繁忙链路平均利用率常停在 40%–60% [[7]](https://dl.acm.org/doi/10.1145/2486001.2486012)。Google B4 按应用优先级做集中式最大最小公平分配，将热点跨洲链路推至近 100%（全网长期均值约 70%）[[8]](https://dl.acm.org/doi/10.1145/2486001.2486019)。Microsoft SWAN 预留 10% 腾挪余量执行多步无拥塞切换（余量供后台流量复用），承载量达最优解的 98% [[7]](https://dl.acm.org/doi/10.1145/2486001.2486012)。
+- **Segment Routing（SR-MPLS / SRv6）将路径状态搬回源头包头，配合 TI-LFA 实现 50 ms 内无状态切流**。头端压入 SID 栈后，核心路由器零会话状态转发 [[9]](https://datatracker.ietf.org/doc/html/rfc8402) [[10]](https://datatracker.ietf.org/doc/html/rfc8986)。RFC 9800 压缩 SID（如 NEXT-CSID / uSID）在省略 SRH 时仅用 `40 B` 外层 IPv6 头（携带单容器 SRH 时为 `64 B`）即可编入 6 跳指令 [[11]](https://datatracker.ietf.org/doc/html/rfc9800)。TI-LFA 预装无环备份下一跳，工程实践中常可在 50 ms 内完成本地快重路由 [[12]](https://datatracker.ietf.org/doc/html/rfc9855)。
+- **跨区最隐蔽的故障是越过 FEC 纠错门限的「光衰灰障」与无隔离复制流**。接收光功率逼近 `-14 dBm` 且 `uncorrected > 0` 时，仅 0.01% 残余丢包就会在 50 ms RTT 链路上按 Mathis 公式把单条传统丢包型 TCP 流限制在 23.36 Mbps（CUBIC 按 RFC 9438 同条件下亦仅约 26 Mbps）[[13]](https://dl.acm.org/doi/10.1145/263932.264023)。后台备份必须打入 `CS1`（拾荒队列）以免挤占在线 RPC 缓冲 [[14]](https://datatracker.ietf.org/doc/html/rfc4594)。
 
 本文按四个网络运维维度剖析广域骨干。连通与寻址涵盖 DWDM 波长、MPLS `20 bit` 标签与 SRv6 `128 bit` 网络编程指令；容量与排队核算 596.05 MiB BDP、Jericho VOQ、SWAN 腾挪余量与 DiffServ 四级队列（`EF`/`AF`/`BE`/`CS1`）；故障域与收敛拆解 SRLG 同沟失效与大二层风暴，对比 RSVP-TE（550 ms）、eBGP+BFD（150–220 ms）与 TI-LFA（35 ms）；可观测与检查落地 DOM/FEC 预警、KMZ 审计、内层 MTU 探测与 `ping -Q` 分队列拨测。
 
@@ -32,10 +32,10 @@
 
 ### 1.1 共享风险链路组（SRLG）与市政咽喉段同沟陷阱
 
-IETF RFC 4202 将因共享底层物理设施而在单次事故中同时失效的多条逻辑链路定义为共享风险链路组（SRLG） [[3]](https://datatracker.ietf.org/doc/html/rfc4202)。逻辑拓扑上不相交的两条专线，极易在地下管网的四类「咽喉段」合流：
+IETF RFC 4202 将因共享底层物理设施而在单次事故中同时失效的多条逻辑链路定义为共享风险链路组（SRLG） [[1]](https://datatracker.ietf.org/doc/html/rfc4202)。逻辑拓扑上不相交的两条专线，极易在地下管网的四类「咽喉段」合流：
 
 1. **园区单出局人井（Manhole）**：大楼仅开挖一个市政通信出局井，所有运营商光缆出园前 `200 m` 挤在同一管沟，门口施工必全断。
-2. **跨江桥隧与交通路权走廊**：Durairajan 等人在 SIGCOMM 2015（*InterTubes*）测绘美国长途光缆发现，大量物理链路与公路及铁路路权走廊共址，且 89.67% 的管道至少由 2 家主流运营商共享、63.28% 至少由 3 家共享 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787499)；跨江大桥与隧道等咽喉段进一步加剧同沟风险。
+2. **跨江桥隧与交通路权走廊**：Durairajan 等人在 SIGCOMM 2015（*InterTubes*）测绘美国长途光缆发现，大量物理链路与公路及铁路路权走廊共址，且 89.67% 的管道至少由 2 家主流运营商共享、63.28% 至少由 3 家共享 [[2]](https://dl.acm.org/doi/10.1145/2785956.2787499)；跨江大桥与隧道等咽喉段进一步加剧同沟风险。
 3. **纤芯与波道转租**：二类运营商常直接向基础运营商租用同缆异芯（同一根 144 芯光缆内的不同纤芯）或同套 OTN 设备的不同波道。
 4. **中继光放站（ILA / OLA）共址**：超 `80 km` 光缆若进入同一县镇中继机房共用供电，站点停电即演变为双路断连。
 
@@ -44,11 +44,11 @@ IETF RFC 4202 将因共享底层物理设施而在单次事故中同时失效的
 如上图所示，R1（400 Gbps）与 R2（400 Gbps）虽分走南北出局，但运营商乙在跨江段转租了甲的过桥管井，两缆间距缩为 `0 m` 落入同一 SRLG。工程验收要遵循三条核心规则：
 - **强制索取全程 KMZ 地理路由文件**：将双线从 A 机房 ODF 到 B 机房 ODF 的 `.kmz` 经纬度轨迹叠图核查，确保南北对角出局且桥隧咽喉段间距 `> 500 m`（如图中虚线改走南绕城独立管廊至 R4）；
 - **半年期 OTDR 纤芯长度复核**：防止市政迁改后运营商静默将备线割接回主缆同沟，若主备纤长突然一致须立即核查；
-- **控制面注入 `32 bit` SRLG ID**：在 CSPF 或 SDN 控制器标记同沟与共站链路，强制求解 SRLG-Disjoint 不相交备份路径 [[3]](https://datatracker.ietf.org/doc/html/rfc4202)。
+- **控制面注入 `32 bit` SRLG ID**：在 CSPF 或 SDN 控制器标记同沟与共站链路，强制求解 SRLG-Disjoint 不相交备份路径 [[1]](https://datatracker.ietf.org/doc/html/rfc4202)。
 
 ### 1.2 光层物理边界：折射率时延、DWDM 密集波分与 `400ZR+` 相干彩光
 
-真空光速 $`c = 299,792.458\text{ km/s}`$ 在 ITU-T G.652 石英单模纤芯中受群折射率 $`n_{\text{group}} \approx 1.468`$ 减速，群速度为 $`v_{\text{fiber}} = c / n_{\text{group}} \approx 204,218.3\text{ km/s}`$，即光纤每 `1000 km` 单向传播时延 4.90 ms、往返 RTT 9.79 ms。由于光缆沿公路铁路铺设且含人井盘纤余长，实际纤芯路径长于两点直线距离。*InterTubes* 测得美国城际路径中 25% 较直线多出超 `100 km`，工程估算常按 1.3–1.5 倍曲折系数折算 [[4]](https://dl.acm.org/doi/10.1145/2785956.2787499)：
+真空光速 $`c = 299,792.458\text{ km/s}`$ 在 ITU-T G.652 石英单模纤芯中受群折射率 $`n_{\text{group}} \approx 1.468`$ 减速，群速度为 $`v_{\text{fiber}} = c / n_{\text{group}} \approx 204,218.3\text{ km/s}`$，即光纤每 `1000 km` 单向传播时延 4.90 ms、往返 RTT 9.79 ms。由于光缆沿公路铁路铺设且含人井盘纤余长，实际纤芯路径长于两点直线距离。*InterTubes* 测得美国城际路径中 25% 较直线多出超 `100 km`，工程估算常按 1.3–1.5 倍曲折系数折算 [[2]](https://dl.acm.org/doi/10.1145/2785956.2787499)：
 
 ```bash
 $ python3 tools/arith.py fiber 1000   # 1000 km 纯光纤传播下限
@@ -59,10 +59,10 @@ $ python3 tools/arith.py fiber 9000   # 跨太平洋海缆（约 9000 km 纤芯�
 one-way 44.07 ms, RTT 88.14 ms
 ```
 
-为充分利用跨城暗光纤（Dark Fiber）的频谱容量，骨干网普遍采用 DWDM（密集波分复用） [[1]](https://www.itu.int/rec/T-REC-G.694.1)：
-- **ITU-T G.694.1 波分栅格（C / L 波段）**：石英光纤在 `1550 nm` 衰减最低（约 `0.20 dB/km`）。常规 C 波段（1530–`1565 nm`，频宽约 `4.38 THz`；扩展 C 波段约 `4.8 THz`）在 `4.8 THz` 频宽下按 75 GHz 间隔仅可排布 64 波（25.6 Tbps；50 GHz 间隔为 96 波）。要按 75 GHz 间隔合波并发 `96 波 × 400 Gbps`（需 `7.2 THz`、单纤 38.4 Tbps），须借助 Super C + L 波段（L 波段 1565–`1625 nm`）与 ITU-T G.694.1 灵活栅格 [[1]](https://www.itu.int/rec/T-REC-G.694.1)。
+为充分利用跨城暗光纤（Dark Fiber）的频谱容量，骨干网普遍采用 DWDM（密集波分复用） [[15]](https://www.itu.int/rec/T-REC-G.694.1)：
+- **ITU-T G.694.1 波分栅格（C / L 波段）**：石英光纤在 `1550 nm` 衰减最低（约 `0.20 dB/km`）。常规 C 波段（1530–`1565 nm`，频宽约 `4.38 THz`；扩展 C 波段约 `4.8 THz`）在 `4.8 THz` 频宽下按 75 GHz 间隔仅可排布 64 波（25.6 Tbps；50 GHz 间隔为 96 波）。要按 75 GHz 间隔合波并发 `96 波 × 400 Gbps`（需 `7.2 THz`、单纤 38.4 Tbps），须借助 Super C + L 波段（L 波段 1565–`1625 nm`）与 ITU-T G.694.1 灵活栅格 [[15]](https://www.itu.int/rec/T-REC-G.694.1)。
 - **每 `80 km` EDFA 光放大与 OSNR 预算**：光信号每传 `80 km` 衰减约 16–`20 dB`。沿途串入掺铒光纤放大器（EDFA）可在纯光域一次性放大整段 C 波段，但每级放大均叠加自发辐射噪声使光信噪比（OSNR）逐跳下降，跌破相干解调门限时才需光电光（O-E-O）再生。
-- **OIF `400ZR / 400ZR+` 相干可插拔彩光（IPoDWDM）**：传统方案需外置独立 DWDM 转发机框。OIF `400ZR` 定义了基于 `DP-16QAM` 调制与 `CFEC` 的 `≤ 120 km` 点对点放大 DWDM 相干互操作规范 [[2]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。商用实现常集成进 QSFP-DD / OSFP 光模块（功耗约 15–22 W），直插路由器面板配无源合分波器与单级光放即可直驱城域；多源协议 `OpenZR+`（`400ZR+`）进一步引入 `QPSK`/`8QAM` 与 `oFEC`，将无电再生传输距离延展至 400–`800 km` 以上。
+- **OIF `400ZR / 400ZR+` 相干可插拔彩光（IPoDWDM）**：传统方案需外置独立 DWDM 转发机框。OIF `400ZR` 定义了基于 `DP-16QAM` 调制与 `CFEC` 的 `≤ 120 km` 点对点放大 DWDM 相干互操作规范 [[3]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。商用实现常集成进 QSFP-DD / OSFP 光模块（功耗约 15–22 W），直插路由器面板配无源合分波器与单级光放即可直驱城域；多源协议 `OpenZR+`（`400ZR+`）进一步引入 `QPSK`/`8QAM` 与 `oFEC`，将无电再生传输距离延展至 400–`800 km` 以上。
 
 ### 1.3 五种跨机房互联（DCI）承载形态的量化选型边界
 
@@ -71,8 +71,8 @@ one-way 44.07 ms, RTT 88.14 ms
 ![百 G 以上跨城互联优选裸纤配 400ZR+ 彩光直驱](assets/10-dci-backbone-srv6/fig-03.svg)
 
 结合上图厘清五种 DCI 形态的选型边界：
-1. **裸光纤 + 传统 DWDM 传输平台**：租纯纤芯自建 ROADM 与光放，单纤达 `96 波 × 400 Gbps (38.4 Tbps)`，附加时延 `< 5 μs`，KMZ 路由 100% 透明可控，支持 L1 OTNsec 或 L2 MACsec（`32 B`）[[17]](https://standards.ieee.org/ieee/802.1AE/7154/)；固定投入高，适合 `≥ 1.6 Tbps` 主干。
-2. **裸光纤 + `400ZR/ZR+` 彩光直插（IPoDWDM，推荐）**：免去独立电交叉传输盒，边界路由器直插彩光模块配无源合分波器，单波 400 Gbps、附加时延 `< 5 μs`、端口硬件线速 MACsec（`32 B`）[[2]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。在 100 Gbps–1.6 Tbps 跨城带宽区间，免除独立传输机框与按带宽阶梯付费通常可降低多年总拥有成本（具体降幅取决于当地裸纤与专线报价）。
+1. **裸光纤 + 传统 DWDM 传输平台**：租纯纤芯自建 ROADM 与光放，单纤达 `96 波 × 400 Gbps (38.4 Tbps)`，附加时延 `< 5 μs`，KMZ 路由 100% 透明可控，支持 L1 OTNsec 或 L2 MACsec（`32 B`）[[16]](https://standards.ieee.org/ieee/802.1AE/7154/)；固定投入高，适合 `≥ 1.6 Tbps` 主干。
+2. **裸光纤 + `400ZR/ZR+` 彩光直插（IPoDWDM，推荐）**：免去独立电交叉传输盒，边界路由器直插彩光模块配无源合分波器，单波 400 Gbps、附加时延 `< 5 μs`、端口硬件线速 MACsec（`32 B`）[[3]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。在 100 Gbps–1.6 Tbps 跨城带宽区间，免除独立传输机框与按带宽阶梯付费通常可降低多年总拥有成本（具体降幅取决于当地裸纤与专线报价）。
 3. **运营商 OTN / 波长专线**：跨省无裸纤时租用 10 Gbps–400 Gbps ODUk 硬管道，电交叉附加时延 10–100 μs 且无统计复用抖动；须要求关闭静默重路由并签 SRLG 异路由协议。
 4. **运营商 MPLS VPN 三层专线**：规格 100 Mbps–10 Gbps，多跳共享排队引入 1–15 ms 抖动，内部重路由不可见，且须由客户网关叠加 IPsec ESP（56–`72 B`），仅适用 < 10 Gbps 分支互联。
 5. **公有云专线（AWS Direct Connect / Azure ExpressRoute / Google Cloud Interconnect）**：规格 1 Gbps–400 Gbps，接入网关时延 0.5–5 ms。因仅接入段光缆可见，生产高可用必须跨至少两个物理独立的云专线接入点双路建 BGP 并开启 MACsec + BGP IPsec。
@@ -95,7 +95,7 @@ $ sudo ethtool -m eth0
 
 读懂光层遥测需掌握以下定量换算与告警分级：
 - **光功率对数单位 `dBm`**：以 `1 mW` 为基准的对数功率 $`P_{\text{dBm}} = 10 \log_{10}(P_{\text{mW}} / 1\text{ mW})`$: `0 dBm = 1 mW`，`-3 dBm ≈ 0.50 mW`，`-10 dBm = 0.10 mW`，`-14 dBm ≈ 0.0398 mW`。每下降 `3 dB`，物理光功率即减半。上例中接收光功率 `Rx Power = -12.80 dBm`（`0.0525 mW`）已逼近 `-13.00 dBm`（`0.0501 mW`）预警线（仅余 `0.20 dB` 余量）与 `-14.00 dBm` 告警线（或较建线交付基线偏离 `>3 dB`），说明光路存在额外损耗，随时可能因昼夜温差跌破门限闪断。反之，长距模块短距直连未加光衰减器、接收功率超过 Overload 阈值（如 `+2 dBm`）时，会烧毁对端光电探测器。
-- **Pre-FEC BER（纠错前误码率）与 Uncorrected Post-FEC Codewords（纠错后未修复码字）**：100G/400G 高速光模块与 `400ZR+` 相干模块强制开启前向纠错（如 RS(544,514) KP4 FEC 或相干 CFEC/oFEC）。物理信道存在本底误码属正常现象：例如 `400ZR` 的 CFEC 可将高达 $`1.25 \times 10^{-2}`$ 的原始 Pre-FEC BER 无损纠回 $`< 10^{-15}`$ 的净误码率 [[2]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。
+- **Pre-FEC BER（纠错前误码率）与 Uncorrected Post-FEC Codewords（纠错后未修复码字）**：100G/400G 高速光模块与 `400ZR+` 相干模块强制开启前向纠错（如 RS(544,514) KP4 FEC 或相干 CFEC/oFEC）。物理信道存在本底误码属正常现象：例如 `400ZR` 的 CFEC 可将高达 $`1.25 \times 10^{-2}`$ 的原始 Pre-FEC BER 无损纠回 $`< 10^{-15}`$ 的净误码率 [[3]](https://www.oiforum.com/technical-work/implementation-agreements-ias/)。
   - **`fec_corrected_blocks`（或 Pre-FEC BER）缓慢增长但 `fec_uncorrectable_blocks == 0`**：此时二层以太网 `rx_crc_errors` 为 0，业务零丢包。但它是光层亚健康的先行指标：一旦 Pre-FEC BER 从 $`10^{-7}`$ 升至 $`10^{-4}`$–$`10^{-3}`$，说明纠错余量将尽，须计划夜维擦纤或倒换路由。
   - **`fec_uncorrectable_blocks > 0`（Post-FEC `uncorrected > 0`）**：说明瞬时误码超出 FEC 纠错上限，每个未修复码字都会变为二层 FCS/CRC 校验失败并被硬件丢弃，进而触发第 5 章复算的跨区吞吐骤降。
 
@@ -119,8 +119,8 @@ $ sudo ethtool -m eth0
 
 切断双机房共因失效必须在互联边界建立三层路由隔离（上图卡片 ②）：
 
-- **纯三层 eBGP 路由互联（标准方案）**：双机房划分独立网段，DCI 链路仅跑 `/31` 点对点三层路由与 eBGP + 硬件 BFD（`50 ms × 3`，由 `arith.py bfd 50 3` 得 150 ms 检出收敛）[[7]](https://datatracker.ietf.org/doc/html/rfc5880)，将 ARP 风暴与 STP 震荡限制在单机房 Pod 内。
-- **遗留系统受控 EVPN DCI 边界**：确需二层可达的老系统不能裸透传 VLAN，须采用 RFC 7432 BGP EVPN [[5]](https://datatracker.ietf.org/doc/html/rfc7432)（衔接 [NET-08](./08-overlay-evpn-dpu.md)）并施加四项约束：BGP Type-2 控制面学 MAC、开启网关 ARP 代答抑制、部署分布式 Anycast 网关消除绕行、在 DCI 口配置硬件 BUM 风暴抑制（≤ 0.5%）。
+- **纯三层 eBGP 路由互联（标准方案）**：双机房划分独立网段，DCI 链路仅跑 `/31` 点对点三层路由与 eBGP + 硬件 BFD（`50 ms × 3`，由 `arith.py bfd 50 3` 得 150 ms 检出收敛）[[17]](https://datatracker.ietf.org/doc/html/rfc5880)，将 ARP 风暴与 STP 震荡限制在单机房 Pod 内。
+- **遗留系统受控 EVPN DCI 边界**：确需二层可达的老系统不能裸透传 VLAN，须采用 RFC 7432 BGP EVPN [[4]](https://datatracker.ietf.org/doc/html/rfc7432)（衔接 [NET-08](./08-overlay-evpn-dpu.md)）并施加四项约束：BGP Type-2 控制面学 MAC、开启网关 ARP 代答抑制、部署分布式 Anycast 网关消除绕行、在 DCI 口配置硬件 BUM 风暴抑制（≤ 0.5%）。
 
 ### 2.3 广域边界为什么必须配深缓冲路由器：复算 596.05 MiB 长肥管道 BDP
 
@@ -135,13 +135,13 @@ $ python3 tools/arith.py bdp 400 50    # 400 Gbps 骨干波道，50 ms RTT
 BDP 2,500,000,000 B (2384.19 MiB)
 ```
 
-`100 Gbps × 50 ms` 单倍 BDP 高达 `625,000,000 B`（596.05 MiB）。跨区同步多为少数高吞吐大流，即便汇聚 $`N = 100`$ 条流，$`\text{BDP}/\sqrt{N}`$ 仍需近 60 MiB/口。叠加机房侧 400G 向广域侧 100G 的降速汇聚，浅缓冲芯片 1–2 MiB 的单口阈值极易溢出。广域边界宜采用 Broadcom StrataDNX Jericho2 等深缓冲路由芯片 [[6]](https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690)：外挂多 GiB 级（典型整机 8 GB–16 GB 及以上）片外 HBM 吸收百毫秒洪峰，并通过入向虚拟输出队列（Ingress VOQ）加信用令牌调度将积压隔离在入向线卡 HBM 中，消除出向端口队头阻塞（HOL Blocking）。
+`100 Gbps × 50 ms` 单倍 BDP 高达 `625,000,000 B`（596.05 MiB）。跨区同步多为少数高吞吐大流，即便汇聚 $`N = 100`$ 条流，$`\text{BDP}/\sqrt{N}`$ 仍需近 60 MiB/口。叠加机房侧 400G 向广域侧 100G 的降速汇聚，浅缓冲芯片 1–2 MiB 的单口阈值极易溢出。广域边界宜采用 Broadcom StrataDNX Jericho2 等深缓冲路由芯片 [[5]](https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690)：外挂多 GiB 级（典型整机 8 GB–16 GB 及以上）片外 HBM 吸收百毫秒洪峰，并通过入向虚拟输出队列（Ingress VOQ）加信用令牌调度将积压隔离在入向线卡 HBM 中，消除出向端口队头阻塞（HOL Blocking）。
 
 ---
 
 ## 第 3 章 · 骨干网流量工程演进：最短路径的盲目性、MPLS RSVP-TE 与 SDN（B4 / SWAN）
 
-跨洲海底光缆与跨省骨干波道是昂贵的重资产，单条 100 Gbps–400 Gbps 长途波道年租金动辄数百万元。然而传统电信与互联网骨干网的稳态链路利用率常年压在 30%–40%（典型值 35%），过半光谱容量闲置。这并非流量不足，根源在于传统分布式选路协议缺乏全局容量视图并受困于状态扩展瓶颈 [[10]](https://dl.acm.org/doi/10.1145/2486001.2486019) [[11]](https://dl.acm.org/doi/10.1145/2486001.2486012)。
+跨洲海底光缆与跨省骨干波道是昂贵的重资产，单条 100 Gbps–400 Gbps 长途波道年租金动辄数百万元。然而传统电信与互联网骨干网的稳态链路利用率常年压在 30%–40%（典型值 35%），过半光谱容量闲置。这并非流量不足，根源在于传统分布式选路协议缺乏全局容量视图并受困于状态扩展瓶颈 [[8]](https://dl.acm.org/doi/10.1145/2486001.2486019) [[7]](https://dl.acm.org/doi/10.1145/2486001.2486012)。
 
 ### 3.1 IGP 最短路径（OSPF / IS-IS）的盲目性：最短路堵死，次短路空转
 
@@ -149,31 +149,31 @@ BDP 2,500,000,000 B (2384.19 MiB)
 
 ### 3.2 MPLS `32 bit` 垫片头与分布式 RSVP-TE 的 $`O(N^2)`$ 状态墙
 
-为绕行非最短空闲链路，RFC 3031 定义了 MPLS 体系架构 [[8]](https://datatracker.ietf.org/doc/html/rfc3031)。其配套编码 RFC 3032 定义了以太网类型 `0x8847` 与位于二层和 IP 头间的 `32 bit`（`4 B`）垫片头：含 `20 bit` `Label`、`3 bit` `EXP`（后由 RFC 5462 更名为 `TC`）、`1 bit` 栈底标志 `S` 与 `8 bit` `TTL`。配合 RSVP-TE（RFC 3209） [[9]](https://datatracker.ietf.org/doc/html/rfc3209)，头端跑 CSPF 算出满足带宽约束的路径，发 `Path/Resv` 信令逐跳预留带宽建立 LSP 隧道，但在大规模骨干网撞上三堵高墙：
+为绕行非最短空闲链路，RFC 3031 定义了 MPLS 体系架构 [[18]](https://datatracker.ietf.org/doc/html/rfc3031)。其配套编码 RFC 3032 定义了以太网类型 `0x8847` 与位于二层和 IP 头间的 `32 bit`（`4 B`）垫片头：含 `20 bit` `Label`、`3 bit` `EXP`（后由 RFC 5462 更名为 `TC`）、`1 bit` 栈底标志 `S` 与 `8 bit` `TTL`。配合 RSVP-TE（RFC 3209） [[6]](https://datatracker.ietf.org/doc/html/rfc3209)，头端跑 CSPF 算出满足带宽约束的路径，发 `Path/Resv` 信令逐跳预留带宽建立 LSP 隧道，但在大规模骨干网撞上三堵高墙：
 1. **核心节点 $`O(N^2)`$ 软状态膨胀**：途经的每台核心路由器都须为每条全网状 LSP 维护状态并处理 30 s 周期刷新，200 站点 × 8 优先级即产生超 31 万条会话状态。
-2. **分布式贪心装箱碎片**：各头端独立跑自动带宽抢占，制造容量碎片与抢占震荡。SWAN 观测到即便较繁忙链路的平均利用率也仅 40%–60%，仿真中仅能承载约 60% 的最优流量 [[11]](https://dl.acm.org/doi/10.1145/2486001.2486012)。
+2. **分布式贪心装箱碎片**：各头端独立跑自动带宽抢占，制造容量碎片与抢占震荡。SWAN 观测到即便较繁忙链路的平均利用率也仅 40%–60%，仿真中仅能承载约 60% 的最优流量 [[7]](https://dl.acm.org/doi/10.1145/2486001.2486012)。
 3. **重算信令缓慢**：断纤后须等 IGP 泛洪（约 150 ms）加万条 LSP 排队重发 `Path/Resv`，恢复耗时达 300–550 ms。
 
 ### 3.3 集中式 SDN 流量工程：Google B4 的分级水填充与 Microsoft SWAN 的无拥塞步进
 
-2013 年 ACM SIGCOMM 同场发表的 Google B4 [[10]](https://dl.acm.org/doi/10.1145/2486001.2486019) 与 Microsoft SWAN [[11]](https://dl.acm.org/doi/10.1145/2486001.2486012) 开启了软件定义广域网（SD-WAN TE）重构跨数据中心骨干网的阶段。两家厂商看到同一事实：公网流量不可控，但跨数据中心骨干网承载的绝大部分流量受内部系统调度（B4 论文指出 Google 超过 90% 的内部应用流量走 B4），其中占比最大的是异步大数据复制与后台同步（索引分发、日志归档、跨区存储副本、AI 样本与权重同步）。把全网拓扑视图与带宽分配权收归集中式 SDN 控制器后，即可将长途链路利用率推近物理极限：
+2013 年 ACM SIGCOMM 同场发表的 Google B4 [[8]](https://dl.acm.org/doi/10.1145/2486001.2486019) 与 Microsoft SWAN [[7]](https://dl.acm.org/doi/10.1145/2486001.2486012) 开启了软件定义广域网（SD-WAN TE）重构跨数据中心骨干网的阶段。两家厂商看到同一事实：公网流量不可控，但跨数据中心骨干网承载的绝大部分流量受内部系统调度（B4 论文指出 Google 超过 90% 的内部应用流量走 B4），其中占比最大的是异步大数据复制与后台同步（索引分发、日志归档、跨区存储副本、AI 样本与权重同步）。把全网拓扑视图与带宽分配权收归集中式 SDN 控制器后，即可将长途链路利用率推近物理极限：
 
 ![集中式 SDN 流量工程将骨干网利用率从 35% 提至 98%](assets/10-dci-backbone-srv6/fig-05.svg)
 
 对照上图拆解两套架构的核心算法：
 
-- **Google B4（分级最大最小公平分配，热点利用率推至近 100%）**：B4 将跨区流量按「站点对 × 应用优先级族（FG）」聚合，实时交互流量享高权重与最短路优先，异步拷贝设为弹性流 [[10]](https://dl.acm.org/doi/10.1145/2486001.2486019)。中心控制器以分段线性带宽函数做最大最小公平（类似水填充）迭代求解：优先满足高优业务，再将弹性复制流按比例拆散到多条次短隧道组，将最繁忙链路推至近 100%（全网长期均值约 70%），并由 Bandwidth Enforcer 在拥塞或断纤时压低低优复制速率。后续 *B4 and After*（SIGCOMM 2018）引入两级分层拓扑应对百倍扩张，长期维持全网均值 `70%+`、热点走廊 98% [[20]](https://dl.acm.org/doi/10.1145/3230543.3230545)。
-- **Microsoft SWAN（预留 10% 腾挪余量无拥塞步进）**：多台路由器异步刷写硬件转发表存在时间差，一次性下发可能导致链路瞬态超载高达 60%（达到额定容量的 160%）并引发丢包 [[11]](https://dl.acm.org/doi/10.1145/2486001.2486012)。SWAN 证明只要每条链路为无拥塞流量预留比例 $`s = \mathbf{10\%}`$ 的腾挪余量（Scratch Capacity，无拥塞承载上限 90%，余量可供容忍轻度拥塞的后台流量使用），控制器经线性规划至多执行 $`K = \lceil 1/s \rceil - 1 = \mathbf{9}`$ 步（实测仅 1–3 步）有序过渡，即可确保任意异步更新顺序下高优流量不超 100%。
+- **Google B4（分级最大最小公平分配，热点利用率推至近 100%）**：B4 将跨区流量按「站点对 × 应用优先级族（FG）」聚合，实时交互流量享高权重与最短路优先，异步拷贝设为弹性流 [[8]](https://dl.acm.org/doi/10.1145/2486001.2486019)。中心控制器以分段线性带宽函数做最大最小公平（类似水填充）迭代求解：优先满足高优业务，再将弹性复制流按比例拆散到多条次短隧道组，将最繁忙链路推至近 100%（全网长期均值约 70%），并由 Bandwidth Enforcer 在拥塞或断纤时压低低优复制速率。后续 *B4 and After*（SIGCOMM 2018）引入两级分层拓扑应对百倍扩张，长期维持全网均值 `70%+`、热点走廊 98% [[19]](https://dl.acm.org/doi/10.1145/3230543.3230545)。
+- **Microsoft SWAN（预留 10% 腾挪余量无拥塞步进）**：多台路由器异步刷写硬件转发表存在时间差，一次性下发可能导致链路瞬态超载高达 60%（达到额定容量的 160%）并引发丢包 [[7]](https://dl.acm.org/doi/10.1145/2486001.2486012)。SWAN 证明只要每条链路为无拥塞流量预留比例 $`s = \mathbf{10\%}`$ 的腾挪余量（Scratch Capacity，无拥塞承载上限 90%，余量可供容忍轻度拥塞的后台流量使用），控制器经线性规划至多执行 $`K = \lceil 1/s \rceil - 1 = \mathbf{9}`$ 步（实测仅 1–3 步）有序过渡，即可确保任意异步更新顺序下高优流量不超 100%。
 
 ---
 
 ## 第 4 章 · Segment Routing（SR-MPLS 与 SRv6）：把隧道状态从中间路由器搬回源头数据包
 
-集中式 SDN 控制器算出多路径分流权重后，数据面需要把包送上「非最短绕行路径」。用 OpenFlow 逐条写流表，硬件 TCAM 几千条即满；用 RSVP-TE 建隧道，核心路由器又退回 $`O(N^2)`$ 软状态。2018 年标准化的 Segment Routing（段路由，RFC 8402）将显式路径指令压入源头包头，使中间路由器恢复零隧道会话状态 [[12]](https://datatracker.ietf.org/doc/html/rfc8402)。
+集中式 SDN 控制器算出多路径分流权重后，数据面需要把包送上「非最短绕行路径」。用 OpenFlow 逐条写流表，硬件 TCAM 几千条即满；用 RSVP-TE 建隧道，核心路由器又退回 $`O(N^2)`$ 软状态。2018 年标准化的 Segment Routing（段路由，RFC 8402）将显式路径指令压入源头包头，使中间路由器恢复零隧道会话状态 [[9]](https://datatracker.ietf.org/doc/html/rfc8402)。
 
 ### 4.1 RFC 8402 源路由机制：Node SID 与 Adjacency SID 组合任意路径
 
-Segment Routing 通过扩展 IS-IS / OSPF 一次性泛洪两类段标识，废除 LDP 与 RSVP [[12]](https://datatracker.ietf.org/doc/html/rfc8402)：
+Segment Routing 通过扩展 IS-IS / OSPF 一次性泛洪两类段标识，废除 LDP 与 RSVP [[9]](https://datatracker.ietf.org/doc/html/rfc8402)：
 - **全局节点段（Node SID）**：指示沿途节点按 IGP 最短路（支持 ECMP）把包送抵指定节点（如上海 16002）；
 - **局部邻接段（Adjacency SID）**：指示特定节点强制从某条本地物理邻接口发出（如武汉备线口 9005）。
 
@@ -181,21 +181,21 @@ Segment Routing 通过扩展 IS-IS / OSPF 一次性泛洪两类段标识，废�
 
 ### 4.2 TI-LFA（RFC 9855）：50 ms 内拓扑无关无状态快重路由
 
-传统 LFA 受拓扑几何限制易出微环路，保护覆盖率仅 50%–70%。TI-LFA（RFC 9855）基于无环可达集 P-Space 与无环汇入集 Q-Space 求解收敛后路径，两者不相交时用额外 Adj-SID 桥接。它将少量修复 SID（多数链路与节点保护仅需 1–2 个）作为备份下一跳预先写入硬件 FIB，可在任意二连通（two-connected）拓扑下提供 100% 保护覆盖 [[13]](https://datatracker.ietf.org/doc/html/rfc9855)。对比断纤（`t = 0 ms`）至 600 ms 时间轴（含 300 ms、450 ms 刻度）上的三种恢复窗口：
+传统 LFA 受拓扑几何限制易出微环路，保护覆盖率仅 50%–70%。TI-LFA（RFC 9855）基于无环可达集 P-Space 与无环汇入集 Q-Space 求解收敛后路径，两者不相交时用额外 Adj-SID 桥接。它将少量修复 SID（多数链路与节点保护仅需 1–2 个）作为备份下一跳预先写入硬件 FIB，可在任意二连通（two-connected）拓扑下提供 100% 保护覆盖 [[12]](https://datatracker.ietf.org/doc/html/rfc9855)。对比断纤（`t = 0 ms`）至 600 ms 时间轴（含 300 ms、450 ms 刻度）上的三种恢复窗口：
 
 ![TI-LFA 预装备份转发表，断纤后 50 ms 内无状态切流](assets/10-dci-backbone-srv6/fig-08.svg)
 
 - **分布式 RSVP-TE 重算**：150 ms IGP 泛洪 + 排队 CSPF 与 `Path/Resv` 信令，耗时 550 ms；
-- **eBGP + 硬件 BFD（`50ms×3`）**：150 ms 检出超时 [[7]](https://datatracker.ietf.org/doc/html/rfc5880)，刷新 FIB 合计 220 ms；
-- **SR TI-LFA 本地切流**：光口 `LOS`（示意 5 ms）触发硬件直切预装备份 SID [[13]](https://datatracker.ietf.org/doc/html/rfc9855)，工程实测常在 35 ms 左右恢复，满足电信级 50 ms 保护目标。
+- **eBGP + 硬件 BFD（`50ms×3`）**：150 ms 检出超时 [[17]](https://datatracker.ietf.org/doc/html/rfc5880)，刷新 FIB 合计 220 ms；
+- **SR TI-LFA 本地切流**：光口 `LOS`（示意 5 ms）触发硬件直切预装备份 SID [[12]](https://datatracker.ietf.org/doc/html/rfc9855)，工程实测常在 35 ms 左右恢复，满足电信级 50 ms 保护目标。
 
 ### 4.3 SRv6 网络编程（RFC 8754 / RFC 8986）与 uSID 微段压缩（RFC 9800）
 
-SRv6 直接用原生 IPv6 头统一数据中心、公有云与骨干网转发面 [[14]](https://datatracker.ietf.org/doc/html/rfc8754) [[15]](https://datatracker.ietf.org/doc/html/rfc8986)。RFC 8754 段路由扩展头（SRH）携带 `128 bit` 段列表与剩余段指针 `SL`（Segments Left）。RFC 8986 将每个 `128 bit` SID 编码为 `Locator : Function : Arguments`：高 `/48`（或 `/64`）`Locator` 供不支持 SRv6 的核心 Transit 节点按普通 IPv6 最长前缀线速转发，中间 `Function` 触发本地指令，包括 `End`（`SL` 减 1 换目的地址）、`End.X`（`SL` 减 1 强制走指定邻接）与 `End.DT4`（`SL = 0` 剥离外层头并按租户 VRF 查内层 IPv4 表交付）。
+SRv6 直接用原生 IPv6 头统一数据中心、公有云与骨干网转发面 [[20]](https://datatracker.ietf.org/doc/html/rfc8754) [[10]](https://datatracker.ietf.org/doc/html/rfc8986)。RFC 8754 段路由扩展头（SRH）携带 `128 bit` 段列表与剩余段指针 `SL`（Segments Left）。RFC 8986 将每个 `128 bit` SID 编码为 `Locator : Function : Arguments`：高 `/48`（或 `/64`）`Locator` 供不支持 SRv6 的核心 Transit 节点按普通 IPv6 最长前缀线速转发，中间 `Function` 触发本地指令，包括 `End`（`SL` 减 1 换目的地址）、`End.X`（`SL` 减 1 强制走指定邻接）与 `End.DT4`（`SL = 0` 剥离外层头并按租户 VRF 查内层 IPv4 表交付）。
 
 ![SRv6 将路径指令编入包头，中间路由器零状态显式转发](assets/10-dci-backbone-srv6/fig-06.svg)
 
-上图展示了从头端 `SL = 2` 经核心节点零状态透传、锚点 `End.X`（`SL = 1`）绕开拥塞到尾端 `End.DT4`（`SL = 0`）剥离交付的全过程。经典 SRv6 曾因每个 `128 bit`（`16 B`）SID 开销较大而受限：6 跳按 `H.Encaps.Red` 省略首段后需 `40 + 8 + 5 × 16 = 128 B`，完整 SRH 需 `144 B`。RFC 9800（NEXT-CSID / uSID 微段压缩） [[16]](https://datatracker.ietf.org/doc/html/rfc9800) 提取公共 `32 bit` 前缀块，将单个 `128 bit` 目的地址用作硬件左移寄存器，一次塞入最多 6 个 `16 bit` 微段指令（`32 + 6 × 16 = 128 bit`）。由此，6 跳显式路径在省略 SRH 时总封装压缩至 `40 B`（纯 IPv6 头），携带单容器完整 SRH 时为 `40 + 8 + 16 = 64 B`，兼顾低开销与纯 IPv6 硬件线速转发。
+上图展示了从头端 `SL = 2` 经核心节点零状态透传、锚点 `End.X`（`SL = 1`）绕开拥塞到尾端 `End.DT4`（`SL = 0`）剥离交付的全过程。经典 SRv6 曾因每个 `128 bit`（`16 B`）SID 开销较大而受限：6 跳按 `H.Encaps.Red` 省略首段后需 `40 + 8 + 5 × 16 = 128 B`，完整 SRH 需 `144 B`。RFC 9800（NEXT-CSID / uSID 微段压缩） [[11]](https://datatracker.ietf.org/doc/html/rfc9800) 提取公共 `32 bit` 前缀块，将单个 `128 bit` 目的地址用作硬件左移寄存器，一次塞入最多 6 个 `16 bit` 微段指令（`32 + 6 × 16 = 128 bit`）。由此，6 跳显式路径在省略 SRH 时总封装压缩至 `40 B`（纯 IPv6 头），携带单容器完整 SRH 时为 `40 + 8 + 16 = 64 B`，兼顾低开销与纯 IPv6 硬件线速转发。
 
 Linux 内核 4.10+ 支持 `seg6` 头端封装，4.14+ 引入 `seg6local`，下例 `End.DT4 vrftable` 需 5.14+，可直接用 `iproute2` 压入与终结 SRv6 路径：
 
@@ -212,7 +212,7 @@ $ sudo ip -6 route add local 2001:db8:a2::d004/128 encap seg6local \
 ### 4.4 跨机房链路加密选型与 MTU 开销复算：MACsec vs IPsec vs WireGuard
 
 光缆出机房入市政管井后存在弯曲漏光分光窃听风险，DCI 流量须强制加密：
-1. **IEEE 802.1AE MACsec（二层逐跳线速加密，裸纤与波长专线首选）** [[17]](https://standards.ieee.org/ieee/802.1AE/7154/)：插入 `16 B` SecTAG 与 `16 B` AES-GCM ICV，固定开销仅 `32 B`；交换芯片与 `400ZR+` 模块内置硬件流水线，可跑满 400 Gbps 线速且时延 `< 1 μs`，但无法穿透三层 MPLS 路由网络。
+1. **IEEE 802.1AE MACsec（二层逐跳线速加密，裸纤与波长专线首选）** [[16]](https://standards.ieee.org/ieee/802.1AE/7154/)：插入 `16 B` SecTAG 与 `16 B` AES-GCM ICV，固定开销仅 `32 B`；交换芯片与 `400ZR+` 模块内置硬件流水线，可跑满 400 Gbps 线速且时延 `< 1 μs`，但无法穿透三层 MPLS 路由网络。
 2. **IPsec ESP 隧道与 WireGuard（三层端到端加密，跨 MPLS/公网必选）**：IPsec ESP 开销 56–`72 B`，WireGuard（IPv6）固定 `80 B`。若无网卡硬件卸载（`esp-hw-offload`），单条软件 IPsec SA 因序列号锁与单核 AES 限制常卡在 3–10 Gbps，跑满百 G 须配置 Per-CPU 多流 SA。
 
 叠加封装与加密后必须复算内层 MTU 与 TCP MSS（防 PMTUD 黑洞，见 [NET-01](./01-l2-l3-mtu.md)）：
@@ -249,7 +249,7 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 
 ### 5.1 光衰灰障与 FEC 误码门限：为什么 0.01% 丢包会拖慢百 G 跨区专线
 
-当人井接头盒受潮使接收光功率跌至 `-13.8 dBm`（尚未触发 `-14 dBm` 关断，端口仍 `UP`）时，瞬时噪声开始偶发超出 FEC 纠错门限（`fec_uncorrectable_blocks > 0`），产生 0.01%–0.1% 的二层 FCS 残余丢包。传统丢包驱动拥塞控制遇单包丢失即削减窗口（如 CUBIC 削减 30%）并在 50 ms RTT 下缓慢爬坡。以 TCP Reno Mathis 宏观上界公式（`MSS = 1460 B`、`C = 1`）[[18]](https://dl.acm.org/doi/10.1145/263932.264023) $`\text{BW}_{\max} \le (\text{MSS} \times 8) / (\text{RTT} \times \sqrt{p})`$ 为基准，调用 `arith.py mathis` 复算同城 10 ms 与跨区 50 ms RTT 在五档丢包率下的单流上限（纵轴上限 400 Mbps）：
+当人井接头盒受潮使接收光功率跌至 `-13.8 dBm`（尚未触发 `-14 dBm` 关断，端口仍 `UP`）时，瞬时噪声开始偶发超出 FEC 纠错门限（`fec_uncorrectable_blocks > 0`），产生 0.01%–0.1% 的二层 FCS 残余丢包。传统丢包驱动拥塞控制遇单包丢失即削减窗口（如 CUBIC 削减 30%）并在 50 ms RTT 下缓慢爬坡。以 TCP Reno Mathis 宏观上界公式（`MSS = 1460 B`、`C = 1`）[[13]](https://dl.acm.org/doi/10.1145/263932.264023) $`\text{BW}_{\max} \le (\text{MSS} \times 8) / (\text{RTT} \times \sqrt{p})`$ 为基准，调用 `arith.py mathis` 复算同城 10 ms 与跨区 50 ms RTT 在五档丢包率下的单流上限（纵轴上限 400 Mbps）：
 
 ![50 ms 链路上 0.01% 丢包即将单流吞吐压至 23.36 Mbps](assets/10-dci-backbone-srv6/fig-07.svg)
 
@@ -268,7 +268,7 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 
 每天凌晨 `02:00` 离线任务启动 ClickHouse 跨区冷备、MySQL 快照拷贝或大模型权重分发时，核心交易链路的跨区 RPC P99 时延常从 14 ms 升到 95 ms。原因在于深缓冲的双面性：Jericho2 边界路由器配有 8 GiB HBM 深缓冲，当大块异步复制流量与在线实时 RPC 混在默认先入先出队列（`BE`）时，几条并发复制流几毫秒内即可在端口 VOQ 攒出上百 MiB 积压，迫使小尺寸在线 RPC 排队数十毫秒（Bufferbloat）。
 
-依据 IETF RFC 4594（DiffServ 服务等级配置准则） [[19]](https://datatracker.ietf.org/doc/html/rfc4594)，应在全网 DCI 边界与骨干路由器基于 IP 头 `6 bit` DSCP 实施四级硬件队列隔离。需注意命令行工具 `ping -Q` 传入的是完整 `8 bit` `ToS / Traffic Class` 字节（高 6 位为 DSCP、低 2 位为 ECN），换算关系为 $`\text{ToS} = \text{DSCP} \times 4`$：
+依据 IETF RFC 4594（DiffServ 服务等级配置准则） [[14]](https://datatracker.ietf.org/doc/html/rfc4594)，应在全网 DCI 边界与骨干路由器基于 IP 头 `6 bit` DSCP 实施四级硬件队列隔离。需注意命令行工具 `ping -Q` 传入的是完整 `8 bit` `ToS / Traffic Class` 字节（高 6 位为 DSCP、低 2 位为 ECN），换算关系为 $`\text{ToS} = \text{DSCP} \times 4`$：
 
 | 业务等级 | 标准类别与 DSCP 十进制 | `ping -Q` 十六进制 `ToS` | 骨干路由器硬件调度策略 | 典型跨机房承载流量 |
 |---|---|---|---|---|
@@ -277,7 +277,7 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 | 3. 普通默认级 | `BE` / `DF`（Best Effort，0） | `0x00` | 标准 DWRR 保底权重（如 35%）+ WRED 尾丢弃保护 | 常规内部 API、监控指标上报、普通文件拉取 |
 | 4. 后台拾荒级 | `CS1`（Scavenger 拾荒者队列，8） | `0x20`（`8 × 4 = 32`） | 最低优先级 DWRR（拥塞时保底配额仅 1%–5%），空闲时可借用 100% 剩余带宽 | 全量冷备快照、跨区数据仓库同步、镜像预热、AI Checkpoint 异步归档 |
 
-其中第 4 级 `CS1` 拾荒者队列（Scavenger Class）是关键隔离手段 [[19]](https://datatracker.ietf.org/doc/html/rfc4594)。应用侧在备份进程（`rsync`、`rclone` 或对象存储复制 SDK）调用 `setsockopt(fd, IPPROTO_IP, IP_TOS, &tos, sizeof(tos))` 写入 `0x20`，或由宿主机 eBPF `cgroup/sockops` 按容器标签染色为 `DSCP 8`。骨干空闲时，`CS1` 可借用 95% 以上专线带宽快速完成备份；高峰期在线 RPC（`AF31`）与控制心跳（`EF`）涌入时，路由器硬件调度器在微秒级优先排空高优 VOQ，将 `CS1` 压回 5% 配额，兼顾 `90%+` 专线利用率与在线 RPC 低时延。
+其中第 4 级 `CS1` 拾荒者队列（Scavenger Class）是关键隔离手段 [[14]](https://datatracker.ietf.org/doc/html/rfc4594)。应用侧在备份进程（`rsync`、`rclone` 或对象存储复制 SDK）调用 `setsockopt(fd, IPPROTO_IP, IP_TOS, &tos, sizeof(tos))` 写入 `0x20`，或由宿主机 eBPF `cgroup/sockops` 按容器标签染色为 `DSCP 8`。骨干空闲时，`CS1` 可借用 95% 以上专线带宽快速完成备份；高峰期在线 RPC（`AF31`）与控制心跳（`EF`）涌入时，路由器硬件调度器在微秒级优先排空高优 VOQ，将 `CS1` 压回 5% 配额，兼顾 `90%+` 专线利用率与在线 RPC 低时延。
 
 ### 5.4 【公开事故】AWS 东京区 Direct Connect 收敛优化协议触发潜伏缺陷中断逾 6 h（`2021-09-02`）
 
@@ -316,50 +316,48 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 
 ## 参考文献
 
-[1] ITU-T. Spectral grids for WDM applications: DWDM frequency grid. Recommendation G.694.1 (2020) [https://www.itu.int/rec/T-REC-G.694.1](https://www.itu.int/rec/T-REC-G.694.1)
+[1] Kireeti Kompella & Yakov Rekhter (Eds.). Routing Extensions in Support of Generalized Multi-Protocol Label Switching (GMPLS). RFC 4202 (2005) [https://datatracker.ietf.org/doc/html/rfc4202](https://datatracker.ietf.org/doc/html/rfc4202)
 
-[2] Optical Internetworking Forum (OIF). Implementation Agreement 400ZR (OIF-400ZR-02.0) (2022) [https://www.oiforum.com/technical-work/implementation-agreements-ias/](https://www.oiforum.com/technical-work/implementation-agreements-ias/)
+[2] Ramakrishnan Durairajan, Paul Barford, Joel Sommers & Walter Willinger. InterTubes: A Study of the US Long-haul Fiber-optic Infrastructure (ACM SIGCOMM, 2015) [https://dl.acm.org/doi/10.1145/2785956.2787499](https://dl.acm.org/doi/10.1145/2785956.2787499)
 
-[3] Kireeti Kompella & Yakov Rekhter (Eds.). Routing Extensions in Support of Generalized Multi-Protocol Label Switching (GMPLS). RFC 4202 (2005) [https://datatracker.ietf.org/doc/html/rfc4202](https://datatracker.ietf.org/doc/html/rfc4202)
+[3] Optical Internetworking Forum (OIF). Implementation Agreement 400ZR (OIF-400ZR-02.0) (2022) [https://www.oiforum.com/technical-work/implementation-agreements-ias/](https://www.oiforum.com/technical-work/implementation-agreements-ias/)
 
-[4] Ramakrishnan Durairajan, Paul Barford, Joel Sommers & Walter Willinger. InterTubes: A Study of the US Long-haul Fiber-optic Infrastructure (ACM SIGCOMM, 2015) [https://dl.acm.org/doi/10.1145/2785956.2787499](https://dl.acm.org/doi/10.1145/2785956.2787499)
+[4] Ali Sajassi, Rahul Aggarwal, Nabil Bitar, Aldrin Isaac, Jim Uttaro, John Drake & Wim Henderickx. BGP MPLS-Based Ethernet VPN. RFC 7432 (2015) [https://datatracker.ietf.org/doc/html/rfc7432](https://datatracker.ietf.org/doc/html/rfc7432)
 
-[5] Ali Sajassi, Rahul Aggarwal, Nabil Bitar, Aldrin Isaac, Jim Uttaro, John Drake & Wim Henderickx. BGP MPLS-Based Ethernet VPN. RFC 7432 (2015) [https://datatracker.ietf.org/doc/html/rfc7432](https://datatracker.ietf.org/doc/html/rfc7432)
+[5] Broadcom Inc. StrataDNX Jericho2 (BCM88690) Product Overview [https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690](https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690)
 
-[6] Broadcom Inc. StrataDNX Jericho2 (BCM88690) Product Overview [https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690](https://www.broadcom.com/products/ethernet-connectivity/switching/stratadnx/bcm88690)
+[6] Daniel Awduche, Lou Berger, Der-Hwa Gan, Tony Li, Vijay Srinivasan & George Swallow. RSVP-TE: Extensions to RSVP for LSP Tunnels. RFC 3209 (2001) [https://datatracker.ietf.org/doc/html/rfc3209](https://datatracker.ietf.org/doc/html/rfc3209)
 
-[7] Dave Katz & Dave Ward. Bidirectional Forwarding Detection (BFD). RFC 5880 (2010) [https://datatracker.ietf.org/doc/html/rfc5880](https://datatracker.ietf.org/doc/html/rfc5880)
+[7] Chi-Yao Hong, Srikanth Kandula, Ratul Mahajan, Ming Zhang, Vijay Gill, Mohan Nanduri & Roger Wattenhofer. Achieving High Utilization with Software-Driven WAN (SWAN) (ACM SIGCOMM, 2013) [https://dl.acm.org/doi/10.1145/2486001.2486012](https://dl.acm.org/doi/10.1145/2486001.2486012)
 
-[8] Eric Rosen, Arun Viswanathan & Ross Callon. Multiprotocol Label Switching Architecture. RFC 3031 (2001) [https://datatracker.ietf.org/doc/html/rfc3031](https://datatracker.ietf.org/doc/html/rfc3031)
+[8] Sushant Jain, Alok Kumar, Subhasree Mandal, Joon Ong, Leon Poutievski, Arjun Singh, Subbaiah Venkata, Jim Wanderer, Junlan Zhou, Min Zhu, Jon Zolla, Urs Hölzle, Stephen Stuart & Amin Vahdat. B4: Experience with a Globally-Deployed Software Defined WAN (ACM SIGCOMM, 2013) [https://dl.acm.org/doi/10.1145/2486001.2486019](https://dl.acm.org/doi/10.1145/2486001.2486019)
 
-[9] Daniel Awduche, Lou Berger, Der-Hwa Gan, Tony Li, Vijay Srinivasan & George Swallow. RSVP-TE: Extensions to RSVP for LSP Tunnels. RFC 3209 (2001) [https://datatracker.ietf.org/doc/html/rfc3209](https://datatracker.ietf.org/doc/html/rfc3209)
+[9] Clarence Filsfils, Stefano Previdi, Les Ginsberg, Bruno Decraene, Stephane Litkowski & Rob Shakir. Segment Routing Architecture. RFC 8402 (2018) [https://datatracker.ietf.org/doc/html/rfc8402](https://datatracker.ietf.org/doc/html/rfc8402)
 
-[10] Sushant Jain, Alok Kumar, Subhasree Mandal, Joon Ong, Leon Poutievski, Arjun Singh, Subbaiah Venkata, Jim Wanderer, Junlan Zhou, Min Zhu, Jon Zolla, Urs Hölzle, Stephen Stuart & Amin Vahdat. B4: Experience with a Globally-Deployed Software Defined WAN (ACM SIGCOMM, 2013) [https://dl.acm.org/doi/10.1145/2486001.2486019](https://dl.acm.org/doi/10.1145/2486001.2486019)
+[10] Clarence Filsfils, Pablo Camarillo, John Leddy, Daniel Voyer, Satoru Matsushima & Zhenbin Li. Segment Routing over IPv6 (SRv6) Network Programming. RFC 8986 (2021) [https://datatracker.ietf.org/doc/html/rfc8986](https://datatracker.ietf.org/doc/html/rfc8986)
 
-[11] Chi-Yao Hong, Srikanth Kandula, Ratul Mahajan, Ming Zhang, Vijay Gill, Mohan Nanduri & Roger Wattenhofer. Achieving High Utilization with Software-Driven WAN (SWAN) (ACM SIGCOMM, 2013) [https://dl.acm.org/doi/10.1145/2486001.2486012](https://dl.acm.org/doi/10.1145/2486001.2486012)
+[11] Weiqiang Cheng (Ed.), Clarence Filsfils, Zhenbin Li, Bruno Decraene & Francois Clad (Ed.). Compressed SRv6 Segment List Encoding. RFC 9800 (2025) [https://datatracker.ietf.org/doc/html/rfc9800](https://datatracker.ietf.org/doc/html/rfc9800)
 
-[12] Clarence Filsfils, Stefano Previdi, Les Ginsberg, Bruno Decraene, Stephane Litkowski & Rob Shakir. Segment Routing Architecture. RFC 8402 (2018) [https://datatracker.ietf.org/doc/html/rfc8402](https://datatracker.ietf.org/doc/html/rfc8402)
+[12] Ahmed Bashandy, Stephane Litkowski, Clarence Filsfils, Pierre Francois, Bruno Decraene & Daniel Voyer. Topology Independent Fast Reroute Using Segment Routing. RFC 9855 (2025) [https://datatracker.ietf.org/doc/html/rfc9855](https://datatracker.ietf.org/doc/html/rfc9855)
 
-[13] Ahmed Bashandy, Stephane Litkowski, Clarence Filsfils, Pierre Francois, Bruno Decraene & Daniel Voyer. Topology Independent Fast Reroute Using Segment Routing. RFC 9855 (2025) [https://datatracker.ietf.org/doc/html/rfc9855](https://datatracker.ietf.org/doc/html/rfc9855)
+[13] Matthew Mathis, Jeffrey Semke, Jamshid Mahdavi & Teunis Ott. The Macroscopic Behavior of the TCP Congestion Avoidance Algorithm (ACM SIGCOMM CCR, 1997) [https://dl.acm.org/doi/10.1145/263932.264023](https://dl.acm.org/doi/10.1145/263932.264023)
 
-[14] Clarence Filsfils, Darren Dukes, Stefano Previdi, John Leddy, Satoru Matsushima & Daniel Voyer. IPv6 Segment Routing Header (SRH). RFC 8754 (2020) [https://datatracker.ietf.org/doc/html/rfc8754](https://datatracker.ietf.org/doc/html/rfc8754)
+[14] Jozef Babiarz, Kwok Ho Chan & Fred Baker. Configuration Guidelines for DiffServ Service Classes. RFC 4594 (2006) [https://datatracker.ietf.org/doc/html/rfc4594](https://datatracker.ietf.org/doc/html/rfc4594)
 
-[15] Clarence Filsfils, Pablo Camarillo, John Leddy, Daniel Voyer, Satoru Matsushima & Zhenbin Li. Segment Routing over IPv6 (SRv6) Network Programming. RFC 8986 (2021) [https://datatracker.ietf.org/doc/html/rfc8986](https://datatracker.ietf.org/doc/html/rfc8986)
+[15] ITU-T. Spectral grids for WDM applications: DWDM frequency grid. Recommendation G.694.1 (2020) [https://www.itu.int/rec/T-REC-G.694.1](https://www.itu.int/rec/T-REC-G.694.1)
 
-[16] Weiqiang Cheng (Ed.), Clarence Filsfils, Zhenbin Li, Bruno Decraene & Francois Clad (Ed.). Compressed SRv6 Segment List Encoding. RFC 9800 (2025) [https://datatracker.ietf.org/doc/html/rfc9800](https://datatracker.ietf.org/doc/html/rfc9800)
+[16] IEEE Computer Society. IEEE Standard for Local and Metropolitan Area Networks — Media Access Control (MAC) Security (IEEE Std 802.1AE-2018) [https://standards.ieee.org/ieee/802.1AE/7154/](https://standards.ieee.org/ieee/802.1AE/7154/)
 
-[17] IEEE Computer Society. IEEE Standard for Local and Metropolitan Area Networks — Media Access Control (MAC) Security (IEEE Std 802.1AE-2018) [https://standards.ieee.org/ieee/802.1AE/7154/](https://standards.ieee.org/ieee/802.1AE/7154/)
+[17] Dave Katz & Dave Ward. Bidirectional Forwarding Detection (BFD). RFC 5880 (2010) [https://datatracker.ietf.org/doc/html/rfc5880](https://datatracker.ietf.org/doc/html/rfc5880)
 
-[18] Matthew Mathis, Jeffrey Semke, Jamshid Mahdavi & Teunis Ott. The Macroscopic Behavior of the TCP Congestion Avoidance Algorithm (ACM SIGCOMM CCR, 1997) [https://dl.acm.org/doi/10.1145/263932.264023](https://dl.acm.org/doi/10.1145/263932.264023)
+[18] Eric Rosen, Arun Viswanathan & Ross Callon. Multiprotocol Label Switching Architecture. RFC 3031 (2001) [https://datatracker.ietf.org/doc/html/rfc3031](https://datatracker.ietf.org/doc/html/rfc3031)
 
-[19] Jozef Babiarz, Kwok Ho Chan & Fred Baker. Configuration Guidelines for DiffServ Service Classes. RFC 4594 (2006) [https://datatracker.ietf.org/doc/html/rfc4594](https://datatracker.ietf.org/doc/html/rfc4594)
+[19] Chi-Yao Hong, Subhasree Mandal, Mohammad Al-Fares, Min Zhu, Richard Alimi, Kondapa Naidu B., Chandan Bhagat, Sourabh Jain, Jay Kaimal, Shiyu Liang, Kirill Mendelev, Steve Padgett, Faro Rabe, Saikat Ray, Malveeka Tewari, Matt Tierney, Monika Zahn, Jonathan Zolla, Joon Ong & Amin Vahdat. B4 and After: Managing Hierarchy, Partitioning, and Asymmetry for Availability and Scale in Google's Software-Defined WAN (ACM SIGCOMM, 2018) [https://dl.acm.org/doi/10.1145/3230543.3230545](https://dl.acm.org/doi/10.1145/3230543.3230545)
 
-[20] Chi-Yao Hong, Subhasree Mandal, Mohammad Al-Fares, Min Zhu, Richard Alimi, Kondapa Naidu B., Chandan Bhagat, Sourabh Jain, Jay Kaimal, Shiyu Liang, Kirill Mendelev, Steve Padgett, Faro Rabe, Saikat Ray, Malveeka Tewari, Matt Tierney, Monika Zahn, Jonathan Zolla, Joon Ong & Amin Vahdat. B4 and After: Managing Hierarchy, Partitioning, and Asymmetry for Availability and Scale in Google's Software-Defined WAN (ACM SIGCOMM, 2018) [https://dl.acm.org/doi/10.1145/3230543.3230545](https://dl.acm.org/doi/10.1145/3230543.3230545)
+[20] Clarence Filsfils, Darren Dukes, Stefano Previdi, John Leddy, Satoru Matsushima & Daniel Voyer. IPv6 Segment Routing Header (SRH). RFC 8754 (2020) [https://datatracker.ietf.org/doc/html/rfc8754](https://datatracker.ietf.org/doc/html/rfc8754)
 
 [21] Amazon Web Services. Summary of AWS Direct Connect Event in the Tokyo (AP-NORTHEAST-1) Region (2021) [https://aws.amazon.com/message/17908/](https://aws.amazon.com/message/17908/)
 
 ---
 
 上一篇：[NET-09｜数据中心｜微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md) · [目录](./README.md) · 下一篇：[NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md)
-
-

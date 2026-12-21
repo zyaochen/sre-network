@@ -6,11 +6,11 @@
 
 ## 核心结论
 
-- **光纤群速度决定了 `4.90 μs/km` 单向传播下限，「接入双活 + 异地单主库」无法承受串行调用链放大**。遵循 ITU-T G.652 标准 [[1]](https://www.itu.int/rec/T-REC-G.652) 的商用单模石英光纤典型群折射率约 1.468，`1500 km` 光纤往返物理下限达 14.69 ms（骨干实测约 15 ms）。含 20 次串行调用的接口在同可用区（0.5 ms RTT）仅耗 10 ms，跨 15 ms 专线查远端主库则涨至 300 ms，叠加 Little 定律将连接池占用放大十余倍，跨地域多活严禁跨区串行查库 [[6]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html) [[12]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)。
-- **同城 3 可用区（Multi-AZ）稳态水位上限是 66.7%，须防范单边灰障与跨区绕行**。AWS 静态稳定性要求 `N` 个故障域稳态负载不超过 $`(N-1)/N`$，3-AZ 集群严禁高于 66.7% [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。服务发现须开启同 AZ 拓扑亲和，消除 2/3 跨区流量浪费 [[8]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)。GitHub 2018 年 43 s 网络断连触发跨机房切主、耗费 `24 小时 11 分钟` 恢复的事故证明：未锁死旧主前严禁跨区晋升新主 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
-- **异地多活的标准工程解是单元化（Cell-Based）本机房处理，靠三层路由对齐与 `baggage` 染色防穿回**。按 `uid_hash → cell_id` 切分用户与存储 [[6]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)，漫游跑偏请求在七层单元网关花 `1–2 RTT`（单次 14.69 ms）跨区代转归位，下游全程透传 W3C `baggage` 强制本机房 0.5 ms 读写 [[9]](https://www.w3.org/TR/trace-context/) [[10]](https://www.w3.org/TR/baggage/)。
-- **整机房逃逸（Region Drain）严禁先切 DNS，须按「核容 → 锁旧主 → 切归属 → 网关代转 → GSLB 排空」推进**。权威 DNS 合规排空需 `30 s × 3 + 60 s TTL =` 150 s（违例客户端达 600 s），Anycast 撤回约 15 s。逃逸主力是存活七层网关在 0.5 s 内生效 `1–2 RTT` 反向代转，且切流开关不能依赖故障 Region 内的控制面 API [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/) [[11]](https://aws.amazon.com/message/12721/)。
-- **混合云互联需「异局向双专线 + 公网 IPsec IKEv2」，靠硬件 BFD 在 150 ms 内对称回退**。双云专线绑定 eBGP 与 BFD（`50 ms × 3 =` 150 ms）[[15]](https://datatracker.ietf.org/doc/html/rfc5880)，全断时以 `Local_Preference` 配 `AS_PATH Prepend` 双向同步切入 IPsec VTI 并钳制 `TCP MSS` 至 `1360 B` [[14]](https://datatracker.ietf.org/doc/html/rfc7296) [[18]](https://aws.amazon.com/directconnect/resiliency-recommendation/)。重叠 10.0.0.0/8 私网由 PrivateLink 或 IPv6 ULA 解耦 [[16]](https://datatracker.ietf.org/doc/html/rfc1918) [[17]](https://datatracker.ietf.org/doc/html/rfc4193)。
+- **光纤群速度决定了 `4.90 μs/km` 单向传播下限，「接入双活 + 异地单主库」无法承受串行调用链放大**。遵循 ITU-T G.652 标准 [[1]](https://www.itu.int/rec/T-REC-G.652) 的商用单模石英光纤典型群折射率约 1.468，`1500 km` 光纤往返物理下限达 14.69 ms（骨干实测约 15 ms）。含 20 次串行调用的接口在同可用区（0.5 ms RTT）仅耗 10 ms，跨 15 ms 专线查远端主库则涨至 300 ms，叠加 Little 定律将连接池占用放大十余倍，跨地域多活严禁跨区串行查库 [[2]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html) [[3]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)。
+- **同城 3 可用区（Multi-AZ）稳态水位上限是 66.7%，须防范单边灰障与跨区绕行**。AWS 静态稳定性要求 `N` 个故障域稳态负载不超过 $`(N-1)/N`$，3-AZ 集群严禁高于 66.7% [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。服务发现须开启同 AZ 拓扑亲和，消除 2/3 跨区流量浪费 [[5]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)。GitHub 2018 年 43 s 网络断连触发跨机房切主、耗费 `24 小时 11 分钟` 恢复的事故证明：未锁死旧主前严禁跨区晋升新主 [[6]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
+- **异地多活的标准工程解是单元化（Cell-Based）本机房处理，靠三层路由对齐与 `baggage` 染色防穿回**。按 `uid_hash → cell_id` 切分用户与存储 [[2]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)，漫游跑偏请求在七层单元网关花 `1–2 RTT`（单次 14.69 ms）跨区代转归位，下游全程透传 W3C `baggage` 强制本机房 0.5 ms 读写 [[7]](https://www.w3.org/TR/trace-context/) [[8]](https://www.w3.org/TR/baggage/)。
+- **整机房逃逸（Region Drain）严禁先切 DNS，须按「核容 → 锁旧主 → 切归属 → 网关代转 → GSLB 排空」推进**。权威 DNS 合规排空需 `30 s × 3 + 60 s TTL =` 150 s（违例客户端达 600 s），Anycast 撤回约 15 s。逃逸主力是存活七层网关在 0.5 s 内生效 `1–2 RTT` 反向代转，且切流开关不能依赖故障 Region 内的控制面 API [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/) [[9]](https://aws.amazon.com/message/12721/)。
+- **混合云互联需「异局向双专线 + 公网 IPsec IKEv2」，靠硬件 BFD 在 150 ms 内对称回退**。双云专线绑定 eBGP 与 BFD（`50 ms × 3 =` 150 ms）[[10]](https://datatracker.ietf.org/doc/html/rfc5880)，全断时以 `Local_Preference` 配 `AS_PATH Prepend` 双向同步切入 IPsec VTI 并钳制 `TCP MSS` 至 `1360 B` [[11]](https://datatracker.ietf.org/doc/html/rfc7296) [[12]](https://aws.amazon.com/directconnect/resiliency-recommendation/)。重叠 10.0.0.0/8 私网由 PrivateLink 或 IPv6 ULA 解耦 [[13]](https://datatracker.ietf.org/doc/html/rfc1918) [[14]](https://datatracker.ietf.org/doc/html/rfc4193)。
 
 本文按四个网络运维维度剖析跨机房与多活架构。连通与寻址解决 `uid_hash → cell_id` 三层路由一致性、七层网关跨区代转以及混合云重叠 RFC 1918 私网解耦；容量与排队核算串行调用链跨广域网时延放大、Little 定律连接池膨胀与 3-AZ 66.7% 静态稳定冗余水位；故障域与收敛拆解单 AZ 灰障摘除、单元故障范围收敛（`1/N`）、150 ms BFD 专线回退与 150 s DNS 排空时间差；可观测与演练建立跨区流量跑偏染色监控、控制面零自依赖原则与 12 项断网演练前核查单。
 
@@ -75,9 +75,9 @@ one-way 48.97 ms, RTT 97.93 ms
 ![伪双活败在跨区串行查库，异地多活必须单元化完整链路](assets/12-multi-dc-ha/fig-03.svg)
 
 逐一审视上图三类架构在真实故障下的表现：
-1. **同城 3-AZ 多活（< 2 ms 光纤圈）**：三个独立可用区分布在同城 20–`80 km` 范围内，基于 Raft 或 Multi-Paxos 构建 3 副本同步多数派（Quorum = 2/3） [[3]](https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro)。每次事务只需等待本 AZ 与一个同城邻近 AZ 落盘 WAL（共识 RTT < 2 ms），即可达成 `RPO = 0` 与 `RTO < 5 s`。但其共享同一城市电网与地域级控制面，防不住城市级灾害或 Region 管控故障 [[11]](https://aws.amazon.com/message/12721/)。
+1. **同城 3-AZ 多活（< 2 ms 光纤圈）**：三个独立可用区分布在同城 20–`80 km` 范围内，基于 Raft 或 Multi-Paxos 构建 3 副本同步多数派（Quorum = 2/3） [[15]](https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro)。每次事务只需等待本 AZ 与一个同城邻近 AZ 落盘 WAL（共识 RTT < 2 ms），即可达成 `RPO = 0` 与 `RTO < 5 s`。但其共享同一城市电网与地域级控制面，防不住城市级灾害或 Region 管控故障 [[9]](https://aws.amazon.com/message/12721/)。
 2. **「接入层双活 + 远端单主库」伪双活反模式（跨区 15 ms）**：在 Region A 与 Region B 同时部署无状态容器承接流量（稳态各占 50%），底层却只在 Region A 放唯一主库，Region B 跨 15 ms 专线远程读写主库。平时备区承受 300 ms 串行延迟与主从缓存脏读；一旦主库所在 Region A 断电，全站仍停写不可用。
-3. **异地跨区强一致与异地单元化（Cell-Based）**：若强求跨 `1500 km` 线性一致，须像 Google Spanner 引入 GPS + 原子钟 TrueTime API（将时钟不确定度 $`\epsilon`$ 压在 1–7 ms 内并等待至少 $`2\epsilon`$），同时承受跨区多数派共识与提交等待带来的数十至上百毫秒写事务时延 [[2]](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)。对绝大多数高并发在线交易，标准解是异地单元化多活 [[6]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)：按 `uid_hash` 将流量与主库切为 $`N`$ 个自包含单元（4 单元稳态上限 75.0%），本机房 0.5 ms 写入、10 ms 跑完 20 次串行调用，故障范围严格收敛至 `1/N` 单元。
+3. **异地跨区强一致与异地单元化（Cell-Based）**：若强求跨 `1500 km` 线性一致，须像 Google Spanner 引入 GPS + 原子钟 TrueTime API（将时钟不确定度 $`\epsilon`$ 压在 1–7 ms 内并等待至少 $`2\epsilon`$），同时承受跨区多数派共识与提交等待带来的数十至上百毫秒写事务时延 [[16]](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)。对绝大多数高并发在线交易，标准解是异地单元化多活 [[2]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)：按 `uid_hash` 将流量与主库切为 $`N`$ 个自包含单元（4 单元稳态上限 75.0%），本机房 0.5 ms 写入、10 ms 跑完 20 次串行调用，故障范围严格收敛至 `1/N` 单元。
 
 ---
 
@@ -89,7 +89,7 @@ one-way 48.97 ms, RTT 97.93 ms
 
 合格的同城多可用区（如 `ap-northeast-1a/1c/1d`）在物理隔离与互联时延间折中 [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)：各 AZ 物理间隔数公里至百公里内，独立供电与基础设施并通过高速加密私有光纤互联。按 `50 km` 光纤单向 0.24 ms、往返 0.49 ms 计，叠加波分与 Spine 交换后典型跨 AZ RTT 约 1–2 ms（同 AZ 内约 0.2–0.5 ms）。
 
-AWS 可用区静态稳定性（Static Stability）要求 [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)：当 1 个可用区突然断电时，系统不能依赖控制面弹性扩容（不靠现场拉起新 EC2/Pod），须仅凭幸存 $`N-1`$ 个可用区的存量算力直接扛住 100% 峰值流量。因为在故障发生时全区租户会同时抢购算力与拉取镜像，控制面极易枯竭或抖动 [[11]](https://aws.amazon.com/message/12721/)。用 `tools/arith.py headroom` 核算稳态利用率上限 $`U_{\max} = (N-1)/N`$：
+AWS 可用区静态稳定性（Static Stability）要求 [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)：当 1 个可用区突然断电时，系统不能依赖控制面弹性扩容（不靠现场拉起新 EC2/Pod），须仅凭幸存 $`N-1`$ 个可用区的存量算力直接扛住 100% 峰值流量。因为在故障发生时全区租户会同时抢购算力与拉取镜像，控制面极易枯竭或抖动 [[9]](https://aws.amazon.com/message/12721/)。用 `tools/arith.py headroom` 核算稳态利用率上限 $`U_{\max} = (N-1)/N`$：
 
 ```bash
 $ python3 tools/arith.py headroom 3
@@ -106,20 +106,20 @@ max steady utilization 75.0%
 
 在 3-AZ 集群中保留负载均衡与 `kube-proxy` 默认配置时，集群内所有健康 Pod 被混入同一扁平池随机挑选。每次调用命中本 AZ 的概率仅 $`1/3`$，跨可用区穿行概率高达 $`2/3 \approx 66.7\%`$。4 跳调用平均触发 2.67 次跨 AZ 折返，平添 3–5 ms P99 抖动；主流公有云对跨 AZ 双向流量收取约 `$0.02/GB`，高吞吐 Kafka 或推荐服务的跨 AZ 流量费常反超算力云费用。
 
-消除跨 AZ 绕行需全栈开启拓扑感知就近路由 [[8]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)（细节见 [NET-15](./15-k8s-service-ebpf.md) 与 [NET-16](./16-gateway-service-mesh.md)）：
+消除跨 AZ 绕行需全栈开启拓扑感知就近路由 [[5]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)（细节见 [NET-15](./15-k8s-service-ebpf.md) 与 [NET-16](./16-gateway-service-mesh.md)）：
 - **四层/七层负载均衡**：在各 AZ 后端规模均衡时关闭 NLB/ALB 跨区混合转发，令本 AZ 节点只转本 AZ 实例；
-- **Kubernetes Service**：启用注解 `service.kubernetes.io/topology-mode: Auto` [[8]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/) 自动注入 `forZones` 提示优先路由同 AZ 端点，并在单区健康副本偏离配比时自动熔断回退全集群池以防热点过载；
+- **Kubernetes Service**：启用注解 `service.kubernetes.io/topology-mode: Auto` [[5]](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/) 自动注入 `forZones` 提示优先路由同 AZ 端点，并在单区健康副本偏离配比时自动熔断回退全集群池以防热点过载；
 - **存储与消息队列**：Kafka 开启 `client.rack=<az-id>` 配合 `RackAwareReplicaSelector` 同 AZ 消费 Follower；数据库读池按 `topology.kubernetes.io/zone` 就近路由只读副本。
 
 ### 2.3 【公开事故】同城与跨区灰障陷阱：从单向丢包到 GitHub 43 s 断连切主复盘
 
 教科书里的容灾常假设「某个机房干脆断电掉线（Fail-Stop）」。但真实生产网络最危险的是灰障（Gray Failure）与非对称网络分区，例如城域波分某块板卡劣化导致 `AZ-a → AZ-b` 丢包 18% 而反向 0% 正常，或者 `AZ-a` 与 `AZ-b` 之间断连但两者各自与 `AZ-c` 及公网畅通。
 
-如果在没有完备旧主隔离锁（Fencing / STONITH）的前提下配置激进的跨机房自动故障切换，几十秒的短暂网络抖动就能导致严重数据分叉。2018 年 10 月 21 日 GitHub 持续 `24 小时 11 分钟` 的全球服务降级事故 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/) 就是多中心网络灰障引发脑裂的典型案例：
+如果在没有完备旧主隔离锁（Fencing / STONITH）的前提下配置激进的跨机房自动故障切换，几十秒的短暂网络抖动就能导致严重数据分叉。2018 年 10 月 21 日 GitHub 持续 `24 小时 11 分钟` 的全球服务降级事故 [[6]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/) 就是多中心网络灰障引发脑裂的典型案例：
 
 ![43 秒断连触发跨机房切主，导致 GitHub 降级 24 小时](assets/12-multi-dc-ha/fig-04.svg)
 
-对照官方复盘报告还原这条因果链 [[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)：
+对照官方复盘报告还原这条因果链 [[6]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)：
 1. **`2018-10-21 22:52 UTC`（43 s 链路断连）**：更换故障 100G 光设备的例行维护导致美东网络枢纽与美东主机房之间中断连通 43 s（43 秒）。断连前美东主库中已有一小段尚未异步复制到美西的元数据写入。
 2. **`22:52 UTC` 断连窗口内（跨区仲裁自动切主）**：原驻留美东主机房的 Orchestrator 按 Raft 共识放弃主控权，由美西数据中心与美东公有云上的 Orchestrator 节点共同组成多数派，自动将多个 MySQL 集群的主库切换至美西数据中心。
 3. **连通恢复至 `22:54 UTC`（写入分叉与监控告警）**：链路在 43 s 后恢复连通，应用层随即把新写入导向美西新主。但美东原主库仍留有一小段未及复制到美西的写入，东西两侧各含对方缺失的数据，无法安全切回；`22:54 UTC` 内部监控开始批量告警。
@@ -135,9 +135,9 @@ max steady utilization 75.0%
 
 ### 3.1 单元化（Cell-Based）分片模型：从 `uid_hash` 泳道到不可分片数据的两类解法
 
-AWS Well-Architected 等容错架构指南将这种自包含纵向切片统称为单元化架构（Cell-Based Architecture） [[6]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)，Netflix 等多地域实践也遵循「用户调用链不跨区、数据异步复制」的同源原则 [[12]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)。每个单元（Cell）是从七层网关、微服务、本地 Redis、本地 Kafka 到关系型数据库分片的全栈纵向切片：
+AWS Well-Architected 等容错架构指南将这种自包含纵向切片统称为单元化架构（Cell-Based Architecture） [[2]](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)，Netflix 等多地域实践也遵循「用户调用链不跨区、数据异步复制」的同源原则 [[3]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)。每个单元（Cell）是从七层网关、微服务、本地 Redis、本地 Kafka 到关系型数据库分片的全栈纵向切片：
 
-1. **虚拟桶映射（Virtual Bucket Mapping）**：严禁用 `user_id % N` 硬编码机房数。生产标准固定划分 10,000 个虚拟哈希槽（Slot 0000–9999），计算 $`\text{slot} = \text{MurmurHash3}(\text{user\_id}) \bmod 10000`$，由不足 64 KiB 的版本化单元路由表维护槽位到物理单元的映射（如 0000–4999 归华北 `Cell-01`，5000–9999 归华东 `Cell-02`）。多租户场景可叠加 Shuffle-Sharding [[5]](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/)，将异常租户请求的影响范围从 `1/N` 压至 $`1 / \binom{N}{2}`$。
+1. **虚拟桶映射（Virtual Bucket Mapping）**：严禁用 `user_id % N` 硬编码机房数。生产标准固定划分 10,000 个虚拟哈希槽（Slot 0000–9999），计算 $`\text{slot} = \text{MurmurHash3}(\text{user\_id}) \bmod 10000`$，由不足 64 KiB 的版本化单元路由表维护槽位到物理单元的映射（如 0000–4999 归华北 `Cell-01`，5000–9999 归华东 `Cell-02`）。多租户场景可叠加 Shuffle-Sharding [[17]](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/)，将异常租户请求的影响范围从 `1/N` 压至 $`1 / \binom{N}{2}`$。
 2. **全局数据的三分类拆解**：
    - **单元核心域数据（占写流量 `90%+`）**：订单、购物车、余额流水严格按 `user_id` 归属唯一主写单元（如 `Cell-01`），跨机房仅走底层异步 Binlog / CDC 复制充当热备镜像；
    - **全局高频读、低频写配置表**：商品类目、商户公钥、规则表由单一中心写入，在 1–3 s 内异步广播复制到所有单元本地只读库与缓存，确保单元内 0 跨区读取；
@@ -193,7 +193,7 @@ http_filters:
 即便南北向入口网关分流到了 `Cell-01`，东西向微服务仍可能因上下文丢失发生跨区流量穿回（Cross-Region Leakage）：订单服务在 `Cell-01` 落库后，若用裸 `new Thread()` 或未封装上下文传递器的 Go `go func()` 异步调积分服务，线程内单元标识会丢失。RPC 客户端回退读取全局注册中心后，会把半数请求打到 `1500 km` 外的华东 `Cell-02` 节点。
 
 根治跨区穿回需结合标准协议染色与网络层出向审计：
-1. **W3C Trace Context 与 W3C Baggage 透传** [[9]](https://www.w3.org/TR/trace-context/) [[10]](https://www.w3.org/TR/baggage/)：在网关统一注入 `traceparent` 与 `baggage`（如 `baggage: cell=01,region=cn-north,failover=false` 或 `baggage: cell=02`），由 OpenTelemetry SDK 与服务网格在 HTTP、gRPC 及 Kafka Header 间自动继承，强制负载均衡器仅挑选同 `cell` 实例；
+1. **W3C Trace Context 与 W3C Baggage 透传** [[7]](https://www.w3.org/TR/trace-context/) [[8]](https://www.w3.org/TR/baggage/)：在网关统一注入 `traceparent` 与 `baggage`（如 `baggage: cell=01,region=cn-north,failover=false` 或 `baggage: cell=02`），由 OpenTelemetry SDK 与服务网格在 HTTP、gRPC 及 Kafka Header 间自动继承，强制负载均衡器仅挑选同 `cell` 实例；
 2. **网络出向（Egress）围栏审计**：稳态下异地单元间仅有三条合法跨区通道（① 七层网关代转池、② 数据库异步 Binlog/WAL 复制流、③ 跨单元可靠消息总线）。在宿主机 eBPF（Cilium Hubble）或边界防火墙审计其余源 IP 直连异地 3306/5432/6379 端口的包数，平时须严格等于 0。
 
 ---
@@ -237,10 +237,10 @@ compliant failover 150 s (2.50 min)
 
 ### 4.3 控制面与数据面解耦原则：逃逸开关不能部署在故障区内部
 
-整机房逃逸架构有一条核心约束：负责执行流量逃逸的开关与数据面通道，绝不能对任何单点核心 Region 的控制面产生运行时依赖。2021 年 12 月 7 日 AWS 美东（`us-east-1`）中断事故 [[11]](https://aws.amazon.com/message/12721/) 中，内部网络拥塞导致多项控制面受阻：Route 53 管理 API 在 7:30 AM 至 2:30 PM PST 期间受损（存量 DNS 解析正常，但客户无法修改 DNS 记录），EC2/ELB 控制面与控制台登录同样受损，连 AWS 自身的 Service Health Dashboard 工具也直至 8:22 AM PST 才恢复更新。凡是依赖故障区控制面 API（例如修改全局 DNS 记录）的切流流程，都会在故障窗口内失灵。
+整机房逃逸架构有一条核心约束：负责执行流量逃逸的开关与数据面通道，绝不能对任何单点核心 Region 的控制面产生运行时依赖。2021 年 12 月 7 日 AWS 美东（`us-east-1`）中断事故 [[9]](https://aws.amazon.com/message/12721/) 中，内部网络拥塞导致多项控制面受阻：Route 53 管理 API 在 7:30 AM 至 2:30 PM PST 期间受损（存量 DNS 解析正常，但客户无法修改 DNS 记录），EC2/ELB 控制面与控制台登录同样受损，连 AWS 自身的 Service Health Dashboard 工具也直至 8:22 AM PST 才恢复更新。凡是依赖故障区控制面 API（例如修改全局 DNS 记录）的切流流程，都会在故障窗口内失灵。
 
-遵循 AWS 静态稳定性规范 [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/) 与 Netflix 多地域容灾经验 [[12]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)，逃逸控制面须满足三项指标：
-- **切流开关走多区仲裁「数据面协议」**：如 AWS Route 53 ARC 将路由控制状态分布在 5 个独立地理区域的数据面集群上，直连任一存活区即可通过 Quorum 翻转开关 [[13]](https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html)；自建体系须用跨 3 个独立地域的轻量 Etcd/Raft 集群承载 64 KiB 单元路由表；
+遵循 AWS 静态稳定性规范 [[4]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/) 与 Netflix 多地域容灾经验 [[3]](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)，逃逸控制面须满足三项指标：
+- **切流开关走多区仲裁「数据面协议」**：如 AWS Route 53 ARC 将路由控制状态分布在 5 个独立地理区域的数据面集群上，直连任一存活区即可通过 Quorum 翻转开关 [[18]](https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html)；自建体系须用跨 3 个独立地域的轻量 Etcd/Raft 集群承载 64 KiB 单元路由表；
 - **演练前预置全部资源**：逃逸期间严禁现场调用 IAM 签发证书、创建负载均衡监听器或跨公网拉取容器镜像；
 - **配备离线 Break-Glass 盲切脚本**：当图形化运维平台与 SSO 随主 Region 不可用时，SRE 凭本机离线私钥执行独立 CLI 脚本即可直推存活地域网关与权威 DNS。
 
@@ -252,9 +252,9 @@ compliant failover 150 s (2.50 min)
 
 ### 5.1 异局向冗余双专线 + 公网 IPsec IKEv2 三平面逃生拓扑
 
-单条云专线通常不具备高可用 SLA：AWS Direct Connect 单连接 SLA 仅 95.0%，而 AWS 高弹性与 GCP Dedicated Interconnect 的 99.9% SLA 本身就要求至少跨两个独立位置/可用域的两条连接，且接入点（PoP）需例行割接。按云厂商冗余推荐 [[18]](https://aws.amazon.com/directconnect/resiliency-recommendation/)，生产关键链路至少应跨两处独立接入点部署双专线（AWS 最高弹性 99.99% SLA 进一步要求两站点各两条、共四条连接），并可叠加公网 IPsec 隧道作为逃生备路形成三平面：
+单条云专线通常不具备高可用 SLA：AWS Direct Connect 单连接 SLA 仅 95.0%，而 AWS 高弹性与 GCP Dedicated Interconnect 的 99.9% SLA 本身就要求至少跨两个独立位置/可用域的两条连接，且接入点（PoP）需例行割接。按云厂商冗余推荐 [[12]](https://aws.amazon.com/directconnect/resiliency-recommendation/)，生产关键链路至少应跨两处独立接入点部署双专线（AWS 最高弹性 99.99% SLA 进一步要求两站点各两条、共四条连接），并可叠加公网 IPsec 隧道作为逃生备路形成三平面：
 1. **第一、二平面（异局向双物理专线）**：两条专线分别落地在两个地理位置独立的云专线接入点，经不同运营商异路由光纤接入自建机房两台独立核心路由器（如 `AS 65001`），稳态承载 `MTU 9000` 巨型帧低时延流量；
-2. **第三平面（公网 IPsec IKEv2 逃生备路）**：双专线全断时，预建在互联网上的 IPsec Site-to-Site VPN（RFC 7296 IKEv2 + AES-256-GCM 虚拟隧道接口 VTI） [[14]](https://datatracker.ietf.org/doc/html/rfc7296) 自动接管核心信令与在线交易。
+2. **第三平面（公网 IPsec IKEv2 逃生备路）**：双专线全断时，预建在互联网上的 IPsec Site-to-Site VPN（RFC 7296 IKEv2 + AES-256-GCM 虚拟隧道接口 VTI） [[11]](https://datatracker.ietf.org/doc/html/rfc7296) 自动接管核心信令与在线交易。
 
 ### 5.2 动态 BGP + 硬件 BFD 150 ms 收敛与「去回程非对称防火墙黑洞」
 
@@ -263,7 +263,7 @@ compliant failover 150 s (2.50 min)
 ![双专线中断 150ms 内由 BFD 触发 BGP 回退公网 IPsec](assets/12-multi-dc-ha/fig-08.svg)
 
 对照上图从 `t=0 ms` 断纤到 `t=150 ms` 平滑回退的三项配置要求：
-1. **eBGP 绑定硬件 BFD 实现亚秒级检测**：取代默认 90–180 s BGP Hold Timer，开启 RFC 5880 BFD [[15]](https://datatracker.ietf.org/doc/html/rfc5880)。在自管路由器互联或允许 50 ms 间隔的专线上可配 `50 ms × 3 = 150 ms` 检测。对接公有云专线时实际检测窗口受云端最小间隔约束：AWS Direct Connect 最小间隔 300 ms、倍数 3 即 900 ms，GCP Cloud Router 最小间隔 1000 ms。
+1. **eBGP 绑定硬件 BFD 实现亚秒级检测**：取代默认 90–180 s BGP Hold Timer，开启 RFC 5880 BFD [[10]](https://datatracker.ietf.org/doc/html/rfc5880)。在自管路由器互联或允许 50 ms 间隔的专线上可配 `50 ms × 3 = 150 ms` 检测。对接公有云专线时实际检测窗口受云端最小间隔约束：AWS Direct Connect 最小间隔 300 ms、倍数 3 即 900 ms，GCP Cloud Router 最小间隔 1000 ms。
 2. **去程 `Local_Preference` 与回程 `AS_PATH Prepend` 双向对称**：若只在自建机房（`AS 65001`）设专线 `LP=200`、IPsec `LP=100`，未约束云端 VPC（`AS 64512`）回程选路，一旦去程走专线而回程 `SYN-ACK` 误入开启 `nf_conntrack` 的 IPsec 防火墙，报文会因缺失正向握手状态被判 `INVALID` 丢弃。通过 IPsec BGP 向云端宣告本地前缀时，应同步追加 `AS_PATH Prepend: 65001 65001 65001` 或云端支持的路由优选策略/Community，保证去回程同进同出。具体规则需对照各云端 BGP 策略文档，例如在 AWS 公网 VIF 上私网 ASN 的 Prepend 会被替换剥离。
 3. **公网 IPsec VTI 强制钳制 `TCP MSS 1360 B`**：物理专线跑 `MTU 9000` 或 `1500 B`，而公网 IPsec 叠加外层 IP、NAT-T UDP 与 ESP/ICV 头尾后安全内层 MTU 约 `1400 B`。必须在 VTI 口预置双向 `TCP MSS 1360 B` 钳制，防止切入 VPN 后小包 `ping` 通、大包 TLS 与 SQL 卡死。
 
@@ -303,13 +303,13 @@ sudo nft 'add rule inet vpn_clamp forward oifname "vti0" tcp flags syn tcp optio
 
 ### 5.3 重叠私网地址冲突（10.0.0.0/8 CIDR 重叠）的四类解耦方案
 
-在企业并购整合、集团多子公司互通或多云演进中，网络团队常会遇到地址冲突：待打通的云 VPC 与线下自建机房当年都将核心生产网段划在了 RFC 1918 私网空间 [[16]](https://datatracker.ietf.org/doc/html/rfc1918) 的 10.0.0.0/16 或 192.168.0.0/16。三层路由表无法把同一个目标前缀同时指给本地接口和远端专线，强行重编线上数千台存量数据库与中间件的 IP 又往往耗时半年。
+在企业并购整合、集团多子公司互通或多云演进中，网络团队常会遇到地址冲突：待打通的云 VPC 与线下自建机房当年都将核心生产网段划在了 RFC 1918 私网空间 [[13]](https://datatracker.ietf.org/doc/html/rfc1918) 的 10.0.0.0/16 或 192.168.0.0/16。三层路由表无法把同一个目标前缀同时指给本地接口和远端专线，强行重编线上数千台存量数据库与中间件的 IP 又往往耗时半年。
 
 针对不同业务耦合度，四类架构方案可解耦重叠私网地址：
 1. **单向服务级投影：PrivateLink / Private Service Connect（首选）**：跨云互访大多只需消费方单向调用提供方某项服务。借助 AWS PrivateLink 或 GCP Private Service Connect，提供方将服务挂在内部 NLB 后发布为 Endpoint Service，消费方在本 VPC 10.0.0.0/16 子网内生成本地弹性网卡 IP（如 10.0.5.88）直接访问。其中 AWS PrivateLink 基于 Hyperplane 托管接口端点，Geneve 封装仅用于 Gateway Load Balancer 端点而非 NLB 接口端点。两端即便完全重合在 10.0.0.0/16 也能解耦，且禁止提供方反向扫描消费方私网。
 2. **双向三层互通：Transit Gateway / Cloud WAN 私网双向 NAT（Double-NAT）**：遗留系统需按 IP 双向建连时，在互联枢纽用非重叠影子网段（如 100.64.0.0/10 CGNAT 空间）执行 `SNAT + DNAT` 映射。
 3. **七层代理网格：Service Mesh 东西向网关（East-West Gateway）**：由绑定独立中转地址的 Envoy 网关终结连接，按 mTLS SNI 主机名（如 `order.cell02.internal`）七层路由。
-4. **治本之道：IPv6 双栈演进（GUA 或 RFC 4193 ULA）**：全面启用 IPv6 全球单播地址（GUA），或在私网按 RFC 4193 唯一本地地址（ULA，`fd00::/8`） [[17]](https://datatracker.ietf.org/doc/html/rfc4193) 随机生成 `40 bit` Global ID（两个 `/48` 前缀碰撞概率低于 $`10^{-12}`$），从根源消除地址冲突。
+4. **治本之道：IPv6 双栈演进（GUA 或 RFC 4193 ULA）**：全面启用 IPv6 全球单播地址（GUA），或在私网按 RFC 4193 唯一本地地址（ULA，`fd00::/8`） [[14]](https://datatracker.ietf.org/doc/html/rfc4193) 随机生成 `40 bit` Global ID（两个 `/48` 前缀碰撞概率低于 $`10^{-12}`$），从根源消除地址冲突。
 
 ---
 
@@ -344,40 +344,40 @@ sudo nft 'add rule inet vpn_clamp forward oifname "vti0" tcp flags syn tcp optio
 
 [1] ITU-T. Characteristics of a single-mode optical fibre and cable. Recommendation G.652 (2024) [https://www.itu.int/rec/T-REC-G.652](https://www.itu.int/rec/T-REC-G.652)
 
-[2] James C. Corbett et al. Spanner: Google's Globally-Distributed Database (USENIX OSDI, 2012) [https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)
+[2] AWS Architecture Center. Reducing the Scope of Impact with Cell-Based Architecture (AWS Well-Architected, 2023) [https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)
 
-[3] Diego Ongaro & John Ousterhout. In Search of an Understandable Consensus Algorithm (USENIX ATC, 2014) [https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro](https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro)
+[3] Ruslan Meshenberg, Naresh Gopalani & Luke Kosewski. Active-Active for Multi-Regional Resiliency (Netflix Technology Blog, 2013) [https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)
 
 [4] Becky Weiss & Mike Furr. Static Stability Using Availability Zones (AWS Builders' Library, 2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
 
-[5] Colm MacCárthaigh. Workload Isolation Using Shuffle-Sharding (AWS Builders' Library, 2019) [https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/)
+[5] Kubernetes Documentation. Topology Aware Routing (2024) [https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)
 
-[6] AWS Architecture Center. Reducing the Scope of Impact with Cell-Based Architecture (AWS Well-Architected, 2023) [https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html)
-[7] Jason Warner. October 21 Post-Incident Analysis (GitHub Engineering Blog, 2018) [https://github.blog/news-insights/company-news/oct21-post-incident-analysis/](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
-[8] Kubernetes Documentation. Topology Aware Routing (2024) [https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/](https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/)
+[6] Jason Warner. October 21 Post-Incident Analysis (GitHub Engineering Blog, 2018) [https://github.blog/news-insights/company-news/oct21-post-incident-analysis/](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
 
-[9] W3C Recommendation. Trace Context Level 1 (2021) [https://www.w3.org/TR/trace-context/](https://www.w3.org/TR/trace-context/)
+[7] W3C Recommendation. Trace Context Level 1 (2021) [https://www.w3.org/TR/trace-context/](https://www.w3.org/TR/trace-context/)
 
-[10] W3C Candidate Recommendation Snapshot. Propagation format for distributed context: Baggage (2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
+[8] W3C Candidate Recommendation Snapshot. Propagation format for distributed context: Baggage (2024) [https://www.w3.org/TR/baggage/](https://www.w3.org/TR/baggage/)
 
-[11] AWS Post-Event Summary. Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region (2021) [https://aws.amazon.com/message/12721/](https://aws.amazon.com/message/12721/)
+[9] AWS Post-Event Summary. Summary of the AWS Service Event in the Northern Virginia (US-EAST-1) Region (2021) [https://aws.amazon.com/message/12721/](https://aws.amazon.com/message/12721/)
 
-[12] Ruslan Meshenberg, Naresh Gopalani & Luke Kosewski. Active-Active for Multi-Regional Resiliency (Netflix Technology Blog, 2013) [https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b)
+[10] Dave Katz & Dave Ward. Bidirectional Forwarding Detection (BFD). RFC 5880 (2010) [https://datatracker.ietf.org/doc/html/rfc5880](https://datatracker.ietf.org/doc/html/rfc5880)
 
-[13] AWS Documentation. Routing Control in Amazon Application Recovery Controller (ARC) [https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html](https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html)
+[11] Charlie Kaufman, Paul Hoffman, Yoav Nir, Pasi Eronen & Tero Kivinen. Internet Key Exchange Protocol Version 2 (IKEv2). RFC 7296 (2014) [https://datatracker.ietf.org/doc/html/rfc7296](https://datatracker.ietf.org/doc/html/rfc7296)
 
-[14] Charlie Kaufman, Paul Hoffman, Yoav Nir, Pasi Eronen & Tero Kivinen. Internet Key Exchange Protocol Version 2 (IKEv2). RFC 7296 (2014) [https://datatracker.ietf.org/doc/html/rfc7296](https://datatracker.ietf.org/doc/html/rfc7296)
+[12] AWS. AWS Direct Connect Resiliency Recommendations [https://aws.amazon.com/directconnect/resiliency-recommendation/](https://aws.amazon.com/directconnect/resiliency-recommendation/)
 
-[15] Dave Katz & Dave Ward. Bidirectional Forwarding Detection (BFD). RFC 5880 (2010) [https://datatracker.ietf.org/doc/html/rfc5880](https://datatracker.ietf.org/doc/html/rfc5880)
+[13] Yakov Rekhter, Bob Moskowitz, Daniel Karrenberg, Geert Jan de Groot & Eliot Lear. Address Allocation for Private Internets. RFC 1918 (1996) [https://datatracker.ietf.org/doc/html/rfc1918](https://datatracker.ietf.org/doc/html/rfc1918)
 
-[16] Yakov Rekhter, Bob Moskowitz, Daniel Karrenberg, Geert Jan de Groot & Eliot Lear. Address Allocation for Private Internets. RFC 1918 (1996) [https://datatracker.ietf.org/doc/html/rfc1918](https://datatracker.ietf.org/doc/html/rfc1918)
+[14] Robert M. Hinden & Brian Haberman. Unique Local IPv6 Unicast Addresses. RFC 4193 (2005) [https://datatracker.ietf.org/doc/html/rfc4193](https://datatracker.ietf.org/doc/html/rfc4193)
 
-[17] Robert M. Hinden & Brian Haberman. Unique Local IPv6 Unicast Addresses. RFC 4193 (2005) [https://datatracker.ietf.org/doc/html/rfc4193](https://datatracker.ietf.org/doc/html/rfc4193)
+[15] Diego Ongaro & John Ousterhout. In Search of an Understandable Consensus Algorithm (USENIX ATC, 2014) [https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro](https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro)
 
-[18] AWS. AWS Direct Connect Resiliency Recommendations [https://aws.amazon.com/directconnect/resiliency-recommendation/](https://aws.amazon.com/directconnect/resiliency-recommendation/)
+[16] James C. Corbett et al. Spanner: Google's Globally-Distributed Database (USENIX OSDI, 2012) [https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)
+
+[17] Colm MacCárthaigh. Workload Isolation Using Shuffle-Sharding (AWS Builders' Library, 2019) [https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/)
+
+[18] AWS Documentation. Routing Control in Amazon Application Recovery Controller (ARC) [https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html](https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html)
 
 ---
 
 上一篇：[NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md) · [目录](./README.md) · 下一篇：[NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md)
-
-

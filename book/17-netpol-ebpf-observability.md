@@ -6,11 +6,11 @@
 
 ## 核心结论
 
-- **标准 `NetworkPolicy` 存在三类常见隐患：缺控制器时静默失效、首条命中即翻转默认拒绝、基于 IP 列表的规则随扩缩容频繁刷表；生产隔离建议采用 `AdminNetworkPolicy` 搭配 Cilium `24-bit` 安全身份**。API Server 仅持久化 YAML，底层 CNI 缺策略控制器时规则零报错却完全不生效 [[1]](https://kubernetes.io/docs/concepts/services-networking/network-policies/)。Pod 出站一旦被 ≥1 条策略选中，漏放 UDP/TCP 53 端口就会切断 DNS。大规模 Pod 滚动更新下，基于 IP 列表的 `iptables`/`ipset` 需向全节点增量刷表并存在同步滞后；Cilium 则将标签映射为 `24-bit` 整数 ID，同标签扩容触发 0 次策略重算，内核查表为 BPF Map $`O(1)`$ [[3]](https://docs.cilium.io/en/stable/internals/security-identities/)。
-- **云原生高频工单“DNS 偶发 5 s 超时”源于 `ndots:5` 查询放大与 `nf_conntrack` UDP 确认竞态叠加**。默认 `ndots:5` 使外部域名（如含 2 个点的 `api.example.com`）先遍历全部搜索域拼接。当含 1 个宿主机后缀共 4 条搜索域时，解析器会先跑 4 轮无效查询，单次双栈解析发出 10 个 UDP 包；仅 3 条集群默认后缀时也发出 8 个包 [[5]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) [[8]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)。glibc 同源端口并发发出的 `A` 与 `AAAA` 报文经随机 DNAT 分流至不同 CoreDNS 副本时，后到者在 `__nf_conntrack_confirm` 因源五元组冲突被丢弃（`insert_failed` 递增），客户端只能等待 5000 ms 超时重试 [[7]](https://github.com/weaveworks/weave/issues/3287)。
-- **`NodeLocal DNSCache` 监听本机 169.254.20.10，借 `NOTRACK` 免除连接跟踪并改走 TCP 回源**。`raw` 表对端口 53 标 `NOTRACK` 实现本地 0 跟踪，命中 30 s 缓存亚毫秒返回；未命中时自动升级 TCP 请求中心 CoreDNS，配合 `ndots:2` 削减 80% 废查询并根除竞态丢包 [[10]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。
-- **万 Pod 与 25 Gbps 加密环境下传统全量 `pcap` 难以胜任，eBPF 靠内核态过滤、`SKB_DROP_REASON` 与按需 `uprobe` 完成定界**。`pwru` 挂载数百内核网络函数直接输出丢包函数、netns 与调用栈 [[12]](https://github.com/cilium/pwru)；Linux 5.17+ `skb:kfree_skb` 低开销输出 `NETFILTER_DROP` 等枚举码 [[13]](https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h)；Cilium Hubble 在采集当刻注入 K8s 标签并写入节点级默认 4095 槽位的内存环形缓冲 [[14]](https://docs.cilium.io/en/stable/observability/hubble/)。
-- **严禁将 `pod_ip`、源端口或原始 URL 写入 Prometheus 标签，须坚持“低基数聚合指标 + 环形缓冲流日志”分层**。在 50 个微服务、400 条调用边、5 类状态码算例下，按 Workload 聚合恒占 2,000 条（0.2 万条）序列；混入源/目 `pod_ip` 后，在 2,500 Pod 规模下按 $`O(r^2)`$ 增至 500 万条，2 h 窗口发版一轮再翻 4 倍至 2,000 万条，直接耗尽 TSDB 内存 [[18]](https://prometheus.io/docs/practices/naming/)。
+- **标准 `NetworkPolicy` 存在三类常见隐患：缺控制器时静默失效、首条命中即翻转默认拒绝、基于 IP 列表的规则随扩缩容频繁刷表；生产隔离建议采用 `AdminNetworkPolicy` 搭配 Cilium `24-bit` 安全身份**。API Server 仅持久化 YAML，底层 CNI 缺策略控制器时规则零报错却完全不生效 [[1]](https://kubernetes.io/docs/concepts/services-networking/network-policies/)。Pod 出站一旦被 ≥1 条策略选中，漏放 UDP/TCP 53 端口就会切断 DNS。大规模 Pod 滚动更新下，基于 IP 列表的 `iptables`/`ipset` 需向全节点增量刷表并存在同步滞后；Cilium 则将标签映射为 `24-bit` 整数 ID，同标签扩容触发 0 次策略重算，内核查表为 BPF Map $`O(1)`$ [[2]](https://docs.cilium.io/en/stable/internals/security-identities/)。
+- **云原生高频工单“DNS 偶发 5 s 超时”源于 `ndots:5` 查询放大与 `nf_conntrack` UDP 确认竞态叠加**。默认 `ndots:5` 使外部域名（如含 2 个点的 `api.example.com`）先遍历全部搜索域拼接。当含 1 个宿主机后缀共 4 条搜索域时，解析器会先跑 4 轮无效查询，单次双栈解析发出 10 个 UDP 包；仅 3 条集群默认后缀时也发出 8 个包 [[3]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) [[4]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)。glibc 同源端口并发发出的 `A` 与 `AAAA` 报文经随机 DNAT 分流至不同 CoreDNS 副本时，后到者在 `__nf_conntrack_confirm` 因源五元组冲突被丢弃（`insert_failed` 递增），客户端只能等待 5000 ms 超时重试 [[5]](https://github.com/weaveworks/weave/issues/3287)。
+- **`NodeLocal DNSCache` 监听本机 169.254.20.10，借 `NOTRACK` 免除连接跟踪并改走 TCP 回源**。`raw` 表对端口 53 标 `NOTRACK` 实现本地 0 跟踪，命中 30 s 缓存亚毫秒返回；未命中时自动升级 TCP 请求中心 CoreDNS，配合 `ndots:2` 削减 80% 废查询并根除竞态丢包 [[6]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。
+- **万 Pod 与 25 Gbps 加密环境下传统全量 `pcap` 难以胜任，eBPF 靠内核态过滤、`SKB_DROP_REASON` 与按需 `uprobe` 完成定界**。`pwru` 挂载数百内核网络函数直接输出丢包函数、netns 与调用栈 [[7]](https://github.com/cilium/pwru)；Linux 5.17+ `skb:kfree_skb` 低开销输出 `NETFILTER_DROP` 等枚举码 [[8]](https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h)；Cilium Hubble 在采集当刻注入 K8s 标签并写入节点级默认 4095 槽位的内存环形缓冲 [[9]](https://docs.cilium.io/en/stable/observability/hubble/)。
+- **严禁将 `pod_ip`、源端口或原始 URL 写入 Prometheus 标签，须坚持“低基数聚合指标 + 环形缓冲流日志”分层**。在 50 个微服务、400 条调用边、5 类状态码算例下，按 Workload 聚合恒占 2,000 条（0.2 万条）序列；混入源/目 `pod_ip` 后，在 2,500 Pod 规模下按 $`O(r^2)`$ 增至 500 万条，2 h 窗口发版一轮再翻 4 倍至 2,000 万条，直接耗尽 TSDB 内存 [[10]](https://prometheus.io/docs/practices/naming/)。
 
 将全书四个核心维度落到云原生安全与可观测：连通与寻址厘清三级策略裁决顺序、DNS 搜索域拼接与瞬时 IP 向标签身份的映射；容量与排队核算 `ndots:5` 带来的数倍 QPS 放大、`nf_conntrack` 水位与高基数序列对 TSDB 内存的平方级增长；故障域与收敛消除策略误断解析、扩缩容规则同步滞后窗口与横向渗透风险；可观测与防护建立从 `conntrack -S`、`hubble observe`、`pwru` 到 `AdminNetworkPolicy` 与基数熔断的工程防线。
 
@@ -96,9 +96,9 @@ spec:
 
 ### 1.3 IP 集合震荡 vs Cilium eBPF `24-bit` 安全身份（Security Identity）
 
-传统主机防火墙方案将标签选择器解析为瞬时 Pod IP 列表，写入每台节点的 `iptables`（规则链线性遍历为 $`O(N)`$）或 `ipset` 哈希集合。其中 `ipset` 虽支持哈希匹配，且 Calico 文档指出大 IP 集下 `iptables + ipset` 的单次查表性能未必弱于 eBPF [[4]](https://docs.tigera.io/calico/latest/operations/ebpf/use-cases-ebpf)，但集合成员仍直接绑定瞬时 IP。大规模服务滚动发布或弹性扩容时，各节点守护进程需持续拉取 IP 增量刷表；同步滞后窗口内，新 Pod 发出的首包在下游节点可能因尚未入集而被误杀丢弃。
+传统主机防火墙方案将标签选择器解析为瞬时 Pod IP 列表，写入每台节点的 `iptables`（规则链线性遍历为 $`O(N)`$）或 `ipset` 哈希集合。其中 `ipset` 虽支持哈希匹配，且 Calico 文档指出大 IP 集下 `iptables + ipset` 的单次查表性能未必弱于 eBPF [[11]](https://docs.tigera.io/calico/latest/operations/ebpf/use-cases-ebpf)，但集合成员仍直接绑定瞬时 IP。大规模服务滚动发布或弹性扩容时，各节点守护进程需持续拉取 IP 增量刷表；同步滞后窗口内，新 Pod 发出的首包在下游节点可能因尚未入集而被误杀丢弃。
 
-Cilium 用 eBPF 安全身份（Security Identity）将访问控制与瞬时 `Pod IP` 解耦 [[3]](https://docs.cilium.io/en/stable/internals/security-identities/)：
+Cilium 用 eBPF 安全身份（Security Identity）将访问控制与瞬时 `Pod IP` 解耦 [[2]](https://docs.cilium.io/en/stable/internals/security-identities/)：
 
 1. **标签映射为 `24-bit` 整数 ID**：同组安全标签（如 `namespace=prod, app=checkout`）首个 Pod 启动时分配全局唯一 `24-bit` 整数 ID（如 42108）；后续从 1 扩容至 5,000 副本直接复用同一 ID，触发 0 次策略重算。
 2. **隧道头内嵌身份或 `ipcache` 查表**：VXLAN / Geneve 模式下源节点直接将 `24-bit` ID 写入 VNI 或 TLV 扩展头，跨机零反查传递真实源身份；直连路由模式则查本地 `cilium_ipcache` BPF 表映射。
@@ -108,7 +108,7 @@ Cilium 用 eBPF 安全身份（Security Identity）将访问控制与瞬时 `Pod
 
 ### 1.4 集群级访问控制：`AdminNetworkPolicy` 与 `BaselineAdminNetworkPolicy`（KEP-2091）
 
-标准 `NetworkPolicy` 属命名空间级对象（租户拥有 RBAC 时可自行删改）且不支持显式 `Deny`。SIG-Network `policy.networking.k8s.io`（KEP-2091）为此引入三级优先级漏斗补齐集群治理 [[2]](https://network-policy-api.sigs.k8s.io/api-overview/)。在 v1alpha1 版本中，它分为 `AdminNetworkPolicy` 与 `BaselineAdminNetworkPolicy` 两个对象；2025 年 10 月发布的 v1alpha2 按 NPEP-285 合并为单一 `ClusterNetworkPolicy`，通过 `tier` 字段区分 `Admin` 与 `Baseline` 两层，动作为 `Accept`/`Deny`/`Pass`：
+标准 `NetworkPolicy` 属命名空间级对象（租户拥有 RBAC 时可自行删改）且不支持显式 `Deny`。SIG-Network `policy.networking.k8s.io`（KEP-2091）为此引入三级优先级漏斗补齐集群治理 [[12]](https://network-policy-api.sigs.k8s.io/api-overview/)。在 v1alpha1 版本中，它分为 `AdminNetworkPolicy` 与 `BaselineAdminNetworkPolicy` 两个对象；2025 年 10 月发布的 v1alpha2 按 NPEP-285 合并为单一 `ClusterNetworkPolicy`，通过 `tier` 字段区分 `Admin` 与 `Baseline` 两层，动作为 `Accept`/`Deny`/`Pass`：
 
 1. **`Admin` 层强制策略（v1alpha1 `AdminNetworkPolicy` / v1alpha2 `ClusterNetworkPolicy` `tier: Admin`）**：仅集群管理员可配，支持 `Deny`（强封高危网段/租户边界，下层不可推翻）、`Allow`/`Accept`（保底放通监控与 CoreDNS 53 端口）与 `Pass`（下穿交由租户决定）。
 2. **命名空间 `NetworkPolicy`（租户自助微隔离）**：仅处理上层未命中或 `Pass` 的流量。
@@ -116,11 +116,11 @@ Cilium 用 eBPF 安全身份（Security Identity）将访问控制与瞬时 `Pod
 
 ## 第 2 章 · Kubernetes DNS 五秒延迟根因分析：ndots:5 放大、UDP conntrack 竞态与 NodeLocal DNSCache
 
-云原生排障史上最高频的网络工单莫过于：“容器调用外部 API 或内部服务时，P999 延迟每隔几分钟跳出精准的 5000 ms（5 s）或 10 s 毛刺；但查中心 CoreDNS 监控，平均耗时不到 2 ms 且 CPU 不足 20%。”这是 K8s 搜索域默认配置、glibc 双栈并发发包与 Linux Netfilter `nf_conntrack`“入口无锁查找、出口加锁确认”两阶段架构三者链式碰撞的结果 [[7]](https://github.com/weaveworks/weave/issues/3287) [[8]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)。
+云原生排障史上最高频的网络工单莫过于：“容器调用外部 API 或内部服务时，P999 延迟每隔几分钟跳出精准的 5000 ms（5 s）或 10 s 毛刺；但查中心 CoreDNS 监控，平均耗时不到 2 ms 且 CPU 不足 20%。”这是 K8s 搜索域默认配置、glibc 双栈并发发包与 Linux Netfilter `nf_conntrack`“入口无锁查找、出口加锁确认”两阶段架构三者链式碰撞的结果 [[5]](https://github.com/weaveworks/weave/issues/3287) [[4]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)。
 
 ### 2.1 第一重推手：`/etc/resolv.conf` 默认 `ndots:5` 的 5 倍查询流量放大
 
-查看默认 `dnsPolicy: ClusterFirst` 容器（如 `prod` 命名空间）内的 `/etc/resolv.conf` [[5]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)：
+查看默认 `dnsPolicy: ClusterFirst` 容器（如 `prod` 命名空间）内的 `/etc/resolv.conf` [[3]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)：
 
 ```bash
 $ kubectl exec -n prod deploy/checkout -- cat /etc/resolv.conf
@@ -129,7 +129,7 @@ nameserver 10.96.0.10
 options ndots:5
 ```
 
-按 `resolv.conf(5)` 规范 [[6]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)，`ndots:5` 规定：只要待解析域名所含句点 `.` 严格少于 5 个（且末尾无根句点 `.`），解析器就先依次拼接 `search` 列表的每个后缀查询，全部返回 `NXDOMAIN` 后才按裸域名查根域。Kubernetes 设 5（常规 Linux 默认 1）是为了兼容 `redis.data.svc` 等简写服务名，但对外部域名造成严重放大。以解析外部 `api.example.com`（含 2 个点，$`2 < 5`$）为例，glibc `getaddrinfo()` 发出的双栈请求序列为 [[8]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)：
+按 `resolv.conf(5)` 规范 [[13]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)，`ndots:5` 规定：只要待解析域名所含句点 `.` 严格少于 5 个（且末尾无根句点 `.`），解析器就先依次拼接 `search` 列表的每个后缀查询，全部返回 `NXDOMAIN` 后才按裸域名查根域。Kubernetes 设 5（常规 Linux 默认 1）是为了兼容 `redis.data.svc` 等简写服务名，但对外部域名造成严重放大。以解析外部 `api.example.com`（含 2 个点，$`2 < 5`$）为例，glibc `getaddrinfo()` 发出的双栈请求序列为 [[4]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)：
 
 1. 第 1–4 轮搜索域拼接：依次查 `api.example.com.{prod.svc.cluster.local, svc.cluster.local, cluster.local, ec2.internal}.` → 每轮并发发 `A` + `AAAA`（各 2 包，共 8 包）→ 全部返回 `NXDOMAIN`；
 2. 第 5 轮裸域名查根：`api.example.com.` → 并发发 `A` + `AAAA`（2 包）→ 拿到真实 IP。
@@ -140,7 +140,7 @@ options ndots:5
 
 ### 2.2 第二重推手：同源端口并发 `A/AAAA` 触发 Netfilter `nf_conntrack` 确认竞态
 
-将流量放大转化为精准 5000 ms（5 s）超时的主要原因，位于 glibc 套接字复用与内核 `net/netfilter/nf_conntrack_core.c` 的交互 [[7]](https://github.com/weaveworks/weave/issues/3287) [[9]](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)。
+将流量放大转化为精准 5000 ms（5 s）超时的主要原因，位于 glibc 套接字复用与内核 `net/netfilter/nf_conntrack_core.c` 的交互 [[5]](https://github.com/weaveworks/weave/issues/3287) [[14]](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)。
 
 glibc（2.9+）默认复用同一个 UDP socket（如源端口 48210），通过单次 `sendmmsg()`（glibc 2.14+）或连续两次 `send()`/`sendto()`，在同一微秒并发发出同四元组的 `A` 与 `AAAA` 请求包（`10.244.3.8:48210 -> 10.96.0.10:53`）。而 Netfilter 连接跟踪采用“入口乐观创建、出口加锁确认”的两阶段设计（见 [NET-05](./05-linux-netstack.md)）：报文入 `PREROUTING` 时仅挂载未确认（unconfirmed）临时 `nf_conn`，直到离开 `POSTROUTING` 时才调 `__nf_conntrack_confirm()` 写入全局哈希表。多核并行处理这两包时，竞态按以下五步展开（对应图 5 的七条交互）：
 
@@ -148,11 +148,11 @@ glibc（2.9+）默认复用同一个 UDP socket（如源端口 48210），通过
 2. **随机 DNAT 分流至不同副本**：两包独立匹配转发规则（见 [NET-15](./15-k8s-service-ebpf.md)），`Packet A` 被 DNAT 至 CoreDNS 副本 `.11`（`10.244.1.11:53`），而 `Packet AAAA` 被 DNAT 至副本 `.12`（`10.244.2.12:53`）；
 3. **先到者确认入表**：`Packet A` 先抵 `POSTROUTING`，`__nf_conntrack_confirm()` 注册正向元组与回复源 `10.244.1.11:53` 并送达 `.11`；
 4. **后到者冲突被丢弃（`insert_failed`）**：几微秒后 `Packet AAAA` 请求确认，发现正向五元组已被抢注且自身期望回复源 `10.244.2.12:53` 与表中记录冲突，5.6 之前的内核无法合并，于是返回 `NF_DROP` 静默丢包并累加 `insert_failed`；
-5. **客户端等待 5000 ms**：副本 `.11` 毫秒级回了 `A` 记录，但 `getaddrinfo()` 需收齐 `A` 与 `AAAA` 才返回，只能等待默认 `timeout:5`（整 5000 ms）超时重试；而 CoreDNS 从未见过被宿主机丢弃的 `AAAA` 包 [[7]](https://github.com/weaveworks/weave/issues/3287)。
+5. **客户端等待 5000 ms**：副本 `.11` 毫秒级回了 `A` 记录，但 `getaddrinfo()` 需收齐 `A` 与 `AAAA` 才返回，只能等待默认 `timeout:5`（整 5000 ms）超时重试；而 CoreDNS 从未见过被宿主机丢弃的 `AAAA` 包 [[5]](https://github.com/weaveworks/weave/issues/3287)。
 
 ![同源端口并发 A 与 AAAA 报文撞上连接跟踪确认竞态](assets/17-netpol-ebpf-observability/fig-05.svg)
 
-早期内核合入的 `nf_ct_resolve_clash`（Linux 4.19+）仅能合并正反向元组完全相同的条目；直至 Linux 5.6（commit `6a757c07e51f`）才新增 `nf_ct_resolve_clash_harder`（`IPS_NAT_CLASH`） [[9]](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)，在正向冲突但回复元组不同时仅插入 1 s 短超时回复条目以放行后到包。但在低于 5.6 的旧内核、SNAT 回复元组冲突或高并发连接跟踪表压力下，该竞态丢包仍会出现。在宿主机执行以下命令即可取证，观察各核 `insert_failed` 是否非零且随流量递增：
+早期内核合入的 `nf_ct_resolve_clash`（Linux 4.19+）仅能合并正反向元组完全相同的条目；直至 Linux 5.6（commit `6a757c07e51f`）才新增 `nf_ct_resolve_clash_harder`（`IPS_NAT_CLASH`） [[14]](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)，在正向冲突但回复元组不同时仅插入 1 s 短超时回复条目以放行后到包。但在低于 5.6 的旧内核、SNAT 回复元组冲突或高并发连接跟踪表压力下，该竞态丢包仍会出现。在宿主机执行以下命令即可取证，观察各核 `insert_failed` 是否非零且随流量递增：
 
 ```bash
 $ sudo conntrack -S
@@ -162,7 +162,7 @@ cpu=1   found=2510442 invalid=98  ignore=9011230 insert=0 insert_failed=412 drop
 
 ### 2.3 客户端应急缓解参数与 Alpine `musl` 解析器差异
 
-存量集群未部署节点缓存前，可通过 Pod `spec.dnsConfig` 拆解并发竞态链条 [[5]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) [[6]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)：
+存量集群未部署节点缓存前，可通过 Pod `spec.dnsConfig` 拆解并发竞态链条 [[3]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) [[13]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)：
 
 ```yaml
 spec:
@@ -178,14 +178,14 @@ spec:
       - name: single-request-reopen
 ```
 
-1. **`ndots:2`（削减 80% 外部废查询）**：含 ≥2 个点的外部域名直接查根，单次双栈解析从 10 个包降至 2 个包 [[8]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)；集群跨命名空间调用统一写 `<svc>.<ns>`（1 个点 $`< 2`$）或完整 FQDN。
-2. **`single-request-reopen` / `single-request`**：串行发送或换新源端口重发 `A` 与 `AAAA`，避开同源五元组并发确认碰撞 [[6]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)。
+1. **`ndots:2`（削减 80% 外部废查询）**：含 ≥2 个点的外部域名直接查根，单次双栈解析从 10 个包降至 2 个包 [[4]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)；集群跨命名空间调用统一写 `<svc>.<ns>`（1 个点 $`< 2`$）或完整 FQDN。
+2. **`single-request-reopen` / `single-request`**：串行发送或换新源端口重发 `A` 与 `AAAA`，避开同源五元组并发确认碰撞 [[13]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)。
 3. **`use-vc`（强制 TCP 53）**：三次握手首包 `SYN` 即完成 `nf_conntrack` 注册，后续查询段无竞态，代价是多 1 个 RTT 握手。
-4. **Alpine `musl` 与 `autopath` 局限**：Alpine 基础镜像的 `musl libc` 完全忽略 `single-request-reopen` 与 `use-vc` 且全并发查询；CoreDNS `autopath` 插件 [[11]](https://coredns.io/plugins/kubernetes/) 虽可在服务端代追搜索域，但需全量 Watch Pod IP 消耗较多内存。因此集群级治本仍需下沉至宿主机本地缓存。
+4. **Alpine `musl` 与 `autopath` 局限**：Alpine 基础镜像的 `musl libc` 完全忽略 `single-request-reopen` 与 `use-vc` 且全并发查询；CoreDNS `autopath` 插件 [[15]](https://coredns.io/plugins/kubernetes/) 虽可在服务端代追搜索域，但需全量 Watch Pod IP 消耗较多内存。因此集群级治本仍需下沉至宿主机本地缓存。
 
 ### 2.4 根治架构：`NodeLocal DNSCache`（169.254.20.10 `NOTRACK` + TCP 回源）
 
-Kubernetes `NodeLocal DNSCache`（KEP-1024）以 DaemonSet 在每台节点创建虚口 `nodelocaldns`，并监听链路本地网段 169.254.0.0/16 中的自定义地址（常用示例 169.254.20.10）。在 `iptables` 模式下，它还可同时监听 `kube-dns` ClusterIP（如 10.96.0.10）无感接管存量 Pod [[10]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。
+Kubernetes `NodeLocal DNSCache`（KEP-1024）以 DaemonSet 在每台节点创建虚口 `nodelocaldns`，并监听链路本地网段 169.254.0.0/16 中的自定义地址（常用示例 169.254.20.10）。在 `iptables` 模式下，它还可同时监听 `kube-dns` ClusterIP（如 10.96.0.10）无感接管存量 Pod [[6]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。
 
 ![本地 DNS 缓存借 NOTRACK 免除跟踪并改走 TCP 回源](assets/17-netpol-ebpf-observability/fig-06.svg)
 
@@ -201,7 +201,7 @@ $ sudo iptables -t raw -S | grep 169.254.20.10
 
 本机直达无需随机 DNAT，产生 0 条连接跟踪与 0 次确认锁竞争；命中本地缓存（默认成功 TTL 30 s，`NXDOMAIN` 缓存 5 s）可在亚毫秒（< 0.5 ms）内返回。
 
-2. **未命中查询自动升级 TCP 回源**：Corefile 默认启用 `force_tcp`，复用 TCP 长连接池请求中心 `kube-dns`（`10.96.0.10:53`） [[10]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)，既消除跨机 UDP DNAT 竞态，又借 TCP 快速重传抵御微突发（见 [NET-09](./09-microburst-kernel-bypass.md)）半路丢包。
+2. **未命中查询自动升级 TCP 回源**：Corefile 默认启用 `force_tcp`，复用 TCP 长连接池请求中心 `kube-dns`（`10.96.0.10:53`） [[6]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)，既消除跨机 UDP DNAT 竞态，又借 TCP 快速重传抵御微突发（见 [NET-09](./09-microburst-kernel-bypass.md)）半路丢包。
 
 ## 第 3 章 · 为什么传统抓包在万 Pod 集群失灵，eBPF 如何做零侵入内核追踪
 
@@ -209,13 +209,13 @@ $ sudo iptables -t raw -S | grep 169.254.20.10
 
 ### 3.1 传统 `tcpdump` 全量抓包在云原生环境的三重失灵
 
-1. **瞬时容器 IP 快速复用致取证失真**：HPA 弹性与批处理混部下 Pod 寿命常以分钟计，日志报出的故障地址 10.244.8.19 在 10 min 后早已销毁并分给其他命名空间团队；脱离采集当刻 K8s 标签绑定的裸 IP 五元组无法还原现场 [[14]](https://docs.cilium.io/en/stable/observability/hubble/)。
-2. **25 Gbps 高带宽下 `AF_PACKET` 拷贝丢帧**：匹配帧需跨内核/用户态拷贝写盘，25 Gbps 满载节点（大包超 `2 Mpps`，小包 `10+ Mpps`）全量抓包容易打满单核软中断并触发缓冲区 `packets dropped by kernel` [[15]](https://www.brendangregg.com/bpf-performance-tools-book.html)。
+1. **瞬时容器 IP 快速复用致取证失真**：HPA 弹性与批处理混部下 Pod 寿命常以分钟计，日志报出的故障地址 10.244.8.19 在 10 min 后早已销毁并分给其他命名空间团队；脱离采集当刻 K8s 标签绑定的裸 IP 五元组无法还原现场 [[9]](https://docs.cilium.io/en/stable/observability/hubble/)。
+2. **25 Gbps 高带宽下 `AF_PACKET` 拷贝丢帧**：匹配帧需跨内核/用户态拷贝写盘，25 Gbps 满载节点（大包超 `2 Mpps`，小包 `10+ Mpps`）全量抓包容易打满单核软中断并触发缓冲区 `packets dropped by kernel` [[16]](https://www.brendangregg.com/bpf-performance-tools-book.html)。
 3. **协议栈静默丢包黑盒与 mTLS 密文盲区**：`tcpdump` 仅驻留设备收发边缘，当 `SYN` 进了 `eth0` 却未出 `veth` 时，难以区分是在 `rp_filter`、`nf_conntrack`、路由缺失还是 Socket 队列溢出；开启 TLS 1.3 或服务网格 mTLS（见 [NET-16](./16-gateway-service-mesh.md)）后载荷更是密文。
 
 ![高吞吐集群全量抓包严重丢帧，eBPF 内核态过滤直击丢包点](assets/17-netpol-ebpf-observability/fig-07.svg)
 
-解决思路是将观测下沉至内核态就地过滤、逐函数追踪 `sk_buff` 生命周期与套接字/加密库事件提取 [[15]](https://www.brendangregg.com/bpf-performance-tools-book.html)。
+解决思路是将观测下沉至内核态就地过滤、逐函数追踪 `sk_buff` 生命周期与套接字/加密库事件提取 [[16]](https://www.brendangregg.com/bpf-performance-tools-book.html)。
 
 ![五层 eBPF 观测钩子贯通从网卡驱动到加密前明文全路径](assets/17-netpol-ebpf-observability/fig-08.svg)
 
@@ -223,13 +223,13 @@ $ sudo iptables -t raw -S | grep 169.254.20.10
 
 Linux 内核围绕 `struct sk_buff`（`skb`）提供了 `7×24` 常驻监控（`skb:kfree_skb`）与现场交互追踪（`pwru`）两类工具：
 
-1. **常驻低开销丢包枚举 `skb:kfree_skb`（Linux 5.17+）**：内核正常消费报文调 `consume_skb()`，异常丢弃则统一调 `kfree_skb_reason()` [[13]](https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h)。Linux 5.17+（至 6.x 扩充超 80 项）引入 `enum skb_drop_reason` 直接输出语义原因码。常见枚举包括 `SKB_DROP_REASON_NETFILTER_DROP`（防火墙/连接跟踪拦截）、`NO_SOCKET`（端口无监听，见 [NET-15](./15-k8s-service-ebpf.md)）、`SOCKET_RCVBUFF`（接收缓冲溢出，见 [NET-05](./05-linux-netstack.md)）、`IP_RPFILTER`（反向路径校验失败，见 [NET-02](./02-ip-routing-ecmp.md)）以及 `BPF_CGROUP_EGRESS`/`TC_INGRESS`（eBPF 策略拒绝）。因仅在丢包慢路径触发，正常百万 pps 转发无额外开销，一行 `bpftrace` 即可实时聚合：
+1. **常驻低开销丢包枚举 `skb:kfree_skb`（Linux 5.17+）**：内核正常消费报文调 `consume_skb()`，异常丢弃则统一调 `kfree_skb_reason()` [[8]](https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h)。Linux 5.17+（至 6.x 扩充超 80 项）引入 `enum skb_drop_reason` 直接输出语义原因码。常见枚举包括 `SKB_DROP_REASON_NETFILTER_DROP`（防火墙/连接跟踪拦截）、`NO_SOCKET`（端口无监听，见 [NET-15](./15-k8s-service-ebpf.md)）、`SOCKET_RCVBUFF`（接收缓冲溢出，见 [NET-05](./05-linux-netstack.md)）、`IP_RPFILTER`（反向路径校验失败，见 [NET-02](./02-ip-routing-ecmp.md)）以及 `BPF_CGROUP_EGRESS`/`TC_INGRESS`（eBPF 策略拒绝）。因仅在丢包慢路径触发，正常百万 pps 转发无额外开销，一行 `bpftrace` 即可实时聚合：
 
 ```bash
 $ sudo bpftrace -e 'tracepoint:skb:kfree_skb { @[ args->reason ] = count(); }'
 ```
 
-2. **交互式全路径追踪 `pwru`（Packet, Where Are You?）**：针对跨多个 `netns`、多层隧道与 NAT 的静默黑洞，Cilium `pwru` 扫描内核 BTF 符号表，用 `kprobe.multi`/`fentry` 批量挂载数百个含 `struct sk_buff *` 参数的内核函数，并将过滤表达式编译进探针入口 [[12]](https://github.com/cilium/pwru)：
+2. **交互式全路径追踪 `pwru`（Packet, Where Are You?）**：针对跨多个 `netns`、多层隧道与 NAT 的静默黑洞，Cilium `pwru` 扫描内核 BTF 符号表，用 `kprobe.multi`/`fentry` 批量挂载数百个含 `struct sk_buff *` 参数的内核函数，并将过滤表达式编译进探针入口 [[7]](https://github.com/cilium/pwru)：
 
 ```bash
 $ sudo pwru --output-tuple --output-skb --output-meta 'src host 10.244.1.8 and dst port 3306 and tcp[tcpflags] & tcp-syn != 0'
@@ -246,7 +246,7 @@ SKB                CPU PROCESS          NETNS      IFACE       TUPLE            
 
 ### 3.3 流级身份富化、TCP 状态遥测与按需明文捕获：Hubble、Tetragon 与 `uprobe`
 
-1. **采集当刻绑定 K8s 身份的环形缓冲流观测（Cilium Hubble）**：复用 `XDP`/`tc` 数据面钩子，在转发或丢弃时经内核事件通道将数十字节摘要送入节点 `cilium-agent` 的用户态环形缓冲，就地关联 `Namespace/Pod`、Workload 与 `24-bit` 身份 ID [[14]](https://docs.cilium.io/en/stable/observability/hubble/)。节点级容量参数 `hubble-event-buffer-capacity` 默认为 4095 槽位，配置值须满足 $`2^i - 1`$（如 16383/65535，传入 4096 或 65536 会被拒绝）：
+1. **采集当刻绑定 K8s 身份的环形缓冲流观测（Cilium Hubble）**：复用 `XDP`/`tc` 数据面钩子，在转发或丢弃时经内核事件通道将数十字节摘要送入节点 `cilium-agent` 的用户态环形缓冲，就地关联 `Namespace/Pod`、Workload 与 `24-bit` 身份 ID [[9]](https://docs.cilium.io/en/stable/observability/hubble/)。节点级容量参数 `hubble-event-buffer-capacity` 默认为 4095 槽位，配置值须满足 $`2^i - 1`$（如 16383/65535，传入 4096 或 65536 会被拒绝）：
 
 ```bash
 $ hubble observe --namespace prod --verdict DROPPED --last 5
@@ -254,16 +254,16 @@ Dec  2 07:14:22.418: prod/checkout-api-6d8f9b-x2k (ID:42108) -> kube-system/core
 Dec  2 07:14:22.418: prod/checkout-api-6d8f9b-x2k:54190 (ID:42108) -> 169.254.169.254:80 (world) policy-verdict:AdminNetworkPolicy EGRESS DENIED (TCP SYN)
 ```
 
-2. **免抓包 TCP 传输遥测（`tcp_retransmit_skb` 与 Tetragon）**：挂载 `tracepoint:tcp:tcp_retransmit_skb`、`sock:inet_sock_set_state` 或用 Tetragon 追踪 `tcp_connect` 等内核网络事件 [[16]](https://tetragon.io/docs/use-cases/network-observability/)，直接从内核 `struct tcp_sock` 提取平滑时延 `srtt_us`、重传数 `total_retrans` 与容器进程链。
-3. **授权排障下的 mTLS 加密前明文捕获（`uprobe`）**：CNCF Pixie、eCapture 等在用户态动态库 OpenSSL `SSL_write`/`SSL_read` 或静态编译 Go 标准库 `crypto/tls.(*Conn).Write`/`Read` 符号处挂载 `uprobe`/`uretprobe`，直接读取加密前/解密后的明文缓冲区 [[17]](https://docs.px.dev/about-pixie/data-sources/)。因每次调用陷入内核会带来微秒级额外开销且涉及敏感载荷，TLS `uprobe` 不应 `7×24` 全网常驻，仅限 RBAC 审批下对单故障实例限时采样后即刻卸载。
+2. **免抓包 TCP 传输遥测（`tcp_retransmit_skb` 与 Tetragon）**：挂载 `tracepoint:tcp:tcp_retransmit_skb`、`sock:inet_sock_set_state` 或用 Tetragon 追踪 `tcp_connect` 等内核网络事件 [[17]](https://tetragon.io/docs/use-cases/network-observability/)，直接从内核 `struct tcp_sock` 提取平滑时延 `srtt_us`、重传数 `total_retrans` 与容器进程链。
+3. **授权排障下的 mTLS 加密前明文捕获（`uprobe`）**：CNCF Pixie、eCapture 等在用户态动态库 OpenSSL `SSL_write`/`SSL_read` 或静态编译 Go 标准库 `crypto/tls.(*Conn).Write`/`Read` 符号处挂载 `uprobe`/`uretprobe`，直接读取加密前/解密后的明文缓冲区 [[18]](https://docs.px.dev/about-pixie/data-sources/)。因每次调用陷入内核会带来微秒级额外开销且涉及敏感载荷，TLS `uprobe` 不应 `7×24` 全网常驻，仅限 RBAC 审批下对单故障实例限时采样后即刻卸载。
 
 ## 第 4 章 · 云原生可观测性的高基数问题（High Cardinality）：Pod IP 与源端口耗尽时序库内存
 
-拿到 eBPF 采集的精细五元组网络遥测后，常见的架构误区是把 `src_pod_ip`、`dst_pod_ip`、`pod_name` 甚至临时源端口 `src_port` 原封不动塞进 Prometheus 指标标签（Labels），结果在集群第一次大促扩容或全量滚动发版时就把监控系统内存耗尽并触发 OOM [[18]](https://prometheus.io/docs/practices/naming/)。相关时序建模规范亦可对照 [SRE-RunBook SRE-05 / SRE-21](https://zyaochen.github.io/sre-runbook/21-cloud-native-observability/)。
+拿到 eBPF 采集的精细五元组网络遥测后，常见的架构误区是把 `src_pod_ip`、`dst_pod_ip`、`pod_name` 甚至临时源端口 `src_port` 原封不动塞进 Prometheus 指标标签（Labels），结果在集群第一次大促扩容或全量滚动发版时就把监控系统内存耗尽并触发 OOM [[10]](https://prometheus.io/docs/practices/naming/)。相关时序建模规范亦可对照 [SRE-RunBook SRE-05 / SRE-21](https://zyaochen.github.io/sre-runbook/21-cloud-native-observability/)。
 
 ### 4.1 平方级笛卡尔积膨胀：为什么 `pod_ip` 与滚动发版会快速耗尽 TSDB 内存
 
-在 Prometheus / VictoriaMetrics 等时序数据库（TSDB）中，同一个指标名下任意一个标签键值对的微小差异，都会在内存索引中开辟一条全新的活跃时间序列（Active Time Series） [[18]](https://prometheus.io/docs/practices/naming/)。总活跃时间序列数等于各标签维度基数（独特取值个数）的乘积，而非相加。
+在 Prometheus / VictoriaMetrics 等时序数据库（TSDB）中，同一个指标名下任意一个标签键值对的微小差异，都会在内存索引中开辟一条全新的活跃时间序列（Active Time Series） [[10]](https://prometheus.io/docs/practices/naming/)。总活跃时间序列数等于各标签维度基数（独特取值个数）的乘积，而非相加。
 
 构建一个贴近真实生产规模的示意算例进行定量复算：假设集群运行着 50 个微服务（Workload），平均每个微服务调用 8 个上下游依赖，全网共计 400 条有向服务调用边；每条调用边统计 5 类状态码维度（如 `2xx`、`3xx`、`4xx`、`5xx` 与 `grpc_error`）。对比两种标签设计方案随单服务副本数 $`r`$ 增长时的序列走势：
 
@@ -291,7 +291,7 @@ $$
 
 ### 4.2 聚合指标（Metrics）与环形缓冲流日志（Flow Logs）的分层原则
 
-治理高基数问题的正确方法是按回答问题的粒度将全量时序指标与按需明细流日志在采集端分流 [[14]](https://docs.cilium.io/en/stable/observability/hubble/) [[18]](https://prometheus.io/docs/practices/naming/)：
+治理高基数问题的正确方法是按回答问题的粒度将全量时序指标与按需明细流日志在采集端分流 [[9]](https://docs.cilium.io/en/stable/observability/hubble/) [[10]](https://prometheus.io/docs/practices/naming/)：
 
 | 遥测模态 | 允许携带的维度标签 | 严禁混入的高危维度 | 存储引擎与保留策略 | 承担的排障职责 |
 |---|---|---|---|---|
@@ -346,41 +346,40 @@ hubble:
 
 [1] Kubernetes Documentation. Network Policies — Default Behavior, PodSelector and Egress Rules (2025) [https://kubernetes.io/docs/concepts/services-networking/network-policies/](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 
-[2] Kubernetes SIG-Network. Network Policy API — API Object Overview (ClusterNetworkPolicy / KEP-2091) (2025) [https://network-policy-api.sigs.k8s.io/api-overview/](https://network-policy-api.sigs.k8s.io/api-overview/)
+[2] Cilium Documentation. Security Identities (2025) [https://docs.cilium.io/en/stable/internals/security-identities/](https://docs.cilium.io/en/stable/internals/security-identities/)
 
-[3] Cilium Documentation. Security Identities (2025) [https://docs.cilium.io/en/stable/internals/security-identities/](https://docs.cilium.io/en/stable/internals/security-identities/)
+[3] Kubernetes Documentation. DNS for Services and Pods — Pod DNS Policy and ndots Configuration (2025) [https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 
-[4] Project Calico Documentation. eBPF use cases (2025) [https://docs.tigera.io/calico/latest/operations/ebpf/use-cases-ebpf](https://docs.tigera.io/calico/latest/operations/ebpf/use-cases-ebpf)
+[4] Marco Pracucci. Kubernetes pods /etc/resolv.conf ndots:5 option and why it may negatively affect your application performances (pracucci.com, 2018) [https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)
 
-[5] Kubernetes Documentation. DNS for Services and Pods — Pod DNS Policy and ndots Configuration (2025) [https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+[5] Martynas Pumputis et al. DNS lookup timeouts due to races in conntrack (weaveworks/weave#3287, 2018) [https://github.com/weaveworks/weave/issues/3287](https://github.com/weaveworks/weave/issues/3287)
 
-[6] Linux man-pages Project. resolv.conf(5) — Resolver Configuration File (ndots, single-request-reopen, use-vc) (2024) [https://man7.org/linux/man-pages/man5/resolv.conf.5.html](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
+[6] Kubernetes Documentation. Using NodeLocal DNSCache in Kubernetes Clusters (KEP-1024) (2025) [https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
 
-[7] Martynas Pumputis et al. DNS lookup timeouts due to races in conntrack (weaveworks/weave#3287, 2018) [https://github.com/weaveworks/weave/issues/3287](https://github.com/weaveworks/weave/issues/3287)
+[7] Cilium Project. pwru (Packet, Where Are You?) — eBPF-based Linux Kernel Networking Debugger (2025) [https://github.com/cilium/pwru](https://github.com/cilium/pwru)
 
-[8] Marco Pracucci. Kubernetes pods /etc/resolv.conf ndots:5 option and why it may negatively affect your application performances (pracucci.com, 2018) [https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)
+[8] Linux Kernel Source. include/net/dropreason-core.h — enum skb_drop_reason (Linux 5.17+) [https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h](https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h)
 
-[9] Linux Kernel Source. net/netfilter/nf_conntrack_core.c — __nf_conntrack_confirm and nf_ct_resolve_clash [https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)
+[9] Cilium Documentation. Network Observability with Hubble (2025) [https://docs.cilium.io/en/stable/observability/hubble/](https://docs.cilium.io/en/stable/observability/hubble/)
 
-[10] Kubernetes Documentation. Using NodeLocal DNSCache in Kubernetes Clusters (KEP-1024) (2025) [https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)
+[10] Prometheus Documentation. Metric and Label Naming (2025) [https://prometheus.io/docs/practices/naming/](https://prometheus.io/docs/practices/naming/)
 
-[11] CoreDNS Authors. CoreDNS Kubernetes Plugin and Autopath (2025) [https://coredns.io/plugins/kubernetes/](https://coredns.io/plugins/kubernetes/)
+[11] Project Calico Documentation. eBPF use cases (2025) [https://docs.tigera.io/calico/latest/operations/ebpf/use-cases-ebpf](https://docs.tigera.io/calico/latest/operations/ebpf/use-cases-ebpf)
 
-[12] Cilium Project. pwru (Packet, Where Are You?) — eBPF-based Linux Kernel Networking Debugger (2025) [https://github.com/cilium/pwru](https://github.com/cilium/pwru)
+[12] Kubernetes SIG-Network. Network Policy API — API Object Overview (ClusterNetworkPolicy / KEP-2091) (2025) [https://network-policy-api.sigs.k8s.io/api-overview/](https://network-policy-api.sigs.k8s.io/api-overview/)
 
-[13] Linux Kernel Source. include/net/dropreason-core.h — enum skb_drop_reason (Linux 5.17+) [https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h](https://github.com/torvalds/linux/blob/master/include/net/dropreason-core.h)
+[13] Linux man-pages Project. resolv.conf(5) — Resolver Configuration File (ndots, single-request-reopen, use-vc) (2024) [https://man7.org/linux/man-pages/man5/resolv.conf.5.html](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)
 
-[14] Cilium Documentation. Network Observability with Hubble (2025) [https://docs.cilium.io/en/stable/observability/hubble/](https://docs.cilium.io/en/stable/observability/hubble/)
+[14] Linux Kernel Source. net/netfilter/nf_conntrack_core.c — __nf_conntrack_confirm and nf_ct_resolve_clash [https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)
 
-[15] Brendan Gregg. BPF Performance Tools: Linux System and Application Observability (Addison-Wesley, 2019) [https://www.brendangregg.com/bpf-performance-tools-book.html](https://www.brendangregg.com/bpf-performance-tools-book.html)
+[15] CoreDNS Authors. CoreDNS Kubernetes Plugin and Autopath (2025) [https://coredns.io/plugins/kubernetes/](https://coredns.io/plugins/kubernetes/)
 
-[16] Cilium Project. Tetragon Documentation — Network Observability (TCP Connect Tracing) (2025) [https://tetragon.io/docs/use-cases/network-observability/](https://tetragon.io/docs/use-cases/network-observability/)
-[17] CNCF Pixie Project. Data Sources — Protocol Tracing and OpenSSL / Go TLS (2024) [https://docs.px.dev/about-pixie/data-sources/](https://docs.px.dev/about-pixie/data-sources/)
+[16] Brendan Gregg. BPF Performance Tools: Linux System and Application Observability (Addison-Wesley, 2019) [https://www.brendangregg.com/bpf-performance-tools-book.html](https://www.brendangregg.com/bpf-performance-tools-book.html)
 
-[18] Prometheus Documentation. Metric and Label Naming (2025) [https://prometheus.io/docs/practices/naming/](https://prometheus.io/docs/practices/naming/)
+[17] Cilium Project. Tetragon Documentation — Network Observability (TCP Connect Tracing) (2025) [https://tetragon.io/docs/use-cases/network-observability/](https://tetragon.io/docs/use-cases/network-observability/)
+
+[18] CNCF Pixie Project. Data Sources — Protocol Tracing and OpenSSL / Go TLS (2024) [https://docs.px.dev/about-pixie/data-sources/](https://docs.px.dev/about-pixie/data-sources/)
 
 ---
 
 上一篇：[NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md) · [目录](./README.md) · 下一篇：[NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](./18-ai-collective-traffic.md)
-
-

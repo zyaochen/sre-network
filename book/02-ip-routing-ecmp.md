@@ -6,15 +6,15 @@
 
 ## 核心结论
 
-- **控制面比管理距离（AD），转发面只认掩码长度**。BGP、OSPF 与静态路由仅在前缀与掩码完全相同时竞争进入路由信息库（RIB）。下发到转发信息库（FIB）后，硬件 TCAM 与内核 LC-trie 只执行最长前缀匹配（LPM）[[3]](https://datatracker.ietf.org/doc/html/rfc4632) [[4]](https://datatracker.ietf.org/doc/html/rfc1812)。即便管理距离更高，更细的 `/25` 在转发面仍会压过管理距离 20 的 `/24`，例如 2019 年路由泄露中 `/21` 明细压过了 `/20` 聚合前缀 [[18]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。
-- **`mtr` 中间跳丢包不等于业务丢包，先看末跳是否为 0%**。路由器转发面由 ASIC 线速直通，而 `TTL` 归 0 的 ICMP `Time Exceeded` 需上送控制面 CPU 生成，常被控制面保护（CoPP）限速丢弃 [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)。末跳 0% 丢包即可排除中间跳转发故障。
+- **控制面比管理距离（AD），转发面只认掩码长度**。BGP、OSPF 与静态路由仅在前缀与掩码完全相同时竞争进入路由信息库（RIB）。下发到转发信息库（FIB）后，硬件 TCAM 与内核 LC-trie 只执行最长前缀匹配（LPM）[[1]](https://datatracker.ietf.org/doc/html/rfc4632) [[2]](https://datatracker.ietf.org/doc/html/rfc1812)。即便管理距离更高，更细的 `/25` 在转发面仍会压过管理距离 20 的 `/24`，例如 2019 年路由泄露中 `/21` 明细压过了 `/20` 聚合前缀 [[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。
+- **`mtr` 中间跳丢包不等于业务丢包，先看末跳是否为 0%**。路由器转发面由 ASIC 线速直通，而 `TTL` 归 0 的 ICMP `Time Exceeded` 需上送控制面 CPU 生成，常被控制面保护（CoPP）限速丢弃 [[4]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)。末跳 0% 丢包即可排除中间跳转发故障。
 - **主路由表只是 32766 号规则，策略路由在它之前截断选路**。Linux 按 `ip rule` 优先级从 0（`local` 表 255）向 32766（`main` 表 254）和 32767（`default` 表 253）顺序查表（见 [ip-rule(8)](https://man7.org/linux/man-pages/man8/ip-rule.8.html)）。多网卡「源进源出」与 Cilium/Istio `fwmark` 透明拦截均通过在 32766 之前插入高优规则实现。
-- **ECMP 不等于流量均分，单路摘除会引发 93.75% 哈希重排**。16 条等价路径承载 8 条大象流的碰撞概率达 87.92%，扩至 64 条仍有 36.6%。传统取模在 16 路故障 1 路时会重排 $`15/16 = 93.75\%`$ 存量流，需开启四层五元组哈希并配合 Linux 5.13 弹性下一跳组（如 128 个哈希桶）将迁移流压至 6.25% [[11]](https://datatracker.ietf.org/doc/html/rfc2992) [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
-- **大规模网络里非对称路由是常态，`rp_filter=1` 与有状态防火墙是两类常见拦截点**。Linux 反向路径过滤实际生效值取 `max(conf.all.rp_filter, conf.<iface>.rp_filter)` [[9]](https://docs.kernel.org/networking/ip-sysctl.html)。多网卡或 BGP 节点须显式设为松散模式 2，隧道与 DSR 节点设为 0 [[15]](https://datatracker.ietf.org/doc/html/rfc3704)。
+- **ECMP 不等于流量均分，单路摘除会引发 93.75% 哈希重排**。16 条等价路径承载 8 条大象流的碰撞概率达 87.92%，扩至 64 条仍有 36.6%。传统取模在 16 路故障 1 路时会重排 $`15/16 = 93.75\%`$ 存量流，需开启四层五元组哈希并配合 Linux 5.13 弹性下一跳组（如 128 个哈希桶）将迁移流压至 6.25% [[5]](https://datatracker.ietf.org/doc/html/rfc2992) [[6]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
+- **大规模网络里非对称路由是常态，`rp_filter=1` 与有状态防火墙是两类常见拦截点**。Linux 反向路径过滤实际生效值取 `max(conf.all.rp_filter, conf.<iface>.rp_filter)` [[7]](https://docs.kernel.org/networking/ip-sysctl.html)。多网卡或 BGP 节点须显式设为松散模式 2，隧道与 DSR 节点设为 0 [[8]](https://datatracker.ietf.org/doc/html/rfc3704)。
 
 本篇围绕四个网络运维维度补齐跨子网转发机制。连通与寻址拆解 FIB 最长前缀匹配、`ip rule` 多表与双栈选路；容量与排队量化 ECMP 大象流极化导致局部上联打满的概率；故障域与收敛评估明细路由泄露的影响半径与下一跳摘除重排比例；可观测与防护给出 `ip route get`、`nstat`、Paris `traceroute` / `mtr` 与前缀长度校验机制判据。
 
-数据包进入 Linux 三层栈（`ip_rcv` → `ip_route_input_noref`）后依次经过 5 步 [[1]](https://datatracker.ietf.org/doc/html/rfc791) [[9]](https://docs.kernel.org/networking/ip-sysctl.html)。第 1 步沿 `ip rule` 从 0 经自定义规则查至 32766 主表；第 2 步在对应路由表的 LC-trie 中按最长前缀比对掩码（`/32` 优先于 `/25` 与 `/24`）；第 3 步在多路径路由下按哈希策略执行 ECMP 选定唯一 `nexthop`。随后第 4 步由 `fib_validate_source` 结合出接口执行反向路径校验（`rp_filter = 0 / 1 / 2`）；第 5 步在转发路径将 `TTL` 减 1（归 0 回 ICMP），再查邻居表（见 [NET-01](./01-l2-l3-mtu.md)）封装发包。
+数据包进入 Linux 三层栈（`ip_rcv` → `ip_route_input_noref`）后依次经过 5 步 [[9]](https://datatracker.ietf.org/doc/html/rfc791) [[7]](https://docs.kernel.org/networking/ip-sysctl.html)。第 1 步沿 `ip rule` 从 0 经自定义规则查至 32766 主表；第 2 步在对应路由表的 LC-trie 中按最长前缀比对掩码（`/32` 优先于 `/25` 与 `/24`）；第 3 步在多路径路由下按哈希策略执行 ECMP 选定唯一 `nexthop`。随后第 4 步由 `fib_validate_source` 结合出接口执行反向路径校验（`rp_filter = 0 / 1 / 2`）；第 5 步在转发路径将 `TTL` 减 1（归 0 回 ICMP），再查邻居表（见 [NET-01](./01-l2-l3-mtu.md)）封装发包。
 
 ![内核转发面按策略规则、最长前缀、哈希选路与反向校验转发](assets/02-ip-routing-ecmp/fig-01.svg)
 
@@ -32,7 +32,7 @@
 
 ### 1.1 CIDR 无类编址算术与公有云子网保留地址
 
-RFC 4632 定义的无类域间路由（CIDR）用可变长前缀 `/p` 切分 32 位 IPv4（及 128 位 IPv6）地址空间，兼顾小网段分配与边界超网聚合 [[3]](https://datatracker.ietf.org/doc/html/rfc4632)。IPv4 前缀 `/p` 共含 $`2^{32-p}`$ 个地址：物理网络扣除网络号与广播号 2 个保留位（点对点链路可按 RFC 3021 用 `/31`）；公有云 VPC 子网通常保留 4 到 5 个地址（网络号、VPC 网关、云 DNS/元数据与广播号）。用 `tools/arith.py`（见 [NET-22](./22-network-arithmetic.md)）复算：
+RFC 4632 定义的无类域间路由（CIDR）用可变长前缀 `/p` 切分 32 位 IPv4（及 128 位 IPv6）地址空间，兼顾小网段分配与边界超网聚合 [[1]](https://datatracker.ietf.org/doc/html/rfc4632)。IPv4 前缀 `/p` 共含 $`2^{32-p}`$ 个地址：物理网络扣除网络号与广播号 2 个保留位（点对点链路可按 RFC 3021 用 `/31`）；公有云 VPC 子网通常保留 4 到 5 个地址（网络号、VPC 网关、云 DNS/元数据与广播号）。用 `tools/arith.py`（见 [NET-22](./22-network-arithmetic.md)）复算：
 
 ```bash
 $ python3 tools/arith.py cidr 24 2
@@ -47,11 +47,11 @@ total 128 IPs, usable 126 (reserved 2)
 
 ### 1.2 控制面 RIB 与转发面 FIB：为什么 `/25` 永远赢过 AD 更优的 `/24`
 
-路由器与运行 FRRouting / BIRD 的 Linux 主机严格分离路由信息库（RIB，控制面）与转发信息库（FIB，数据面） [[4]](https://datatracker.ietf.org/doc/html/rfc1812)：
+路由器与运行 FRRouting / BIRD 的 Linux 主机严格分离路由信息库（RIB，控制面）与转发信息库（FIB，数据面） [[2]](https://datatracker.ietf.org/doc/html/rfc1812)：
 
 1. **相同前缀在控制面比管理距离（AD）**：当 eBGP、OSPF、iBGP 同时通告完全相同的 10.20.0.0/24 时，控制面先比较 AD。以 Cisco / FRRouting 默认值为例，直连为 0、静态为 1、eBGP 为 20、OSPF 为 110、iBGP 为 200；不同厂商取值不同，Linux 内核路由表对应按 `metric` 排序。同协议路由则再比较内部开销（`Local_Pref`、`AS_PATH`、`Cost`），胜出者写入 RIB 与 FIB。
 2. **不同掩码并存进 FIB**：若远端误泄露 10.20.0.0/25（AD 200），它与 10.20.0.0/24 前缀不同不发生竞争。RIB 会同时保留 AD 20 的 `/24`（淘汰 OSPF AD 110）与 AD 200 的 `/25`，并一并下发 FIB。
-3. **转发面只认最长前缀匹配（LPM）**：查目的 10.20.0.66 时，25 位掩码胜过 24 位，前半段 128 个 IP 被引流至绕行或黑洞路径，仅后半段 10.20.0.128/25 仍命中预期高速专线 [[3]](https://datatracker.ietf.org/doc/html/rfc4632) [[4]](https://datatracker.ietf.org/doc/html/rfc1812)。
+3. **转发面只认最长前缀匹配（LPM）**：查目的 10.20.0.66 时，25 位掩码胜过 24 位，前半段 128 个 IP 被引流至绕行或黑洞路径，仅后半段 10.20.0.128/25 仍命中预期高速专线 [[1]](https://datatracker.ietf.org/doc/html/rfc4632) [[2]](https://datatracker.ietf.org/doc/html/rfc1812)。
 
 ![更具体的 /25 前缀在转发面永远压倒管理距离更优的 /24](assets/02-ip-routing-ecmp/fig-02.svg)
 
@@ -71,16 +71,16 @@ $ ip route get 10.20.0.130
 
 ### 1.3 Linux LC-trie 与交换机硬件 TCAM 容量边界
 
-Linux IPv4 在 2.6.39 移除旧 `fib_hash`、统一采用路径压缩与层压缩字典树（LC-trie，`fib_trie`）[[5]](https://doi.org/10.1109/49.772439) [[6]](https://docs.kernel.org/networking/fib_trie.html)，并于 3.6 移除 IPv4 路由缓存；IPv6 路由表在 `net/ipv6/ip6_fib.c` 中仍采用基数树而非 LC-trie。LC-trie 折叠单分支前缀并压缩多比特数组 `tnode`，结合 RCU 无锁读支撑数十万至百万级 DFZ 路由表高效查找，实际树深与节点统计可在 `/proc/net/fib_triestat` 查看。
+Linux IPv4 在 2.6.39 移除旧 `fib_hash`、统一采用路径压缩与层压缩字典树（LC-trie，`fib_trie`）[[10]](https://doi.org/10.1109/49.772439) [[11]](https://docs.kernel.org/networking/fib_trie.html)，并于 3.6 移除 IPv4 路由缓存；IPv6 路由表在 `net/ipv6/ip6_fib.c` 中仍采用基数树而非 LC-trie。LC-trie 折叠单分支前缀并压缩多比特数组 `tnode`，结合 RCU 无锁读支撑数十万至百万级 DFZ 路由表高效查找，实际树深与节点统计可在 `/proc/net/fib_triestat` 查看。
 
 物理交换机 ASIC 依赖高成本 TCAM 或片上 ALPM 单周期查表，浅缓冲 ToR 硬件 LPM 容量常仅 32K–128K 条，而 IPv6 128 位前缀约占 2–4 倍资源。一旦误灌全球 BGP 全表或十万级 `/32` 明细路由造成硬件 FIB 溢出，新路由退回慢速 CPU 软转发，会迅速耗尽交换机控制面 CPU（前缀聚合设计见 [NET-07](./07-dc-bgp-bfd.md)）。
 
 ### 1.4 `TTL` 递减、Paris Traceroute 与 `mtr` 中间跳「假丢包」判读
 
-IPv4 报头设 8 bit `TTL`（Linux 默认 64）[[1]](https://datatracker.ietf.org/doc/html/rfc791)，IPv6 称 `Hop Limit` 并取消了三层首部校验和以加速转发 [[2]](https://datatracker.ietf.org/doc/html/rfc8200)。每跳将 `TTL` 减 1，归 0 时丢包并回送 ICMP Type 11 Code 0（Time Exceeded）[[4]](https://datatracker.ietf.org/doc/html/rfc1812)。使用 `traceroute` / `mtr` 排障须避开两大陷阱：
+IPv4 报头设 8 bit `TTL`（Linux 默认 64）[[9]](https://datatracker.ietf.org/doc/html/rfc791)，IPv6 称 `Hop Limit` 并取消了三层首部校验和以加速转发 [[12]](https://datatracker.ietf.org/doc/html/rfc8200)。每跳将 `TTL` 减 1，归 0 时丢包并回送 ICMP Type 11 Code 0（Time Exceeded）[[2]](https://datatracker.ietf.org/doc/html/rfc1812)。使用 `traceroute` / `mtr` 排障须避开两大陷阱：
 
-1. **端口递增导致 ECMP 路径乱跳**：传统 UDP `traceroute` 逐包递增目的端口，使相邻 `TTL` 探测落入不同 ECMP 分支并画出假环路。排障应使用保持五元组恒定的 Paris Traceroute [[8]](https://dl.acm.org/doi/10.1145/1177080.1177100)，或执行 `traceroute -T -p 443`。
-2. **控制面 CoPP 限速被误判为转发丢包**：Steenbergen 在 NANOG 45 指出，核心路由器硬件转发与 CPU 生成 ICMP 超时报文相互隔离，控制面保护（CoPP）会限速丢弃超额超时回包 [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)。
+1. **端口递增导致 ECMP 路径乱跳**：传统 UDP `traceroute` 逐包递增目的端口，使相邻 `TTL` 探测落入不同 ECMP 分支并画出假环路。排障应使用保持五元组恒定的 Paris Traceroute [[13]](https://dl.acm.org/doi/10.1145/1177080.1177100)，或执行 `traceroute -T -p 443`。
+2. **控制面 CoPP 限速被误判为转发丢包**：Steenbergen 在 NANOG 45 指出，核心路由器硬件转发与 CPU 生成 ICMP 超时报文相互隔离，控制面保护（CoPP）会限速丢弃超额超时回包 [[4]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)。
 
 看一组发送 100 个探测包的 `mtr -rwzbc 100` 输出：
 
@@ -94,13 +94,13 @@ HOST: app-node-07               Loss%   Snt   Last   Avg  Best  Wrst StDev
   5. AS65002 198.51.100.88       0.0%   100   12.4  12.4  12.2  13.1   0.2
 ```
 
-第 1 跳 ToR 接入网关、第 2 跳 Spine 交换机、第 4 跳对端汇聚交换机与第 5 跳目标业务主机均为 0%，唯独第 3 跳骨干核心路由器显示 45% 丢包。后两跳 100 个包全部穿过第 3 跳无损往返，证明第 3 跳端到端真实丢包为 0%，45% 属于 CoPP 限速。只有从某跳起一路延续至末跳的丢包，才代表真实链路故障 [[7]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)。
+第 1 跳 ToR 接入网关、第 2 跳 Spine 交换机、第 4 跳对端汇聚交换机与第 5 跳目标业务主机均为 0%，唯独第 3 跳骨干核心路由器显示 45% 丢包。后两跳 100 个包全部穿过第 3 跳无损往返，证明第 3 跳端到端真实丢包为 0%，45% 属于 CoPP 限速。只有从某跳起一路延续至末跳的丢包，才代表真实链路故障 [[4]](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)。
 
 ![中间跳 45% 丢包而末跳 0%，根因是控制面限速](assets/02-ip-routing-ecmp/fig-03.svg)
 
 ## 第 2 章 · 策略路由与 VRF：超越目的 IP 的多表选路
 
-经典 IP 路由只依据数据包的目的地址（Destination-Based Forwarding）选路。但在双网卡主机、多线接入网关、透明服务网格与多租户宿主机上，同一目的 IP 往往需要根据源地址、入接口或包标记走不同出口，因此需要内核 `fib_rules` 策略路由（PBR）与虚拟路由转发（VRF）机制 [[10]](https://docs.kernel.org/networking/vrf.html)。
+经典 IP 路由只依据数据包的目的地址（Destination-Based Forwarding）选路。但在双网卡主机、多线接入网关、透明服务网格与多租户宿主机上，同一目的 IP 往往需要根据源地址、入接口或包标记走不同出口，因此需要内核 `fib_rules` 策略路由（PBR）与虚拟路由转发（VRF）机制 [[14]](https://docs.kernel.org/networking/vrf.html)。
 
 ### 2.1 Linux `fib_rules` 优先级链与多网卡「源进源出」
 
@@ -136,7 +136,7 @@ $ ip route get 203.0.113.55 from 198.51.100.10
 
 ### 2.3 Linux VRF：在单台宿主机内切分零串扰的三层路由域
 
-当网关、SONiC 白盒交换机或裸金属节点同时承载管理网、存储网与重叠租户地址（如多个 10.0.0.0/8）时，Linux 4.3+ 提供基于 `l3mdev` 的原生 VRF [[10]](https://docs.kernel.org/networking/vrf.html)，无需像 Netns 那样隔离全部进程视图（见 [NET-14](./14-container-cni.md)）：
+当网关、SONiC 白盒交换机或裸金属节点同时承载管理网、存储网与重叠租户地址（如多个 10.0.0.0/8）时，Linux 4.3+ 提供基于 `l3mdev` 的原生 VRF [[14]](https://docs.kernel.org/networking/vrf.html)，无需像 Netns 那样隔离全部进程视图（见 [NET-14](./14-container-cni.md)）：
 
 ```bash
 $ ip link add vrf-mgmt type vrf table 1001 && ip link set dev vrf-mgmt up
@@ -146,15 +146,15 @@ $ sysctl -w net.ipv4.tcp_l3mdev_accept=1
 $ ip vrf exec vrf-mgmt ping -c 2 192.0.2.1
 ```
 
-绑定后内核在优先级 1000 插入 `l3mdev-table` 规则，`eth1` 收发包严格隔离在表 1001 内，防止业务路由变更误断带外 SSH 通道 [[10]](https://docs.kernel.org/networking/vrf.html)。
+绑定后内核在优先级 1000 插入 `l3mdev-table` 规则，`eth1` 收发包严格隔离在表 1001 内，防止业务路由变更误断带外 SSH 通道 [[14]](https://docs.kernel.org/networking/vrf.html)。
 
 ## 第 3 章 · ECMP 等价多路径：生日悖论极化、五元组散列与弹性哈希桶
 
-单根物理链路速率总有上限，现代 Spine-Leaf 数据中心与骨干网广泛采用 ECMP（Equal-Cost Multi-Path，等价多路径路由）。通过在 FIB 同一前缀下并列挂载 $`m`$ 个开销相等的下一跳（如 16 台或 64 台 Spine 交换机），网络可将总带宽横向扩展 $`m`$ 倍 [[11]](https://datatracker.ietf.org/doc/html/rfc2992) [[12]](https://datatracker.ietf.org/doc/html/rfc2991)。但线上排障常见的一个误区，是把「16 条 25 Gbps 上联」等同于一根无阻塞的 400 Gbps 聚合链路。
+单根物理链路速率总有上限，现代 Spine-Leaf 数据中心与骨干网广泛采用 ECMP（Equal-Cost Multi-Path，等价多路径路由）。通过在 FIB 同一前缀下并列挂载 $`m`$ 个开销相等的下一跳（如 16 台或 64 台 Spine 交换机），网络可将总带宽横向扩展 $`m`$ 倍 [[5]](https://datatracker.ietf.org/doc/html/rfc2992) [[15]](https://datatracker.ietf.org/doc/html/rfc2991)。但线上排障常见的一个误区，是把「16 条 25 Gbps 上联」等同于一根无阻塞的 400 Gbps 聚合链路。
 
 ### 3.1 为什么不能逐包轮询？大象流碰撞的生日悖论算术
 
-RFC 2991 说明了标准以太网不做逐包轮询（Per-Packet Round-Robin）的原因：不同路径时延差会造成同一 TCP 流乱序，连续 3 个 DupACK 就会误触发快速重传并把拥塞窗口减半（见 [NET-03](./03-tcp-congestion.md)）[[12]](https://datatracker.ietf.org/doc/html/rfc2991)。只有具备网卡乱序重排硬件的 AI 集群才适合启用逐包喷洒（见 [NET-20](./20-gpu-fabric-sre.md)）。
+RFC 2991 说明了标准以太网不做逐包轮询（Per-Packet Round-Robin）的原因：不同路径时延差会造成同一 TCP 流乱序，连续 3 个 DupACK 就会误触发快速重传并把拥塞窗口减半（见 [NET-03](./03-tcp-congestion.md)）[[15]](https://datatracker.ietf.org/doc/html/rfc2991)。只有具备网卡乱序重排硬件的 AI 集群才适合启用逐包喷洒（见 [NET-20](./20-gpu-fabric-sre.md)）。
 
 标准 ECMP 因此采用逐流哈希（Per-Flow Hashing）。大量短小的鼠流可借大数定律摊平，但少量占满单口的大象流（存储迁移、备份、AI 通信）在均匀随机哈希下服从生日悖论。$`m`$ 条等价路径并发承载 $`k`$ 条大象流时，至少两条撞进同一链路的概率为：
 
@@ -182,19 +182,19 @@ P(at least one ECMP collision) = 87.10%
 
 ### 3.2 Linux 多路径哈希策略、IPv6 流标签与级联哈希极化
 
-Linux 通过 `net.ipv4.fib_multipath_hash_policy`（4.12+）与 `net.ipv6.fib_multipath_hash_policy`（4.17+）控制散列粒度 [[9]](https://docs.kernel.org/networking/ip-sysctl.html)：
+Linux 通过 `net.ipv4.fib_multipath_hash_policy`（4.12+）与 `net.ipv6.fib_multipath_hash_policy`（4.17+）控制散列粒度 [[7]](https://docs.kernel.org/networking/ip-sysctl.html)：
 
 - **策略 0（三层，Linux 主线默认）**：IPv4 仅算源 / 目的 IP，同主机对多连接会挤占 1 条路；IPv6 策略 0 已包含源 / 目的 IP 与 20 bit 流标签（本机 IPv6 TCP 按套接字 `txhash` 选路）。
 - **策略 1（四层五元组，生产推荐）**：按标准五元组散列，将同主机对的 IPv4/IPv6 多连接打散到多条等价路径。
 - **策略 2（Linux 5.3+）/ 策略 3（Linux 5.14+）**：策略 2 支持在存在内层三层头时按内层三层散列；策略 3 配合 `fib_multipath_hash_fields` 支持自定义散列字段掩码。
 
-IPv6 报头原生带有 20 bit 流标签（Flow Label，RFC 6437） [[13]](https://datatracker.ietf.org/doc/html/rfc6437)，Linux 默认 `net.ipv6.auto_flowlabels = 1` 按五元组自动填充随机标签，即便 IPsec 加密隐藏端口也能无损散列。多级 Clos 交换机还须错开各层 Hash Seed 防止级联极化（见 [NET-07](./07-dc-bgp-bfd.md)）。
+IPv6 报头原生带有 20 bit 流标签（Flow Label，RFC 6437） [[16]](https://datatracker.ietf.org/doc/html/rfc6437)，Linux 默认 `net.ipv6.auto_flowlabels = 1` 按五元组自动填充随机标签，即便 IPsec 加密隐藏端口也能无损散列。多级 Clos 交换机还须错开各层 Hash Seed 防止级联极化（见 [NET-07](./07-dc-bgp-bfd.md)）。
 
 ### 3.3 下一跳摘除震荡与 Linux 5.13 弹性下一跳组（Resilient Nexthop）
 
-传统 ECMP 用简单取模 $`H \bmod N`$ 选路 [[11]](https://datatracker.ietf.org/doc/html/rfc2992)。若上游挂载 16 台有状态 Anycast L4 节点，摘除 1 台使 $`N`$ 由 16 变 15 时，高达 $`15/16 = 93.75\%`$ 的存量连接会立刻重排到新节点并触发 TCP `RST`，这正是 Google Maglev 引入一致性哈希表的直接动因 [[16]](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)。
+传统 ECMP 用简单取模 $`H \bmod N`$ 选路 [[5]](https://datatracker.ietf.org/doc/html/rfc2992)。若上游挂载 16 台有状态 Anycast L4 节点，摘除 1 台使 $`N`$ 由 16 变 15 时，高达 $`15/16 = 93.75\%`$ 的存量连接会立刻重排到新节点并触发 TCP `RST`，这正是 Google Maglev 引入一致性哈希表的直接动因 [[17]](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)。
 
-Linux 5.13+ 引入 `ip nexthop` 弹性下一跳组（Resilient Next-hop Group）[[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)，通过固定数量的哈希桶解耦哈希值与下一跳。本例设为 128 个桶，内核允许任意非零 16 位桶数：
+Linux 5.13+ 引入 `ip nexthop` 弹性下一跳组（Resilient Next-hop Group）[[6]](https://docs.kernel.org/networking/nexthop-group-resilient.html)，通过固定数量的哈希桶解耦哈希值与下一跳。本例设为 128 个桶，内核允许任意非零 16 位桶数：
 
 ```bash
 $ sysctl -w net.ipv4.fib_multipath_hash_policy=1 net.ipv6.fib_multipath_hash_policy=1
@@ -205,7 +205,7 @@ $ ip nexthop add id 100 group 1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16 \
 $ ip route replace 203.0.113.100/32 nhid 100
 ```
 
-128 个哈希桶初始每路分 8 个；16 路坏 1 路时其余 120 个桶纹丝不动，仅故障路的 8 个桶（$`8/128 = 6.25\%`$）平滑迁移；节点恢复后仅趁 `idle_timer` 空闲期迁回，做到长连接零中断 [[14]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
+128 个哈希桶初始每路分 8 个；16 路坏 1 路时其余 120 个桶纹丝不动，仅故障路的 8 个桶（$`8/128 = 6.25\%`$）平滑迁移；节点恢复后仅趁 `idle_timer` 空闲期迁回，做到长连接零中断 [[6]](https://docs.kernel.org/networking/nexthop-group-resilient.html)。
 
 ![弹性下一跳组把 16 路单点摘除的流迁移比例压到 6.25%](assets/02-ip-routing-ecmp/fig-06.svg)
 
@@ -224,15 +224,15 @@ $ ip route replace 203.0.113.100/32 nhid 100
 
 ### 4.2 RFC 3704 uRPF 与 Linux `rp_filter` 的 `max(all, iface)` 求值陷阱
 
-RFC 3704（BCP 84）定义了防源地址伪造的单播反向路径转发（uRPF），Linux 在 `fib_validate_source()` 提供三档 `rp_filter` [[9]](https://docs.kernel.org/networking/ip-sysctl.html) [[15]](https://datatracker.ietf.org/doc/html/rfc3704)：
+RFC 3704（BCP 84）定义了防源地址伪造的单播反向路径转发（uRPF），Linux 在 `fib_validate_source()` 提供三档 `rp_filter` [[7]](https://docs.kernel.org/networking/ip-sysctl.html) [[8]](https://datatracker.ietf.org/doc/html/rfc3704)：
 
 - **1 · 严格模式（Strict，主流发行版常见默认）**：将源 IP 当目的 IP 反向查表，最佳出接口必须等于入接口，否则静默丢弃并累加 SNMP 计数 `IpExtIPReversePathFilter`。
-- **2 · 松散模式（Loose，多宿主与 BGP 节点推荐基线）**：源 IP 在任意路由表可达即放行 [[15]](https://datatracker.ietf.org/doc/html/rfc3704)。
+- **2 · 松散模式（Loose，多宿主与 BGP 节点推荐基线）**：源 IP 在任意路由表可达即放行 [[8]](https://datatracker.ietf.org/doc/html/rfc3704)。
 - **0 · 完全关闭（Disabled）**：不校验源地址可达性，用于 DSR 后端与复杂容器 Overlay。
 
 ![非对称路由主机开启严格模式 rp_filter 会静默丢弃入包](assets/02-ip-routing-ecmp/fig-07.svg)
 
-要避开内核`max()` 求值的陷阱 [[9]](https://docs.kernel.org/networking/ip-sysctl.html)：
+要避开内核`max()` 求值的陷阱 [[7]](https://docs.kernel.org/networking/ip-sysctl.html)：
 
 $$\text{effective\_rp\_filter}(\text{iface}) = \max\bigl(\texttt{net.ipv4.conf.all.rp\_filter},\ \texttt{net.ipv4.conf.}\langle\text{iface}\rangle\texttt{.rp\_filter}\bigr)$$
 
@@ -251,7 +251,7 @@ $ sysctl -w net.ipv4.conf.all.rp_filter=2 net.ipv4.conf.eth1.rp_filter=2
 
 ### 4.3 有状态防火墙、`conntrack` 半边连接与 ICMP Redirect 安全基线
 
-非对称路径的第二道拦截点是有状态防火墙与 `nf_conntrack`（见 [NET-05](./05-linux-netstack.md)）。正向 `SYN` 走 FW-A、反向 `SYN-ACK` 走未同步状态的 FW-B 时，FW-B 因查无前置状态将其判为 `INVALID` 并丢弃。Linux 默认开启 `nf_conntrack_tcp_loose=1`，允许中途接管已建立连接并在接管时置 `IP_CT_TCP_FLAG_BE_LIBERAL` 放宽窗口校验；但首包为 `SYN-ACK`（`NONE` 态），或仅见 `SYN` 却未见 `SYN-ACK` 后到来的 `ACK`（`SYN_SENT` 态），仍会被状态机判为 `INVALID`。因此 ECMP 路由层不应串接无状态同步防火墙。生产基线同时应关闭易被中间人利用的 ICMP Redirect（Type 5）[[4]](https://datatracker.ietf.org/doc/html/rfc1812)：
+非对称路径的第二道拦截点是有状态防火墙与 `nf_conntrack`（见 [NET-05](./05-linux-netstack.md)）。正向 `SYN` 走 FW-A、反向 `SYN-ACK` 走未同步状态的 FW-B 时，FW-B 因查无前置状态将其判为 `INVALID` 并丢弃。Linux 默认开启 `nf_conntrack_tcp_loose=1`，允许中途接管已建立连接并在接管时置 `IP_CT_TCP_FLAG_BE_LIBERAL` 放宽窗口校验；但首包为 `SYN-ACK`（`NONE` 态），或仅见 `SYN` 却未见 `SYN-ACK` 后到来的 `ACK`（`SYN_SENT` 态），仍会被状态机判为 `INVALID`。因此 ECMP 路由层不应串接无状态同步防火墙。生产基线同时应关闭易被中间人利用的 ICMP Redirect（Type 5）[[2]](https://datatracker.ietf.org/doc/html/rfc1812)：
 
 ```bash
 $ sysctl -w net.ipv4.conf.all.accept_redirects=0 net.ipv4.conf.all.send_redirects=0
@@ -264,15 +264,15 @@ $ sysctl -w net.ipv6.conf.all.accept_redirects=0
 
 ### 5.1 IPv6 选路三大差异与 Happy Eyeballs 掩盖的 250 ms 隐性退化
 
-IPv6 选路有三处高频差异。一是 OSPFv3、RA 与无编号 BGP 普遍以链路本地地址 `fe80::/10` 作下一跳（RFC 8950 支持用 IPv6 下一跳承载 IPv4 前缀 [[19]](https://datatracker.ietf.org/doc/html/rfc8950)，见 [NET-07](./07-dc-bgp-bfd.md)），操作路由必须显式指定 `dev <iface>`。二是开启 `net.ipv6.conf.all.forwarding=1`（如装 Docker/K8s）会令默认 `accept_ra=1` 失效，1800 秒老化后丢失默认路由，必须设物理口 `accept_ra=2` [[9]](https://docs.kernel.org/networking/ip-sysctl.html)。三是 IPv6 无 `rp_filter` sysctl，反向校验改由 `nftables` 的 `fib saddr . iif oif missing drop` 实现。
+IPv6 选路有三处高频差异。一是 OSPFv3、RA 与无编号 BGP 普遍以链路本地地址 `fe80::/10` 作下一跳（RFC 8950 支持用 IPv6 下一跳承载 IPv4 前缀 [[18]](https://datatracker.ietf.org/doc/html/rfc8950)，见 [NET-07](./07-dc-bgp-bfd.md)），操作路由必须显式指定 `dev <iface>`。二是开启 `net.ipv6.conf.all.forwarding=1`（如装 Docker/K8s）会令默认 `accept_ra=1` 失效，1800 秒老化后丢失默认路由，必须设物理口 `accept_ra=2` [[7]](https://docs.kernel.org/networking/ip-sysctl.html)。三是 IPv6 无 `rp_filter` sysctl，反向校验改由 `nftables` 的 `fib saddr . iif oif missing drop` 实现。
 
-当 IPv6 路径出现黑洞时，浏览器、`curl` 与 Go 标准库实现的 Happy Eyeballs 双栈回退机制会掩盖故障。按 RFC 8305（Happy Eyeballs v2）推荐默认值 [[17]](https://datatracker.ietf.org/doc/html/rfc8305)，名字解析并行查 `AAAA` 与 `A`，先收到 `A` 时多等 50 ms 等 `AAAA`。随后客户端在 `t=0 ms` 优先发 IPv6 `SYN` 并落入黑洞；等待 250 ms 连接尝试定时器到期后于 `t=250 ms` 发起 IPv4 `SYN`，经 15 ms RTT 在 `t=265 ms` 收到 `SYN-ACK`。各实现默认回退时延略有差异，例如 `libcurl` 默认 200 ms，Go `net.Dialer` 按 RFC 6555 默认 `FallbackDelay` 为 300 ms。此时应用层成功率仍是 100%，但每次新建连接多出 250 ms 延迟，因此必须分设 `curl -6` 与 `curl -4` 独立拨测。
+当 IPv6 路径出现黑洞时，浏览器、`curl` 与 Go 标准库实现的 Happy Eyeballs 双栈回退机制会掩盖故障。按 RFC 8305（Happy Eyeballs v2）推荐默认值 [[19]](https://datatracker.ietf.org/doc/html/rfc8305)，名字解析并行查 `AAAA` 与 `A`，先收到 `A` 时多等 50 ms 等 `AAAA`。随后客户端在 `t=0 ms` 优先发 IPv6 `SYN` 并落入黑洞；等待 250 ms 连接尝试定时器到期后于 `t=250 ms` 发起 IPv4 `SYN`，经 15 ms RTT 在 `t=265 ms` 收到 `SYN-ACK`。各实现默认回退时延略有差异，例如 `libcurl` 默认 200 ms，Go `net.Dialer` 按 RFC 6555 默认 `FallbackDelay` 为 300 ms。此时应用层成功率仍是 100%，但每次新建连接多出 250 ms 延迟，因此必须分设 `curl -6` 与 `curl -4` 独立拨测。
 
 ![Happy Eyeballs 用 250 ms 备用保障掩盖了 IPv6 路由黑洞](assets/02-ip-routing-ecmp/fig-08.svg)
 
 ### 5.2 【公开事故】故障复盘一：2019 年更细前缀路由泄露劫持全球大面积互联网流量
 
-2019 年 6 月 24 日 Verizon / BGP 优化器路由泄露（完整经过与无谷路由分析见 [NET-11 §2.2](./11-internet-bgp-anycast.md)）展示了最长前缀匹配的破坏力。优化器把 Cloudflare 的 104.20.0.0/20 拆成 `/21` 更细前缀并经未过滤上游传播至全球骨干后，FIB 按最长前缀匹配直接压过原聚合路由，令 Cloudflare 全球流量峰值下跌约 15%、持续近两小时 [[18]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。边界策略须拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（另见 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
+2019 年 6 月 24 日 Verizon / BGP 优化器路由泄露（完整经过与无谷路由分析见 [NET-11 §2.2](./11-internet-bgp-anycast.md)）展示了最长前缀匹配的破坏力。优化器把 Cloudflare 的 104.20.0.0/20 拆成 `/21` 更细前缀并经未过滤上游传播至全球骨干后，FIB 按最长前缀匹配直接压过原聚合路由，令 Cloudflare 全球流量峰值下跌约 15%、持续近两小时 [[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。边界策略须拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（另见 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
 
 ### 5.3 【示意】故障复盘二：主机新增第二块网卡触发 `max(all, iface)` 半壁机房单通
 
@@ -311,46 +311,44 @@ IPv6 选路有三处高频差异。一是 OSPFv3、RA 与无编号 BGP 普遍以
 
 ## 参考文献
 
-[1] Jon Postel. Internet Protocol. RFC 791 (1981) [https://datatracker.ietf.org/doc/html/rfc791](https://datatracker.ietf.org/doc/html/rfc791)
+[1] Vince Fuller & Tony Li. Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan. RFC 4632 (2006) [https://datatracker.ietf.org/doc/html/rfc4632](https://datatracker.ietf.org/doc/html/rfc4632)
 
-[2] Steve Deering & Bob Hinden. Internet Protocol, Version 6 (IPv6) Specification. RFC 8200 (2017) [https://datatracker.ietf.org/doc/html/rfc8200](https://datatracker.ietf.org/doc/html/rfc8200)
+[2] Fred Baker (Ed.). Requirements for IP Version 4 Routers. RFC 1812 (1995) [https://datatracker.ietf.org/doc/html/rfc1812](https://datatracker.ietf.org/doc/html/rfc1812)
 
-[3] Vince Fuller & Tony Li. Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan. RFC 4632 (2006) [https://datatracker.ietf.org/doc/html/rfc4632](https://datatracker.ietf.org/doc/html/rfc4632)
+[3] Tom Strickx. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
 
-[4] Fred Baker (Ed.). Requirements for IP Version 4 Routers. RFC 1812 (1995) [https://datatracker.ietf.org/doc/html/rfc1812](https://datatracker.ietf.org/doc/html/rfc1812)
+[4] Richard A. Steenbergen. A Practical Guide to (Correctly) Troubleshooting with Traceroute. NANOG 45 (2009) [https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)
 
-[5] Stefan Nilsson & Gunnar Karlsson. IP-Address Lookup Using LC-Tries. IEEE Journal on Selected Areas in Communications (1999) [https://doi.org/10.1109/49.772439](https://doi.org/10.1109/49.772439)
+[5] Christian Hopps. Analysis of an Equal-Cost Multi-Path Algorithm. RFC 2992 (2000) [https://datatracker.ietf.org/doc/html/rfc2992](https://datatracker.ietf.org/doc/html/rfc2992)
 
-[6] Linux Kernel Organization. LC-trie implementation notes (Documentation/networking/fib_trie.rst) [https://docs.kernel.org/networking/fib_trie.html](https://docs.kernel.org/networking/fib_trie.html)
+[6] Linux Kernel Organization. Resilient Next-hop Groups (Documentation/networking/nexthop-group-resilient.rst) [https://docs.kernel.org/networking/nexthop-group-resilient.html](https://docs.kernel.org/networking/nexthop-group-resilient.html)
 
-[7] Richard A. Steenbergen. A Practical Guide to (Correctly) Troubleshooting with Traceroute. NANOG 45 (2009) [https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf](https://archive.nanog.org/meetings/nanog45/presentations/Sunday/RAS_traceroute_N45.pdf)
+[7] Linux Kernel Organization. IP Sysctl (Documentation/networking/ip-sysctl.rst) [https://docs.kernel.org/networking/ip-sysctl.html](https://docs.kernel.org/networking/ip-sysctl.html)
 
-[8] Brice Augustin et al. Avoiding traceroute anomalies with Paris traceroute. ACM IMC (2006) [https://dl.acm.org/doi/10.1145/1177080.1177100](https://dl.acm.org/doi/10.1145/1177080.1177100)
+[8] Fred Baker & Pekka Savola. Ingress Filtering for Multihomed Networks. RFC 3704 / BCP 84 (2004) [https://datatracker.ietf.org/doc/html/rfc3704](https://datatracker.ietf.org/doc/html/rfc3704)
 
-[9] Linux Kernel Organization. IP Sysctl (Documentation/networking/ip-sysctl.rst) [https://docs.kernel.org/networking/ip-sysctl.html](https://docs.kernel.org/networking/ip-sysctl.html)
+[9] Jon Postel. Internet Protocol. RFC 791 (1981) [https://datatracker.ietf.org/doc/html/rfc791](https://datatracker.ietf.org/doc/html/rfc791)
 
-[10] Linux Kernel Organization. Virtual Routing and Forwarding (VRF) (Documentation/networking/vrf.rst) [https://docs.kernel.org/networking/vrf.html](https://docs.kernel.org/networking/vrf.html)
+[10] Stefan Nilsson & Gunnar Karlsson. IP-Address Lookup Using LC-Tries. IEEE Journal on Selected Areas in Communications (1999) [https://doi.org/10.1109/49.772439](https://doi.org/10.1109/49.772439)
 
-[11] Christian Hopps. Analysis of an Equal-Cost Multi-Path Algorithm. RFC 2992 (2000) [https://datatracker.ietf.org/doc/html/rfc2992](https://datatracker.ietf.org/doc/html/rfc2992)
+[11] Linux Kernel Organization. LC-trie implementation notes (Documentation/networking/fib_trie.rst) [https://docs.kernel.org/networking/fib_trie.html](https://docs.kernel.org/networking/fib_trie.html)
 
-[12] David Thaler & Christian Hopps. Multipath Issues in Unicast and Multicast Next-Hop Selection. RFC 2991 (2000) [https://datatracker.ietf.org/doc/html/rfc2991](https://datatracker.ietf.org/doc/html/rfc2991)
+[12] Steve Deering & Bob Hinden. Internet Protocol, Version 6 (IPv6) Specification. RFC 8200 (2017) [https://datatracker.ietf.org/doc/html/rfc8200](https://datatracker.ietf.org/doc/html/rfc8200)
 
-[13] Shane Amante, Brian Carpenter, Sheng Jiang & Jarno Rajahalme. IPv6 Flow Label Specification. RFC 6437 (2011) [https://datatracker.ietf.org/doc/html/rfc6437](https://datatracker.ietf.org/doc/html/rfc6437)
+[13] Brice Augustin et al. Avoiding traceroute anomalies with Paris traceroute. ACM IMC (2006) [https://dl.acm.org/doi/10.1145/1177080.1177100](https://dl.acm.org/doi/10.1145/1177080.1177100)
 
-[14] Linux Kernel Organization. Resilient Next-hop Groups (Documentation/networking/nexthop-group-resilient.rst) [https://docs.kernel.org/networking/nexthop-group-resilient.html](https://docs.kernel.org/networking/nexthop-group-resilient.html)
+[14] Linux Kernel Organization. Virtual Routing and Forwarding (VRF) (Documentation/networking/vrf.rst) [https://docs.kernel.org/networking/vrf.html](https://docs.kernel.org/networking/vrf.html)
 
-[15] Fred Baker & Pekka Savola. Ingress Filtering for Multihomed Networks. RFC 3704 / BCP 84 (2004) [https://datatracker.ietf.org/doc/html/rfc3704](https://datatracker.ietf.org/doc/html/rfc3704)
+[15] David Thaler & Christian Hopps. Multipath Issues in Unicast and Multicast Next-Hop Selection. RFC 2991 (2000) [https://datatracker.ietf.org/doc/html/rfc2991](https://datatracker.ietf.org/doc/html/rfc2991)
 
-[16] Danielle E. Eisenbud et al. Maglev: A Fast and Reliable Software Network Load Balancer. USENIX NSDI (2016) [https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)
+[16] Shane Amante, Brian Carpenter, Sheng Jiang & Jarno Rajahalme. IPv6 Flow Label Specification. RFC 6437 (2011) [https://datatracker.ietf.org/doc/html/rfc6437](https://datatracker.ietf.org/doc/html/rfc6437)
 
-[17] David Schinazi & Tommy Pauly. Happy Eyeballs Version 2: Better Connectivity Using Concurrency. RFC 8305 (2017) [https://datatracker.ietf.org/doc/html/rfc8305](https://datatracker.ietf.org/doc/html/rfc8305)
+[17] Danielle E. Eisenbud et al. Maglev: A Fast and Reliable Software Network Load Balancer. USENIX NSDI (2016) [https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud](https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud)
 
-[18] Tom Strickx. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
+[18] Stephane Litkowski, Swadesh Agrawal, Krishna Muddenahally Ananthamurthy & Keyur Patel. Advertising IPv4 Network Layer Reachability Information (NLRI) with an IPv6 Next Hop. RFC 8950 (2020) [https://datatracker.ietf.org/doc/html/rfc8950](https://datatracker.ietf.org/doc/html/rfc8950)
 
-[19] Stephane Litkowski, Swadesh Agrawal, Krishna Muddenahally Ananthamurthy & Keyur Patel. Advertising IPv4 Network Layer Reachability Information (NLRI) with an IPv6 Next Hop. RFC 8950 (2020) [https://datatracker.ietf.org/doc/html/rfc8950](https://datatracker.ietf.org/doc/html/rfc8950)
+[19] David Schinazi & Tommy Pauly. Happy Eyeballs Version 2: Better Connectivity Using Concurrency. RFC 8305 (2017) [https://datatracker.ietf.org/doc/html/rfc8305](https://datatracker.ietf.org/doc/html/rfc8305)
 
 ---
 
 上一篇：[NET-01｜基础｜二层到三层：帧、VLAN、ARP/NDP 与 MTU 分片黑洞](./01-l2-l3-mtu.md) · [目录](./README.md) · 下一篇：[NET-03｜基础｜TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](./03-tcp-congestion.md)
-
-
