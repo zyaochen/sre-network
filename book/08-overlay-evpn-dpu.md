@@ -6,11 +6,11 @@
 
 ## 核心结论
 
-- **Overlay 用 24 位 VNI 突破 4094 个 VLAN 限制，把十万级租户 MAC 同物理交换机解耦**。IEEE 802.1Q 仅有 12 位 VLAN ID（可用值 1–4094）[[7]](https://standards.ieee.org/ieee/802.1Q/10323/)；VXLAN 与 GENEVE 引入 24 位 VNI，提供 $`2^{24} = 16{,}777{,}216`$（约 1678 万）个隔离域[[1]](https://datatracker.ietf.org/doc/html/rfc7348)，使物理 Spine-Leaf 交换机仅维护数千条 VTEP Loopback `/32` 路由[[8]](https://datatracker.ietf.org/doc/html/rfc7364)。
-- **VXLAN 固定占用 50 B 外层头，必须靠外层 UDP 源端口注入内层五元组熵才能用满 ECMP**。在 `1500 B` 标准物理链路上，IPv4 VXLAN 将内层 MTU 压至 `1450 B`、TCP MSS 压至 `1410 B`，有效载荷率降至 91.68%；IPv6 外层或带 `20 B` TLV 的 GENEVE 开销达 `70 B`，载荷率 90.38%[[2]](https://datatracker.ietf.org/doc/html/rfc8926)。源 VTEP 须按内层五元组哈希填充外层 UDP 源端口（49152–65535），否则整对 VTEP 流量会极化到单根 Spine 物理口。
-- **GENEVE（UDP 6081）靠变长 TLV 承载安全与遥测元数据，而网卡隧道卸载决定线速下限**。GENEVE 可在变长 TLV 中嵌入逻辑端口与网关上下文，支撑 OVN 分布式 ACL 与 AWS Gateway Load Balancer 透明引流[[15]](https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf) [[17]](https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/)。但若未开启网卡 `tx-udp_tnl-segmentation` 卸载，内核回退软件分段（GSO）会在高带宽单流下引发吞吐跌落[[11]](https://docs.kernel.org/networking/segmentation-offloads.html)。
-- **BGP EVPN 用控制面增量路由取代数据面泛洪，对称 IRB 消除接入层表项膨胀**。MP-BGP EVPN（`AFI 25 / SAFI 70`）通过 Type-2 路由同步主机 `MAC + IP` 并启用本地 ARP 代答抑制，通过 Type-3 路由构建头端复制列表，再借绑定独立 `L3 VNI` 的对称 IRB 与 Type-5 前缀路由，让每台 Leaf 仅按需加载本柜活跃子网[[3]](https://datatracker.ietf.org/doc/html/rfc7432) [[6]](https://datatracker.ietf.org/doc/html/rfc9135)。
-- **软交换 CPU 开销推动数据面从 OVS 走向 SmartNIC/DPU 硬件隔离，排障须沿四个观测点双层抓包**。OVS 遭遇端口扫描或短连接风暴会穿透 Megaflow 缓存并占满宿主机核心[[9]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)。AWS Nitro、Google Titanium 等硬件卸载体系将虚拟网络、存储 I/O 与传输加密下沉至专用卸载处理器，把宿主机网络 CPU 开销压至接近 0 核[[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html) [[18]](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)。排障时物理口直滤租户 IP 必得 0 包，须过滤 `udp port 4789` 或 6081 并加 `-vvv` 解码。
+- **Overlay 用 24 位 VNI 突破 4094 个 VLAN 限制，把十万级租户 MAC 同物理交换机解耦**。IEEE 802.1Q 仅有 12 位 VLAN ID（可用值 1–4094）[[1]](https://standards.ieee.org/ieee/802.1Q/10323/)；VXLAN 与 GENEVE 引入 24 位 VNI，提供 $`2^{24} = 16{,}777{,}216`$（约 1678 万）个隔离域[[2]](https://datatracker.ietf.org/doc/html/rfc7348)，使物理 Spine-Leaf 交换机仅维护数千条 VTEP Loopback `/32` 路由[[3]](https://datatracker.ietf.org/doc/html/rfc7364)。
+- **VXLAN 固定占用 50 B 外层头，必须靠外层 UDP 源端口注入内层五元组熵才能用满 ECMP**。在 `1500 B` 标准物理链路上，IPv4 VXLAN 将内层 MTU 压至 `1450 B`、TCP MSS 压至 `1410 B`，有效载荷率降至 91.68%；IPv6 外层或带 `20 B` TLV 的 GENEVE 开销达 `70 B`，载荷率 90.38%[[4]](https://datatracker.ietf.org/doc/html/rfc8926)。源 VTEP 须按内层五元组哈希填充外层 UDP 源端口（49152–65535），否则整对 VTEP 流量会极化到单根 Spine 物理口。
+- **GENEVE（UDP 6081）靠变长 TLV 承载安全与遥测元数据，而网卡隧道卸载决定线速下限**。GENEVE 可在变长 TLV 中嵌入逻辑端口与网关上下文，支撑 OVN 分布式 ACL 与 AWS Gateway Load Balancer 透明引流[[5]](https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf) [[6]](https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/)。但若未开启网卡 `tx-udp_tnl-segmentation` 卸载，内核回退软件分段（GSO）会在高带宽单流下引发吞吐跌落[[7]](https://docs.kernel.org/networking/segmentation-offloads.html)。
+- **BGP EVPN 用控制面增量路由取代数据面泛洪，对称 IRB 消除接入层表项膨胀**。MP-BGP EVPN（`AFI 25 / SAFI 70`）通过 Type-2 路由同步主机 `MAC + IP` 并启用本地 ARP 代答抑制，通过 Type-3 路由构建头端复制列表，再借绑定独立 `L3 VNI` 的对称 IRB 与 Type-5 前缀路由，让每台 Leaf 仅按需加载本柜活跃子网[[8]](https://datatracker.ietf.org/doc/html/rfc7432) [[9]](https://datatracker.ietf.org/doc/html/rfc9135)。
+- **软交换 CPU 开销推动数据面从 OVS 走向 SmartNIC/DPU 硬件隔离，排障须沿四个观测点双层抓包**。OVS 遭遇端口扫描或短连接风暴会穿透 Megaflow 缓存并占满宿主机核心[[10]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)。AWS Nitro、Google Titanium 等硬件卸载体系将虚拟网络、存储 I/O 与传输加密下沉至专用卸载处理器，把宿主机网络 CPU 开销压至接近 0 核[[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html) [[12]](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)。排障时物理口直滤租户 IP 必得 0 包，须过滤 `udp port 4789` 或 6081 并加 `-vvv` 解码。
 
 本文在 [NET-06](./06-clos-topology.md) 与 [NET-07](./07-dc-bgp-bfd.md) 三层网络之上，按四个网络运维维度剖析虚拟化层。连通与寻址解析 24 位 VNI 隔离、对称 IRB 网关与 EVPN Type-2/5 寻址；容量与排队核算 `50 B / 70 B` 封装开销、外层源端口 ECMP 散列与网卡硬件分段吞吐上限；故障域与收敛拆解 ARP 抑制半径、EVPN 重复 MAC 冻结（180 s 内 5 次跳变）与 Underlay 150 ms BFD 绕行；可观测与排查建立虚拟口、流表、隧道口与物理口四点抓包及计数器核验规程。
 
@@ -30,13 +30,13 @@
 
 ### 1.1 4094 个 VLAN 上限与接入交换机 10 万级 MAC 表溢出泛洪
 
-传统机房依赖 IEEE 802.1Q 标签切分广播域[[7]](https://standards.ieee.org/ieee/802.1Q/10323/)。802.1Q 帧头的 VLAN Identifier（VID）仅 `12 bit`，扣除保留值 `0x000` 与 `0xFFF` 后，全网可用 VLAN 严格封顶于：
+传统机房依赖 IEEE 802.1Q 标签切分广播域[[1]](https://standards.ieee.org/ieee/802.1Q/10323/)。802.1Q 帧头的 VLAN Identifier（VID）仅 `12 bit`，扣除保留值 `0x000` 与 `0xFFF` 后，全网可用 VLAN 严格封顶于：
 
 $$N_{\text{VLAN}} = 2^{12} - 2 = 4094$$
 
-在承载数千租户、每租户再分多级安全子网的云机房中，4094 个网段起步即枯竭[[8]](https://datatracker.ietf.org/doc/html/rfc7364)。即使套用双层标签 QinQ（802.1ad），汇聚与核心交换机仍须感知租户广播域，每次增删子网都要跨柜刷写 Trunk 放行表，变更半径横跨全网。
+在承载数千租户、每租户再分多级安全子网的云机房中，4094 个网段起步即枯竭[[3]](https://datatracker.ietf.org/doc/html/rfc7364)。即使套用双层标签 QinQ（802.1ad），汇聚与核心交换机仍须感知租户广播域，每次增删子网都要跨柜刷写 Trunk 放行表，变更半径横跨全网。
 
-关键的约束还落在交换机 ASIC 的硬件二层转发表（MAC Table）容量。1,000 柜机房若部署 2,000 台宿主机、每机运行 50–100 个虚机或容器 Pod，全网活跃 MAC 立即突破 10 万至 20 万级[[8]](https://datatracker.ietf.org/doc/html/rfc7364)。主流浅缓冲 ToR 分配给硬件 MAC 表的片上 SRAM 仅容纳 `32K–128K` 条目，受 Cuckoo Hashing 桶冲突限制，安全水位常低于 70%。一旦二层域跨柜拉通，溢出硬件表的新目的 MAC 帧将全部退化为未知单播泛洪（Unknown Unicast Flooding），把高带宽单播流复制发往同 VLAN 所有端口，在数毫秒内占满机房链路。
+关键的约束还落在交换机 ASIC 的硬件二层转发表（MAC Table）容量。1,000 柜机房若部署 2,000 台宿主机、每机运行 50–100 个虚机或容器 Pod，全网活跃 MAC 立即突破 10 万至 20 万级[[3]](https://datatracker.ietf.org/doc/html/rfc7364)。主流浅缓冲 ToR 分配给硬件 MAC 表的片上 SRAM 仅容纳 `32K–128K` 条目，受 Cuckoo Hashing 桶冲突限制，安全水位常低于 70%。一旦二层域跨柜拉通，溢出硬件表的新目的 MAC 帧将全部退化为未知单播泛洪（Unknown Unicast Flooding），把高带宽单播流复制发往同 VLAN 所有端口，在数毫秒内占满机房链路。
 
 ### 1.2 三层 Spine-Leaf 物理网络与跨机架热迁移（IP Mobility）的矛盾
 
@@ -44,26 +44,26 @@ $$N_{\text{VLAN}} = 2^{12} - 2 = 4094$$
 
 然而物理层按机柜锁死子网后，上层算力池却要求打破机柜边界：
 1. **跨机柜无损热迁移（Live Migration）**：宿主机维护时，承载长连接的虚机需从柜 1 迁往柜 80 且保持 IP 与 MAC 不变，否则存量 TCP 会话立即断连。若把十万级虚机/Pod 的 `/32` 路由直接灌入物理 Underlay，高频启停会让 Spine 的 BGP 与硬件 FIB 陷入持续震荡。
-2. **多租户重叠私网地址（Overlapping IP）**：不同租户常在各自 VPC 内同时使用 10.0.1.0/24 乃至相同主机 IP；在数千台物理 Spine 上同步维护数万个租户 VRF 同样超出硬件上限[[8]](https://datatracker.ietf.org/doc/html/rfc7364)。
+2. **多租户重叠私网地址（Overlapping IP）**：不同租户常在各自 VPC 内同时使用 10.0.1.0/24 乃至相同主机 IP；在数千台物理 Spine 上同步维护数万个租户 VRF 同样超出硬件上限[[3]](https://datatracker.ietf.org/doc/html/rfc7364)。
 
 ### 1.3 Underlay 与 Overlay 解耦：边缘封装换取核心极简
 
-Overlay 架构将“物理拓扑极简稳定”与“逻辑拓扑多租户弹性”拆入上下两层[[1]](https://datatracker.ietf.org/doc/html/rfc7348)：
+Overlay 架构将“物理拓扑极简稳定”与“逻辑拓扑多租户弹性”拆入上下两层[[2]](https://datatracker.ietf.org/doc/html/rfc7348)：
 
 - **物理承载层（Underlay）**：由物理 ToR、Spine 与 Super-Spine 组成，仅运行单跳 eBGP 与 ECMP。物理网不感知租户 MAC、私网 IP 或安全组，FIB 表仅维护全机房数千个虚拟隧道端点（VTEP）的 Loopback `/32`（或机柜 `/24`）路由。单纤故障由底层 150 ms BFD 切向其余 15 条健康 Spine 路径，对上层透明。
-- **虚拟叠加层（Overlay）**：将 VTEP 推向网络边缘。它既可落在接入交换机 ASIC（Hardware VTEP，常见于裸金属混布 EVPN 集群），也可落在宿主机内核、OVS、eBPF 及独立 SmartNIC/DPU（Host VTEP，常见于公有云 VPC 与容器 CNI）[[4]](https://datatracker.ietf.org/doc/html/rfc8365) [[14]](https://docs.cilium.io/en/stable/network/concepts/routing/)。源 VTEP 为租户原始帧压入以目的 VTEP IP 为外层目的地的 UDP/IP 头，穿越三层 Clos 到达对端后解封还原。
+- **虚拟叠加层（Overlay）**：将 VTEP 推向网络边缘。它既可落在接入交换机 ASIC（Hardware VTEP，常见于裸金属混布 EVPN 集群），也可落在宿主机内核、OVS、eBPF 及独立 SmartNIC/DPU（Host VTEP，常见于公有云 VPC 与容器 CNI）[[13]](https://datatracker.ietf.org/doc/html/rfc8365) [[14]](https://docs.cilium.io/en/stable/network/concepts/routing/)。源 VTEP 为租户原始帧压入以目的 VTEP IP 为外层目的地的 UDP/IP 头，穿越三层 Clos 到达对端后解封还原。
 
 ## 第 2 章 · VXLAN 与 GENEVE 封装解剖：50 字节代价、外层 UDP 源端口熵与网卡卸载
 
-选用 UDP 作为数据中心 Overlay 外层载体（MAC-in-UDP）直击两项工程需求：商用交换机 ASIC 原生支持按外层 IP + UDP 四元组执行线速 ECMP 散列；UDP 无连接无重传，避免了 TCP-over-TCP 拥塞控制互搏[[1]](https://datatracker.ietf.org/doc/html/rfc7348) [[2]](https://datatracker.ietf.org/doc/html/rfc8926)。
+选用 UDP 作为数据中心 Overlay 外层载体（MAC-in-UDP）直击两项工程需求：商用交换机 ASIC 原生支持按外层 IP + UDP 四元组执行线速 ECMP 散列；UDP 无连接无重传，避免了 TCP-over-TCP 拥塞控制互搏[[2]](https://datatracker.ietf.org/doc/html/rfc7348) [[4]](https://datatracker.ietf.org/doc/html/rfc8926)。
 
 ### 2.1 VXLAN 逐字节拆解与 MTU / MSS 有效载荷算术（RFC 7348）
 
-RFC 7348 标准化的 VXLAN 使用 IANA 标准外层 UDP 目的端口 4789[[1]](https://datatracker.ietf.org/doc/html/rfc7348)。Linux 内核为兼容早期实现至今默认 8472，建口须显式指定 `dstport 4789`[[10]](https://docs.kernel.org/networking/vxlan.html)。租户内层帧进入 IPv4 VXLAN 隧道时，会占用外层 IP MTU 配额中的 `50 B`：
+RFC 7348 标准化的 VXLAN 使用 IANA 标准外层 UDP 目的端口 4789[[2]](https://datatracker.ietf.org/doc/html/rfc7348)。Linux 内核为兼容早期实现至今默认 8472，建口须显式指定 `dstport 4789`[[15]](https://docs.kernel.org/networking/vxlan.html)。租户内层帧进入 IPv4 VXLAN 隧道时，会占用外层 IP MTU 配额中的 `50 B`：
 
-1. **VXLAN 头（`8 B`）**：`1 B` Flags（`0x08`，`I` 位置 1 表示合法 VNI）+ `3 B` 保留位 + `24 bit` VNI（支持 16,777,216 个隔离段）+ `1 B` 保留位[[1]](https://datatracker.ietf.org/doc/html/rfc7348)。
+1. **VXLAN 头（`8 B`）**：`1 B` Flags（`0x08`，`I` 位置 1 表示合法 VNI）+ `3 B` 保留位 + `24 bit` VNI（支持 16,777,216 个隔离段）+ `1 B` 保留位[[2]](https://datatracker.ietf.org/doc/html/rfc7348)。
 2. **外层 UDP 头（`8 B`）**：`2 B` 动态源端口 + `2 B` 目的端口 4789 + `2 B` 长度 + `2 B` 校验和。
-3. **外层 IPv4 头（`20 B`）**：源目地址为两端 VTEP IP，协议号 17。RFC 7348 第 4.3 节规定 VTEP 自身不得对 VXLAN 报文分片；若中间路由器因帧长超限分片，目的 VTEP 可静默丢弃这些分片，因此工程上须预留足够 Underlay MTU 避免分片[[1]](https://datatracker.ietf.org/doc/html/rfc7348)。
+3. **外层 IPv4 头（`20 B`）**：源目地址为两端 VTEP IP，协议号 17。RFC 7348 第 4.3 节规定 VTEP 自身不得对 VXLAN 报文分片；若中间路由器因帧长超限分片，目的 VTEP 可静默丢弃这些分片，因此工程上须预留足够 Underlay MTU 避免分片[[2]](https://datatracker.ietf.org/doc/html/rfc7348)。
 4. **内层以太网头（`14 B`，无内层 VLAN）**：VXLAN 封装完整内层二层帧（剥除原始 `4 B` FCS），故挤占外层 `1500 B` IP MTU 的开销合计为 $`20 + 8 + 8 + 14 = 50\text{ B}`$。
 
 用 `tools/arith.py` 复算不同 Underlay MTU 与封装组合的内层可用尺寸及物理线速有效载荷率。其中物理线路帧开销共 `38 B`（`14 B` 外层 L2 头 + `4 B` FCS + `8 B` 前导码 + `12 B` IFG）：
@@ -87,36 +87,36 @@ inner MTU 8950 B, TCP MSS 8910 B, wire payload efficiency 98.58%
 
 物理 Spine/ToR ASIC 默认只解析外层五元组执行 ECMP 选路。对同一对宿主机（`VTEP-1` 与 `VTEP-2`）承载的成百上千条容器流而言，外层源 IP、外层目的 IP、协议号 17 与目的端口 4789 四个字段全部恒定。一旦错误实现将外层 UDP 源端口也填成常量（如固定 4789），无论内层流 A（`10.0.1.5:51204 -> 10.0.2.8:443`）与流 B（`10.0.1.9:53810 -> 10.0.2.12:8080`）如何并发，外层五元组都完全相同。整条隧道 100% 流量将集中在单台 `Spine-3` 物理口上溢出丢包，其余 15 路等价链路闲置为 0%。
 
-RFC 7348 第 5 节与 RFC 8926 第 3.3 节建议源 VTEP 提取内层报头（如五元组）计算哈希填入外层 UDP 源端口。其中 VXLAN 推荐落在 IANA 动态端口范围 49152–65535（共 16,384 个离散值），而 GENEVE 允许使用整个 `16 bit` 端口空间以最大化熵[[1]](https://datatracker.ietf.org/doc/html/rfc7348) [[2]](https://datatracker.ietf.org/doc/html/rfc8926)：
+RFC 7348 第 5 节与 RFC 8926 第 3.3 节建议源 VTEP 提取内层报头（如五元组）计算哈希填入外层 UDP 源端口。其中 VXLAN 推荐落在 IANA 动态端口范围 49152–65535（共 16,384 个离散值），而 GENEVE 允许使用整个 `16 bit` 端口空间以最大化熵[[2]](https://datatracker.ietf.org/doc/html/rfc7348) [[4]](https://datatracker.ietf.org/doc/html/rfc8926)：
 
 $$\text{Outer UDP Sport} = 49152 + \left(\text{Hash}(\text{Inner 5-Tuple}) \bmod 16384\right)$$
 
-借此，同属 `VNI 10010` 的流 A 映射为外层源端口 54321 走哈希桶 `#1`（`Spine-1`），流 B 映射为 61088 走哈希桶 `#2`（`Spine-2`），而单条 TCP 连接内部所有包外层源端口恒定，避免因 ECMP 多路径散列引发乱序[[1]](https://datatracker.ietf.org/doc/html/rfc7348) [[2]](https://datatracker.ietf.org/doc/html/rfc8926)。需注意，即便源端口熵分布均匀，16 路 ECMP 并发跑 8 条大象流时，至少两条撞入同路的生日碰撞概率仍达 87.92%（`tools/arith.py ecmp 16 8`）。
+借此，同属 `VNI 10010` 的流 A 映射为外层源端口 54321 走哈希桶 `#1`（`Spine-1`），流 B 映射为 61088 走哈希桶 `#2`（`Spine-2`），而单条 TCP 连接内部所有包外层源端口恒定，避免因 ECMP 多路径散列引发乱序[[2]](https://datatracker.ietf.org/doc/html/rfc7348) [[4]](https://datatracker.ietf.org/doc/html/rfc8926)。需注意，即便源端口熵分布均匀，16 路 ECMP 并发跑 8 条大象流时，至少两条撞入同路的生日碰撞概率仍达 87.92%（`tools/arith.py ecmp 16 8`）。
 
 ![外层 UDP 源端口注入内层五元组哈希，避免整条隧道钉死单链路](assets/08-overlay-evpn-dpu/fig-03.svg)
 
 ### 2.3 GENEVE（RFC 8926）：变长 TLV 元数据驱动云原生与安全网关
 
-VXLAN 的定长 `8 B` 头无法携带扩展上下文。2020 年 IETF 发布 GENEVE（RFC 8926，UDP 目的端口 6081）作为统一继任标准[[2]](https://datatracker.ietf.org/doc/html/rfc8926)。其基础头同样为 `8 B`（无选项时总开销同为 `50 B`）。首字节含 `6 bit` `Opt Len`，以 `4 B` 为单位，最多挂载 $`63 \times 4 = 252\text{ B}`$ 变长 TLV，芯片乘 4 即可跳过选项直达内层头。第 2 字节含 `O`（OAM 帧）与 `C`（关键选项位，收端不识带 `C=1` 的选项必须丢包以防绕过安全策略），后接 IEEE EtherType（如 `0x6558` 以太网帧）与 `24 bit` VNI[[2]](https://datatracker.ietf.org/doc/html/rfc8926)。
+VXLAN 的定长 `8 B` 头无法携带扩展上下文。2020 年 IETF 发布 GENEVE（RFC 8926，UDP 目的端口 6081）作为统一继任标准[[4]](https://datatracker.ietf.org/doc/html/rfc8926)。其基础头同样为 `8 B`（无选项时总开销同为 `50 B`）。首字节含 `6 bit` `Opt Len`，以 `4 B` 为单位，最多挂载 $`63 \times 4 = 252\text{ B}`$ 变长 TLV，芯片乘 4 即可跳过选项直达内层头。第 2 字节含 `O`（OAM 帧）与 `C`（关键选项位，收端不识带 `C=1` 的选项必须丢包以防绕过安全策略），后接 IEEE EtherType（如 `0x6558` 以太网帧）与 `24 bit` VNI[[4]](https://datatracker.ietf.org/doc/html/rfc8926)。
 
 变长 TLV 由 `16 bit` Option Class、`8 bit` Type、`3 bit` 保留位、`5 bit` Length（以 `4 B` 为单位）与 Value 组成，支撑了多类云原生与安全网关架构：
 1. **Cilium**：在 VXLAN（默认 8472）与 GENEVE（6081）隧道头中均通过 24 位隧道 ID（VNI）传递源安全身份（Security Identity），避免目的节点重复查表。当启用基于 GENEVE 的 DSR（Direct Server Return）时，则利用 GENEVE 选项承载服务端点元数据[[14]](https://docs.cilium.io/en/stable/network/concepts/routing/)。
-2. **OVN**：在 TLV（Class `0x0102`）中传递逻辑入/出口端口元数据，跨机接力执行分布式 ACL[[15]](https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf)。
-3. **AWS Gateway Load Balancer（GWLB）**：通过 AWS TLV（Class `0x0108`）携带 GWLBE 端点 ID（Type 1）、Attachment ID（Type 2）与 32 位 Flow Cookie（Type 3），将租户流量透明引流至第三方防火墙集群[[17]](https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/)。
+2. **OVN**：在 TLV（Class `0x0102`）中传递逻辑入/出口端口元数据，跨机接力执行分布式 ACL[[5]](https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf)。
+3. **AWS Gateway Load Balancer（GWLB）**：通过 AWS TLV（Class `0x0108`）携带 GWLBE 端点 ID（Type 1）、Attachment ID（Type 2）与 32 位 Flow Cookie（Type 3），将租户流量透明引流至第三方防火墙集群[[6]](https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/)。
 
 ### 2.4 网卡隧道分段卸载：关闭硬件 TSO 为何让 25G 吞吐跌至 4.5 Gbps
 
-Linux 靠硬件 TSO/GRO 让协议栈一次下发接近 64 KiB（IPv4 报文总长上限 `65,535 B`）的超大逻辑包交由网卡切分[[11]](https://docs.kernel.org/networking/segmentation-offloads.html)。但套上 VXLAN/GENEVE 后，缺乏隧道卸载能力的网卡只认得外层 UDP 包而无法分段，迫使内核回退纯软件 GSO：在软中断里将每个 64 KiB 包按 `1410 B` MSS 切成 46 个 `sk_buff`，逐包拷贝 `50 B` 外层头并软算校验和。
+Linux 靠硬件 TSO/GRO 让协议栈一次下发接近 64 KiB（IPv4 报文总长上限 `65,535 B`）的超大逻辑包交由网卡切分[[7]](https://docs.kernel.org/networking/segmentation-offloads.html)。但套上 VXLAN/GENEVE 后，缺乏隧道卸载能力的网卡只认得外层 UDP 包而无法分段，迫使内核回退纯软件 GSO：在软中断里将每个 64 KiB 包按 `1410 B` MSS 切成 46 个 `sk_buff`，逐包拷贝 `50 B` 外层头并软算校验和。
 
 在 25 Gbps（25.0 Gbps 线速）单流对比下差距明显：
 - **全关隧道卸载**（软切分 46 包 / 64 KiB）：`ksoftirqd` 占满单核，单流吞吐跌至约 4.5 Gbps（示意基准，损失逾八成）。
 - **仅开外层校验和，缺 `tx-udp_tnl-segmentation`**：软件分段拷贝仍在，吞吐卡在约 9.2 Gbps（示意基准）。
-- **开启硬件 VXLAN TSO/GRO（`1500 B` 物理 MTU）**：网卡硬件完成外层 IPv4 ID / 校验和更新及内层 TCP 序列号递增与切分[[11]](https://docs.kernel.org/networking/segmentation-offloads.html)，有效吞吐理论上限为 $`25 \times 91.68\% = \mathbf{22.92\text{ Gbps}}`$。
+- **开启硬件 VXLAN TSO/GRO（`1500 B` 物理 MTU）**：网卡硬件完成外层 IPv4 ID / 校验和更新及内层 TCP 序列号递增与切分[[7]](https://docs.kernel.org/networking/segmentation-offloads.html)，有效吞吐理论上限为 $`25 \times 91.68\% = \mathbf{22.92\text{ Gbps}}`$。
 - **硬件 TSO/GRO + `9000 B` 巨型帧（`8950 B` 内层）**：吞吐逼近线速极限 $`25 \times 98.58\% = \mathbf{24.65\text{ Gbps}}`$。
 
 ![关闭网卡隧道 TSO 卸载会让 25G VXLAN 单流吞吐跌去八成](assets/08-overlay-evpn-dpu/fig-06.svg)
 
-投产前须用 `ethtool -k eth0 | grep -E "udp_tnl|udp-tunnel"` 确认 `tx-udp_tnl-segmentation` 与 `tx-udp_tnl-csum-segmentation` 为 `on`。对不支持协议无关卸载的网卡，还应开启 `rx-udp_tunnel-port-offload` 以支持收包解析与内层校验和卸载[[10]](https://docs.kernel.org/networking/vxlan.html) [[11]](https://docs.kernel.org/networking/segmentation-offloads.html)。
+投产前须用 `ethtool -k eth0 | grep -E "udp_tnl|udp-tunnel"` 确认 `tx-udp_tnl-segmentation` 与 `tx-udp_tnl-csum-segmentation` 为 `on`。对不支持协议无关卸载的网卡，还应开启 `rx-udp_tunnel-port-offload` 以支持收包解析与内层校验和卸载[[15]](https://docs.kernel.org/networking/vxlan.html) [[7]](https://docs.kernel.org/networking/segmentation-offloads.html)。
 
 ## 第 3 章 · BGP EVPN 控制面：把泛洪学习改成路由通告
 
@@ -124,35 +124,35 @@ VXLAN 与 GENEVE 只规定了数据面封装格式，而“源 VTEP 如何获知
 
 ### 3.1 为什么数据面泛洪学习与底层 IP 组播在百柜以上失灵
 
-初代 VXLAN（RFC 7348 第 4 节）沿用了二层交换机的纯数据面 Flood-and-Learn 思路[[1]](https://datatracker.ietf.org/doc/html/rfc7348)：将每个 VNI 映射到底层物理网的一个 IP 组播组（如 239.1.1.100）；未知单播与广播 ARP 被封入外层组播包跨网泛洪，由订阅该组的远端 VTEP 解封并反向学习源 MAC 与源 VTEP 的映射。
+初代 VXLAN（RFC 7348 第 4 节）沿用了二层交换机的纯数据面 Flood-and-Learn 思路[[2]](https://datatracker.ietf.org/doc/html/rfc7348)：将每个 VNI 映射到底层物理网的一个 IP 组播组（如 239.1.1.100）；未知单播与广播 ARP 被封入外层组播包跨网泛洪，由订阅该组的远端 VTEP 解封并反向学习源 MAC 与源 VTEP 的映射。
 
-这套方案在大规模机房面临两项制约。第一，原本只跑极简 eBGP 的物理 Spine-Leaf 被迫开启 PIM-SM、IGMP 与 RP 选举，浅缓冲交换机维护海量 `(S, G)` 组播表项容易因拓扑抖动断流[[4]](https://datatracker.ietf.org/doc/html/rfc8365) [[8]](https://datatracker.ietf.org/doc/html/rfc7364)。第二，即便改用无组播头端复制，只要不拦截广播 ARP，千台宿主机子网每秒的 ARP 广播噪声仍会被全网放大数千倍。
+这套方案在大规模机房面临两项制约。第一，原本只跑极简 eBGP 的物理 Spine-Leaf 被迫开启 PIM-SM、IGMP 与 RP 选举，浅缓冲交换机维护海量 `(S, G)` 组播表项容易因拓扑抖动断流[[13]](https://datatracker.ietf.org/doc/html/rfc8365) [[3]](https://datatracker.ietf.org/doc/html/rfc7364)。第二，即便改用无组播头端复制，只要不拦截广播 ARP，千台宿主机子网每秒的 ARP 广播噪声仍会被全网放大数千倍。
 
-基于标准路由协议的数据中心常在既有 BGP 会话上启用多协议扩展 MP-BGP EVPN（`AFI 25` L2VPN / `SAFI 70` EVPN）。该框架由 RFC 7432 奠定[[3]](https://datatracker.ietf.org/doc/html/rfc7432)，经 RFC 8365 适配至 VXLAN/NVGRE 等隧道：其中 VXLAN 对应 BGP 封装扩展团体 `0x030c:0:8`，GENEVE 的增量适配则由后续规范补充[[4]](https://datatracker.ietf.org/doc/html/rfc8365) [[13]](https://docs.frrouting.org/en/latest/evpn.html)。
+基于标准路由协议的数据中心常在既有 BGP 会话上启用多协议扩展 MP-BGP EVPN（`AFI 25` L2VPN / `SAFI 70` EVPN）。该框架由 RFC 7432 奠定[[8]](https://datatracker.ietf.org/doc/html/rfc7432)，经 RFC 8365 适配至 VXLAN/NVGRE 等隧道：其中 VXLAN 对应 BGP 封装扩展团体 `0x030c:0:8`，GENEVE 的增量适配则由后续规范补充[[13]](https://datatracker.ietf.org/doc/html/rfc8365) [[16]](https://docs.frrouting.org/en/latest/evpn.html)。
 
 ### 3.2 EVPN 三类核心路由：Type-2 ARP 抑制、Type-3 头端复制与 Type-5 前缀互通
 
-EVPN 复用 TCP 179 会话增量同步端点状态，核心由三类 NLRI 路由协同工作[[3]](https://datatracker.ietf.org/doc/html/rfc7432) [[4]](https://datatracker.ietf.org/doc/html/rfc8365) [[5]](https://datatracker.ietf.org/doc/html/rfc9136)：
+EVPN 复用 TCP 179 会话增量同步端点状态，核心由三类 NLRI 路由协同工作[[8]](https://datatracker.ietf.org/doc/html/rfc7432) [[13]](https://datatracker.ietf.org/doc/html/rfc8365) [[17]](https://datatracker.ietf.org/doc/html/rfc9136)：
 
-- **Route Type 2（MAC/IP 通告路由，RFC 7432 第 7.2 节）**：当柜 2 的 `VM-B`（10.1.10.22、`MAC-B`）上线或迁移发出免费 GARP 时，直连 `Leaf-2 VTEP` 立即向 Spine 路由反射器（RR）发布携带 `(VNI 10010, MAC-B, 10.1.10.22, NextHop = Leaf-2)` 的 Type-2 `UPDATE`[[3]](https://datatracker.ietf.org/doc/html/rfc7432)。柜 1 的 `Leaf-1 VTEP` 接收后同步预置本地 FDB 表与邻居抑制缓存。当柜 1 的 `VM-A`（10.1.10.11）广播询问 10.1.10.22 的 ARP 时，`Leaf-1` 开启的 ARP 抑制（ARP Suppression / ND Suppression）拦截广播并在本柜单播代答 `MAC-B`，基本消除已学习主机的跨柜 ARP 广播流量[[3]](https://datatracker.ietf.org/doc/html/rfc7432) [[13]](https://docs.frrouting.org/en/latest/evpn.html)。
-- **Route Type 3（IMET 路由，自动构建 BUM 头端复制列表）**：针对 DHCP 广播或首次访问静默主机等残余 BUM（Broadcast, Unknown-unicast, Multicast）帧，每台激活 `VNI 10010` 的 VTEP 自动发布一条携带自身 IP 与 `Ingress Replication` 属性的 Type-3 路由[[3]](https://datatracker.ietf.org/doc/html/rfc7432)。同 VNI 节点据此自动拼出精确的头端单播复制列表，从而通过 Ingress Replication 与 Type-3 路由消除物理网组播依赖[[4]](https://datatracker.ietf.org/doc/html/rfc8365)。
-- **Route Type 5（纯三层 IP 前缀路由，RFC 9136）**：用于传递 `/24` 容器子网、VPC 汇总路由或 Border Leaf 外部默认路由，解耦具体主机 MAC，直接将 IP 前缀绑定至租户专属三层 `L3 VNI` 与网关 Router MAC[[5]](https://datatracker.ietf.org/doc/html/rfc9136)。
+- **Route Type 2（MAC/IP 通告路由，RFC 7432 第 7.2 节）**：当柜 2 的 `VM-B`（10.1.10.22、`MAC-B`）上线或迁移发出免费 GARP 时，直连 `Leaf-2 VTEP` 立即向 Spine 路由反射器（RR）发布携带 `(VNI 10010, MAC-B, 10.1.10.22, NextHop = Leaf-2)` 的 Type-2 `UPDATE`[[8]](https://datatracker.ietf.org/doc/html/rfc7432)。柜 1 的 `Leaf-1 VTEP` 接收后同步预置本地 FDB 表与邻居抑制缓存。当柜 1 的 `VM-A`（10.1.10.11）广播询问 10.1.10.22 的 ARP 时，`Leaf-1` 开启的 ARP 抑制（ARP Suppression / ND Suppression）拦截广播并在本柜单播代答 `MAC-B`，基本消除已学习主机的跨柜 ARP 广播流量[[8]](https://datatracker.ietf.org/doc/html/rfc7432) [[16]](https://docs.frrouting.org/en/latest/evpn.html)。
+- **Route Type 3（IMET 路由，自动构建 BUM 头端复制列表）**：针对 DHCP 广播或首次访问静默主机等残余 BUM（Broadcast, Unknown-unicast, Multicast）帧，每台激活 `VNI 10010` 的 VTEP 自动发布一条携带自身 IP 与 `Ingress Replication` 属性的 Type-3 路由[[8]](https://datatracker.ietf.org/doc/html/rfc7432)。同 VNI 节点据此自动拼出精确的头端单播复制列表，从而通过 Ingress Replication 与 Type-3 路由消除物理网组播依赖[[13]](https://datatracker.ietf.org/doc/html/rfc8365)。
+- **Route Type 5（纯三层 IP 前缀路由，RFC 9136）**：用于传递 `/24` 容器子网、VPC 汇总路由或 Border Leaf 外部默认路由，解耦具体主机 MAC，直接将 IP 前缀绑定至租户专属三层 `L3 VNI` 与网关 Router MAC[[17]](https://datatracker.ietf.org/doc/html/rfc9136)。
 
 ![EVPN Type-2 路由提前同步 MAC/IP，本地 VTEP 代答拦截跨柜 ARP](assets/08-overlay-evpn-dpu/fig-04.svg)
 
-当 `VM-B` 在线热迁移至新机柜发出 GARP 时，新 VTEP 通告的 Type-2 路由会在 MAC Mobility 扩展团体（RFC 7432 第 7.7 节）中将序列号加 1；全网节点据此毫秒级刷新下一跳并撤回旧路径，免等 300 s 网桥老化[[3]](https://datatracker.ietf.org/doc/html/rfc7432)。
+当 `VM-B` 在线热迁移至新机柜发出 GARP 时，新 VTEP 通告的 Type-2 路由会在 MAC Mobility 扩展团体（RFC 7432 第 7.7 节）中将序列号加 1；全网节点据此毫秒级刷新下一跳并撤回旧路径，免等 300 s 网桥老化[[8]](https://datatracker.ietf.org/doc/html/rfc7432)。
 
 ### 3.3 分布式任播网关与跨子网路由：为什么生产应选对称 IRB（RFC 9135）
 
-为消除跨子网流量绕行核心网关的发卡弯，EVPN 在所有接入 Leaf 上部署分布式任播网关（Anycast Gateway）。同子网各台 Leaf 的 SVI 接口共享相同的网关 IP 与虚拟网关 MAC，虚机无论漂移至何处均在第一跳本柜 Leaf 就地查路由[[6]](https://datatracker.ietf.org/doc/html/rfc9135) [[13]](https://docs.frrouting.org/en/latest/evpn.html)。
+为消除跨子网流量绕行核心网关的发卡弯，EVPN 在所有接入 Leaf 上部署分布式任播网关（Anycast Gateway）。同子网各台 Leaf 的 SVI 接口共享相同的网关 IP 与虚拟网关 MAC，虚机无论漂移至何处均在第一跳本柜 Leaf 就地查路由[[9]](https://datatracker.ietf.org/doc/html/rfc9135) [[16]](https://docs.frrouting.org/en/latest/evpn.html)。
 
-第一跳查表后的跨柜转发，RFC 9135 区分了两种 IRB（Integrated Routing and Bridging）模型[[6]](https://datatracker.ietf.org/doc/html/rfc9135)：
+第一跳查表后的跨柜转发，RFC 9135 区分了两种 IRB（Integrated Routing and Bridging）模型[[9]](https://datatracker.ietf.org/doc/html/rfc9135)：
 1. **非对称 IRB（Bridge → Route → Bridge）**：源 `Leaf-1` 直接在本地跨入目的子网完成三层路由与 ARP 解析，用目的二层 `L2 VNI` 封包发往 `Leaf-2` 二层桥接交付。弊端是每台 Leaf 必须全量预配所有租户的全部子网 VNI（即便本柜无该子网虚机），导致接入交换机 ARP/MAC 表被迫容纳全网十万级条目，且无法原生对接 Type-5 纯三层前缀。
-2. **对称 IRB（Bridge → Route → Route → Bridge）**：为每个租户 VRF 分配独立三层 `L3 VNI`（如 90001）。源 `Leaf-1` 查租户 VRF 路由后统一用 `L3 VNI 90001` 封装发往 `Leaf-2`；`Leaf-2` 解封后在本地 VRF 再查一次三层路由，最后在直连目的子网桥接送达[[6]](https://datatracker.ietf.org/doc/html/rfc9135)。对称 IRB 让每台 Leaf 仅按需加载本机柜活跃的二层 VNI，将交换机 SRAM/TCAM 消耗严格收敛于本柜直连规模。
+2. **对称 IRB（Bridge → Route → Route → Bridge）**：为每个租户 VRF 分配独立三层 `L3 VNI`（如 90001）。源 `Leaf-1` 查租户 VRF 路由后统一用 `L3 VNI 90001` 封装发往 `Leaf-2`；`Leaf-2` 解封后在本地 VRF 再查一次三层路由，最后在直连目的子网桥接送达[[9]](https://datatracker.ietf.org/doc/html/rfc9135)。对称 IRB 让每台 Leaf 仅按需加载本机柜活跃的二层 VNI，将交换机 SRAM/TCAM 消耗严格收敛于本柜直连规模。
 
 ![对称 IRB 引入专用 L3 VNI，让每台 Leaf 仅按需加载本地子网](assets/08-overlay-evpn-dpu/fig-05.svg)
 
-Linux + FRRouting 生产节点的对称 IRB 与 ARP 抑制核心配置如下。注意应配 `nolearning` 关闭数据面自学习，防止伪造源 MAC 污染 EVPN 转发表[[13]](https://docs.frrouting.org/en/latest/evpn.html)：
+Linux + FRRouting 生产节点的对称 IRB 与 ARP 抑制核心配置如下。注意应配 `nolearning` 关闭数据面自学习，防止伪造源 MAC 污染 EVPN 转发表[[16]](https://docs.frrouting.org/en/latest/evpn.html)：
 
 ```bash
 # Linux 内核创建租户 VRF (表 1001)、三层 L3 VNI 90001，以及开启 ARP 抑制的二层 VNI 10010
@@ -185,30 +185,30 @@ router bgp 4200001011 vrf vrf-prod
 
 ### 4.1 软交换 CPU 税：OVS Megaflow 穿透风暴与 DPDK 轮询核开销
 
-第 1 代（2009 年）Linux Bridge 与早期 Open vSwitch（OVS）将完整策略流水线放在用户态 `ovs-vswitchd`（慢路径），内核模块仅存精确五元组微流缓存[[9]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)。新连接首包未命中即触发 Netlink Upcall 陷入用户态查表。
+第 1 代（2009 年）Linux Bridge 与早期 Open vSwitch（OVS）将完整策略流水线放在用户态 `ovs-vswitchd`（慢路径），内核模块仅存精确五元组微流缓存[[10]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)。新连接首包未命中即触发 Netlink Upcall 陷入用户态查表。
 
-Pfaff 等人在 USENIX NSDI 2015 论文中系统阐述了第 2 代核心优化 Megaflow（最早于 2013 年随 OVS 1.11 引入）：利用元组空间搜索（TSS）支持带掩码通配符缓存，压降常规流量穿透率[[9]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)。但在多租户高压场景下，纯软件方案仍面临两项硬成本：
+Pfaff 等人在 USENIX NSDI 2015 论文中系统阐述了第 2 代核心优化 Megaflow（最早于 2013 年随 OVS 1.11 引入）：利用元组空间搜索（TSS）支持带掩码通配符缓存，压降常规流量穿透率[[10]](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)。但在多租户高压场景下，纯软件方案仍面临两项硬成本：
 1. **短流与扫描穿透 Megaflow**：当叠加细粒度五元组有状态 `conntrack` 或遭遇随机端口扫描攻击时，通配符被迫退化，大量 Upcall 会迅速占满宿主机 6–12 个物理核，影响同机租户业务。
 2. **OVS-DPDK 常驻轮询损耗**：用户态 DPDK 靠 PMD 线程死循环轮询绕过内核中断实现线速（见 [NET-09](./09-microburst-kernel-bypass.md)）。但即便业务空载，每台高速宿主机也须永久划走 2–8 个物理核专门轮询，直接缩减可售卖算力。
 
 ### 4.2 第 3 代硬件流表卸载：SR-IOV + Linux Switchdev
 
-为兼顾硬件直通性能与 SDN 策略管控，Linux 4.8+（2016 年 10 月起）配合 OVS 2.8（2017 年）逐步落地了 SR-IOV + `switchdev` 第 3 代方案[[12]](https://docs.kernel.org/networking/representors.html)。传统裸 SR-IOV 将虚拟功能 VF 直通虚机却绕过了宿主机策略；Switchdev 则在网卡内置硬件交换机（eSwitch ASIC）与宿主机内核间为每个 VF 建立一一对应的软件代表口（VF Representor，如 `eth0_rep0`）：
+为兼顾硬件直通性能与 SDN 策略管控，Linux 4.8+（2016 年 10 月起）配合 OVS 2.8（2017 年）逐步落地了 SR-IOV + `switchdev` 第 3 代方案[[18]](https://docs.kernel.org/networking/representors.html)。传统裸 SR-IOV 将虚拟功能 VF 直通虚机却绕过了宿主机策略；Switchdev 则在网卡内置硬件交换机（eSwitch ASIC）与宿主机内核间为每个 VF 建立一一对应的软件代表口（VF Representor，如 `eth0_rep0`）：
 - **首包慢路径建流**：虚机发出首包在网卡 eSwitch 未命中，上送宿主机 `eth0_rep0` 交由 OVS/Cilium 完成安全校验与 VXLAN 路由决策。
-- **后续包 ASIC 直通**：开启 `hw-offload=true` 后，OVS 经内核 `tc flower` 将“匹配五元组 + 压入 `50 B` VXLAN 头”规则下刷至网卡 eSwitch 硬件表（`tc -s filter show` 见 `in_hw` 标记）。后续包由网卡 ASIC 线速直发，宿主机轮询核消耗降为 0 核[[12]](https://docs.kernel.org/networking/representors.html)。
+- **后续包 ASIC 直通**：开启 `hw-offload=true` 后，OVS 经内核 `tc flower` 将“匹配五元组 + 压入 `50 B` VXLAN 头”规则下刷至网卡 eSwitch 硬件表（`tc -s filter show` 见 `in_hw` 标记）。后续包由网卡 ASIC 线速直发，宿主机轮询核消耗降为 0 核[[18]](https://docs.kernel.org/networking/representors.html)。
 
 ### 4.3 第 4 代硬件卸载：SmartNIC / DPU / IPU 物理隔离与裸金属同构
 
 `SR-IOV + Switchdev` 的控制面（`ovs-vswitchd`、FRR）仍跑在宿主机 OS 上。一旦交付裸金属实例（Bare-Metal），客户直接拥有宿主机 `root` 与内核控制权。若 VPC 隧道与安全组仍驻留宿主机，租户即可篡改 VNI 越权访问其他隔离域。
 
-为此，主要云厂商自 2017 年起逐步转向第 4 代 SmartNIC / DPU / IPU 独立硬件卸载架构[[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html) [[18]](https://cloud.google.com/docs/security/titanium-hardware-security-architecture) [[19]](https://www.usenix.org/conference/nsdi18/presentation/firestone)：
+为此，主要云厂商自 2017 年起逐步转向第 4 代 SmartNIC / DPU / IPU 独立硬件卸载架构[[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html) [[12]](https://cloud.google.com/docs/security/titanium-hardware-security-architecture) [[19]](https://www.usenix.org/conference/nsdi18/presentation/firestone)：
 
 ![虚拟交换历经四代演进，DPU 把宿主机网络 CPU 损耗压到 0 核](assets/08-overlay-evpn-dpu/fig-07.svg)
 
 一块 DPU 本质是通过 PCIe 插在主机内的“独立微型服务器”，自带多核 ARM SoC、独立内存、带外管理口及可编程网络/加密流水线（ASIC / P4 / FPGA）：
-1. **AWS Nitro（2017）**：将 VPC 网络处理、EBS 与本地 NVMe 存储接口及线速传输加密下沉至专用 Nitro 卡，把绝大部分宿主机算力释放给租户（裸金属形态无 Hypervisor），使虚拟机与裸金属复用同一套硬件管控平台[[16]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html)。
+1. **AWS Nitro（2017）**：将 VPC 网络处理、EBS 与本地 NVMe 存储接口及线速传输加密下沉至专用 Nitro 卡，把绝大部分宿主机算力释放给租户（裸金属形态无 Hypervisor），使虚拟机与裸金属复用同一套硬件管控平台[[11]](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html)。
 2. **Azure SmartNIC（NSDI 2018）**：Firestone 等人展示了用可重编程 FPGA 硬件执行通用流表（GFT）多层隧道封装与 QoS，兼顾微秒级延迟、0 宿主核损耗与 SDN 热升级迭代[[19]](https://www.usenix.org/conference/nsdi18/presentation/firestone)。
-3. **Google Titanium 与 NVIDIA BlueField**：Titanium 借专用卸载处理器（TOP）分层卸载网络/存储 I/O 与 PSP 硬件加密[[18]](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)。BlueField 则允许私有云将 OVS、FRR EVPN 与分布式防火墙迁入卡上 ARM Linux 运行，向宿主机仅暴露标准 Virtio/NVMe 接口，隔离基础设施控制面与租户算力。
+3. **Google Titanium 与 NVIDIA BlueField**：Titanium 借专用卸载处理器（TOP）分层卸载网络/存储 I/O 与 PSP 硬件加密[[12]](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)。BlueField 则允许私有云将 OVS、FRR EVPN 与分布式防火墙迁入卡上 ARM Linux 运行，向宿主机仅暴露标准 Virtio/NVMe 接口，隔离基础设施控制面与租户算力。
 
 ## 第 5 章 · Overlay 排障方法：内外层双抓包、VTEP 黑洞与静默丢包
 
@@ -224,7 +224,7 @@ Overlay 网络排障棘手的核心原因在于协议栈被折成了内外两层
 
 1. **观测点 ① 虚拟口（`tap0` / `vethxxx`）**：抓未封装明文包 `tcpdump -ni vethxxx host 10.1.10.22`，核验内层帧长 `<= 1450 B`。
 2. **观测点 ② 软交换与 FDB 表**：跑 `bridge fdb show dev vxlan10010 | grep <mac>` 核对目的 MAC 是否指向正确远端 VTEP 单播 IP（OVS 环境跑 `ovs-appctl ofproto/trace`）。
-3. **观测点 ③ 隧道逻辑口（`vxlan10010` / `genev_sys_6081`）**：跑 `ip -d -s link show vxlan10010`，确认 `dstport 4789` 且 `tx_dropped = 0`[[10]](https://docs.kernel.org/networking/vxlan.html)。
+3. **观测点 ③ 隧道逻辑口（`vxlan10010` / `genev_sys_6081`）**：跑 `ip -d -s link show vxlan10010`，确认 `dstport 4789` 且 `tx_dropped = 0`[[15]](https://docs.kernel.org/networking/vxlan.html)。
 4. **观测点 ④ 物理上联口（`eth0`）双层解码**：现代 `tcpdump 4.99+` 内置 VXLAN（4789）与 GENEVE（6081）递归解析，配合 `-vvv` 直接打印内外双层报文头：
 
 ```bash
@@ -251,7 +251,7 @@ $ tcpdump -ni eth0 -vvv 'udp dst port 4789 and (udp[12:4] >> 8) = 10010 and udp[
 1. **小包正常、大包卡死（`1450 B` PMTUD 黑洞与巨型帧漏配）**：
    `ping` 与 SSH 登录正常，一跑 TLS 握手或大响应即挂死（见 [NET-01](./01-l2-l3-mtu.md)）。成因有两类：一是 `1500 B` Underlay 下租户网卡仍配 `1500 B` 且置 `DF=1`，超限包被丢弃而 ICMP 差错被拦；二是规划了 `9000 B` Underlay，但更换某台 Spine 板卡后漏配巨型帧回退至 `1500 B`，使命中该路的流出现大包黑洞。租户内跑 `ping -M do -s 1422 <租户 IP>`（`1422 + 8 + 20 = 1450 B`），配合宿主机跑 `ping -M do -s 8972 <远端 VTEP>` 即可快速定位。
 2. **部分主机间歇失联且 BGP `UPDATE` 激增（EVPN Duplicate MAC 路由冻结）**：
-   镜像克隆虚机忘记重置网卡 MAC，导致两台机柜的虚机顶着同一 MAC 同时发包，触发两台 Leaf 抢发序列号递增的 Type-2 路由。按 RFC 7432 第 15.1 节防环保护[[3]](https://datatracker.ietf.org/doc/html/rfc7432)，默认在 180 s 窗口内检测到同一 MAC 跨柜跳变满 5 次即判定为重复 MAC 并告警、停止继续通告。需注意 FRR 默认仅告警不冻结（`dad_freeze = false`），须显式配置 `dup-addr-detection freeze` 才会冻结（Freeze）路由更新。执行 `vtysh -c "show evpn mac vni all duplicate"` 可直接定位冲突 MAC 与两侧 VTEP IP。
+   镜像克隆虚机忘记重置网卡 MAC，导致两台机柜的虚机顶着同一 MAC 同时发包，触发两台 Leaf 抢发序列号递增的 Type-2 路由。按 RFC 7432 第 15.1 节防环保护[[8]](https://datatracker.ietf.org/doc/html/rfc7432)，默认在 180 s 窗口内检测到同一 MAC 跨柜跳变满 5 次即判定为重复 MAC 并告警、停止继续通告。需注意 FRR 默认仅告警不冻结（`dad_freeze = false`），须显式配置 `dup-addr-detection freeze` 才会冻结（Freeze）路由更新。执行 `vtysh -c "show evpn mac vni all duplicate"` 可直接定位冲突 MAC 与两侧 VTEP IP。
 3. **单向或双向全不通（防火墙拦端口、VNI 失配与静默主机漏学）**：
    宿主机加固安全基线时漏放行外层 `UDP 4789` 或 6081，会导致 `eth0` 收得到隧道包而内核解封前静默丢弃。两端 VNI 或对称 IRB 的 `L3 VNI` 编号失配同样引发解封静默丢包。开启 ARP 抑制后，从不主动发免费 GARP 的“静默主机”则会因远端缺少 Type-2 路由且未配泛洪回退而卡在 `ARP Incomplete`。
 4. **连通正常但 25G 网卡跑不出 5 Gbps（缺硬件 TSO 或固件校验和错乱）**：
@@ -290,40 +290,41 @@ $ tcpdump -ni eth0 -vvv 'udp dst port 4789 and (udp[12:4] >> 8) = 10010 and udp[
 
 ## 参考文献
 
-[1] Mallik Mahalingam, Dinesh Dutt, Kenneth Duda et al. Virtual eXtensible Local Area Network (VXLAN): A Framework for Overlaying Virtualized Layer 2 Networks over Layer 3 Networks. RFC 7348 (2014) [https://datatracker.ietf.org/doc/html/rfc7348](https://datatracker.ietf.org/doc/html/rfc7348)
+[1] IEEE Computer Society. IEEE Std 802.1Q-2022: Bridges and Bridged Networks (2022) [https://standards.ieee.org/ieee/802.1Q/10323/](https://standards.ieee.org/ieee/802.1Q/10323/)
 
-[2] Jesse Gross, Ilango Ganga & T. Sridhar (Eds.). Geneve: Generic Network Virtualization Encapsulation. RFC 8926 (2020) [https://datatracker.ietf.org/doc/html/rfc8926](https://datatracker.ietf.org/doc/html/rfc8926)
+[2] Mallik Mahalingam, Dinesh Dutt, Kenneth Duda et al. Virtual eXtensible Local Area Network (VXLAN): A Framework for Overlaying Virtualized Layer 2 Networks over Layer 3 Networks. RFC 7348 (2014) [https://datatracker.ietf.org/doc/html/rfc7348](https://datatracker.ietf.org/doc/html/rfc7348)
 
-[3] Ali Sajassi, Rahul Aggarwal, Nabil Bitar et al. BGP MPLS-Based Ethernet VPN. RFC 7432 (2015) [https://datatracker.ietf.org/doc/html/rfc7432](https://datatracker.ietf.org/doc/html/rfc7432)
+[3] Thomas Narten, Eric Gray, David Black et al. Problem Statement: Overlays for Network Virtualization. RFC 7364 (2014) [https://datatracker.ietf.org/doc/html/rfc7364](https://datatracker.ietf.org/doc/html/rfc7364)
 
-[4] Ali Sajassi, John Drake, Nabil Bitar et al. A Network Virtualization Overlay Solution Using Ethernet VPN (EVPN). RFC 8365 (2018) [https://datatracker.ietf.org/doc/html/rfc8365](https://datatracker.ietf.org/doc/html/rfc8365)
+[4] Jesse Gross, Ilango Ganga & T. Sridhar (Eds.). Geneve: Generic Network Virtualization Encapsulation. RFC 8926 (2020) [https://datatracker.ietf.org/doc/html/rfc8926](https://datatracker.ietf.org/doc/html/rfc8926)
 
-[5] Jorge Rabadan, Wim Henderickx, John Drake et al. IP Prefix Advertisement in Ethernet VPN (EVPN). RFC 9136 (2021) [https://datatracker.ietf.org/doc/html/rfc9136](https://datatracker.ietf.org/doc/html/rfc9136)
+[5] Open Virtual Network (OVN) Community. ovn-architecture(7): Open Virtual Network architecture [https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf](https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf)
 
-[6] Ali Sajassi, Samer Salam, Samir Thoria et al. Integrated Routing and Bridging in Ethernet VPN (EVPN). RFC 9135 (2021) [https://datatracker.ietf.org/doc/html/rfc9135](https://datatracker.ietf.org/doc/html/rfc9135)
+[6] Milind Kulkarni (AWS). Integrate your custom logic or appliance with AWS Gateway Load Balancer (2020) [https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/](https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/)
 
-[7] IEEE Computer Society. IEEE Std 802.1Q-2022: Bridges and Bridged Networks (2022) [https://standards.ieee.org/ieee/802.1Q/10323/](https://standards.ieee.org/ieee/802.1Q/10323/)
+[7] Linux Kernel Organization. Segmentation Offloads in the Linux Networking Stack (2025) [https://docs.kernel.org/networking/segmentation-offloads.html](https://docs.kernel.org/networking/segmentation-offloads.html)
 
-[8] Thomas Narten, Eric Gray, David Black et al. Problem Statement: Overlays for Network Virtualization. RFC 7364 (2014) [https://datatracker.ietf.org/doc/html/rfc7364](https://datatracker.ietf.org/doc/html/rfc7364)
+[8] Ali Sajassi, Rahul Aggarwal, Nabil Bitar et al. BGP MPLS-Based Ethernet VPN. RFC 7432 (2015) [https://datatracker.ietf.org/doc/html/rfc7432](https://datatracker.ietf.org/doc/html/rfc7432)
 
-[9] Ben Pfaff, Justin Pettit, Teemu Koponen et al. The Design and Implementation of Open vSwitch. USENIX NSDI (2015) [https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)
+[9] Ali Sajassi, Samer Salam, Samir Thoria et al. Integrated Routing and Bridging in Ethernet VPN (EVPN). RFC 9135 (2021) [https://datatracker.ietf.org/doc/html/rfc9135](https://datatracker.ietf.org/doc/html/rfc9135)
 
-[10] Linux Kernel Organization. Virtual eXtensible Local Area Network (VXLAN) Documentation (2025) [https://docs.kernel.org/networking/vxlan.html](https://docs.kernel.org/networking/vxlan.html)
+[10] Ben Pfaff, Justin Pettit, Teemu Koponen et al. The Design and Implementation of Open vSwitch. USENIX NSDI (2015) [https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/pfaff)
 
-[11] Linux Kernel Organization. Segmentation Offloads in the Linux Networking Stack (2025) [https://docs.kernel.org/networking/segmentation-offloads.html](https://docs.kernel.org/networking/segmentation-offloads.html)
+[11] Amazon Web Services. The Security Design of the AWS Nitro System (2024) [https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html)
 
-[12] Linux Kernel Organization. Network Function Representors (Linux Kernel Documentation) [https://docs.kernel.org/networking/representors.html](https://docs.kernel.org/networking/representors.html)
+[12] Google Cloud. Titanium hardware security architecture at Google (2024) [https://cloud.google.com/docs/security/titanium-hardware-security-architecture](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)
 
-[13] FRRouting Project. FRR User Guide: Ethernet VPN (EVPN) Documentation (2025) [https://docs.frrouting.org/en/latest/evpn.html](https://docs.frrouting.org/en/latest/evpn.html)
+[13] Ali Sajassi, John Drake, Nabil Bitar et al. A Network Virtualization Overlay Solution Using Ethernet VPN (EVPN). RFC 8365 (2018) [https://datatracker.ietf.org/doc/html/rfc8365](https://datatracker.ietf.org/doc/html/rfc8365)
 
 [14] Cilium Authors. Routing — Cilium Documentation [https://docs.cilium.io/en/stable/network/concepts/routing/](https://docs.cilium.io/en/stable/network/concepts/routing/)
 
-[15] Open Virtual Network (OVN) Community. ovn-architecture(7): Open Virtual Network architecture [https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf](https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf)
-[16] Amazon Web Services. The Security Design of the AWS Nitro System (2024) [https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html](https://docs.aws.amazon.com/whitepapers/latest/security-design-of-aws-nitro-system/the-nitro-system.html)
+[15] Linux Kernel Organization. Virtual eXtensible Local Area Network (VXLAN) Documentation (2025) [https://docs.kernel.org/networking/vxlan.html](https://docs.kernel.org/networking/vxlan.html)
 
-[17] Milind Kulkarni (AWS). Integrate your custom logic or appliance with AWS Gateway Load Balancer (2020) [https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/](https://aws.amazon.com/blogs/networking-and-content-delivery/integrate-your-custom-logic-or-appliance-with-aws-gateway-load-balancer/)
+[16] FRRouting Project. FRR User Guide: Ethernet VPN (EVPN) Documentation (2025) [https://docs.frrouting.org/en/latest/evpn.html](https://docs.frrouting.org/en/latest/evpn.html)
 
-[18] Google Cloud. Titanium hardware security architecture at Google (2024) [https://cloud.google.com/docs/security/titanium-hardware-security-architecture](https://cloud.google.com/docs/security/titanium-hardware-security-architecture)
+[17] Jorge Rabadan, Wim Henderickx, John Drake et al. IP Prefix Advertisement in Ethernet VPN (EVPN). RFC 9136 (2021) [https://datatracker.ietf.org/doc/html/rfc9136](https://datatracker.ietf.org/doc/html/rfc9136)
+
+[18] Linux Kernel Organization. Network Function Representors (Linux Kernel Documentation) [https://docs.kernel.org/networking/representors.html](https://docs.kernel.org/networking/representors.html)
 
 [19] Daniel Firestone, Andrew Putnam, Sambhrama Mundkur et al. Azure Accelerated Networking: SmartNICs in the Public Cloud. USENIX NSDI (2018) [https://www.usenix.org/conference/nsdi18/presentation/firestone](https://www.usenix.org/conference/nsdi18/presentation/firestone)
 
@@ -332,5 +333,3 @@ $ tcpdump -ni eth0 -vvv 'udp dst port 4789 and (udp[12:4] >> 8) = 10010 and udp[
 ---
 
 上一篇：[NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](./07-dc-bgp-bfd.md) · [目录](./README.md) · 下一篇：[NET-09｜数据中心｜微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md)
-
-

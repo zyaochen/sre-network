@@ -8,8 +8,8 @@
 
 - **默认 `ndots:5` 叠加双栈搜索域是集群 DNS 最隐蔽的流量放大器，调优 `ndots:2` 配 `NodeLocal DNSCache` 可将中心 CoreDNS QPS 压低 96.58%**。Kubernetes 为 `ClusterFirst` Pod 注入 `ndots:5` 与多条搜索域 [[1]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) [[2]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html)，使外部域名在双栈 `A/AAAA` 下膨胀 8×–10× [[3]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)。5,000 节点 / 100,000 Pod 算例（200,000 逻辑查询/s）中，中心 CoreDNS 承受 1,460,000 QPS 且 72.60%（1,060,000 QPS）为无效 `NXDOMAIN`，需 70 vCPU（35 个 2 vCPU 副本）；改用 `ndots:2` 叠加本地缓存（90% 命中）后回源量降至 50,000 QPS，仅需 3 个跨可用区副本 [[4]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/)。
 - **UDP `conntrack` DNAT 确认竞态存在「扩容反噬」悖论，根治须靠本机 `NOTRACK + TCP` 回源或 eBPF 套接字旁路**。glibc 同源端口并发 `A/AAAA` 在多核穿越 `PREROUTING` 时若被随机 DNAT 到不同 CoreDNS 副本，后到包在 `__nf_conntrack_confirm()` 因正向五元组冲突被丢弃并累增 `insert_failed`，触发整 5,000 ms 超时 [[5]](https://github.com/kubernetes/kubernetes/issues/56903) [[6]](https://github.com/torvalds/linux/blob/master/net/netfilter/nf_conntrack_core.c)。副本数 $`R`$ 从 2 扩至 35，跨副本概率 $`(R-1)/R`$ 反升至 97.14%；高密节点 1,500 UDP QPS × 30 s 还会占掉 45,000 条连接跟踪槽位（占默认 65,536 上限的 68.66%）。部署 `NodeLocal DNSCache` 或 Cilium eBPF Socket-LB 可把本地 DNS 连接跟踪占位归零 [[4]](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) [[7]](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)。
-- **Envoy xDS 全量推送（SotW）在滚动期呈 $`O(N \times M)`$ 带宽与 CPU 爆炸，治本须叠加 `Sidecar` 裁剪与 Delta xDS**。2,000 Service（20,000 端点）与 10,000 Envoy 算例中，1,000 个 Pod 60 s 滚动产生 2,000 次事件（33.33 次/s）；无裁剪 SotW 单份 EDS 快照 3.0 MB，即便开 `PILOT_DEBOUNCE_MAX=10s` 把波次压低 99.70% 至 6 波，单波仍须广播 30.0 GB（持续 24.0 Gbps，发满 10G 网卡需 24.0 s > 10 s）[[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) [[12]](https://istio.io/latest/docs/reference/commands/pilot-discovery/)。配合 `EndpointSlice`（扇出降 98.0%）[[8]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)、`Sidecar` 裁剪出口至 40 个服务并启用 Delta xDS，持续带宽降至 1.6 Mbps（降 15,000 倍）[[10]](https://istio.io/latest/docs/reference/config/networking/sidecar/) [[11]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
-- **缓存策略与准入校验决定了瞬态抖动或错配置是否演变为全局级联黑洞**。CoreDNS 默认 30 s 缓存面对 120 s 上游故障会暴露 90 s（75.0%）报错窗，开启 RFC 8767 `serve_stale 300s` 可把已缓存记录的黑洞时长压至 0 s [[13]](https://coredns.io/plugins/cache/) [[16]](https://datatracker.ietf.org/doc/html/rfc8767)；关闭负缓存（RFC 2308）则会撞上 AWS Route 53 Resolver 单 ENI 1,024 PPS 配额（算例中每 Pod 达 120,000 PPS，超限 117.2 倍）[[15]](https://datatracker.ietf.org/doc/html/rfc2308) [[17]](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)。控制面侧，10,000 个 Envoy 无退避 NACK 洪峰可达 20,000 req/s，必须经准入 Webhook 拦截并配指数退避 [[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。
+- **Envoy xDS 全量推送（SotW）在滚动期呈 $`O(N \times M)`$ 带宽与 CPU 爆炸，治本须叠加 `Sidecar` 裁剪与 Delta xDS**。2,000 Service（20,000 端点）与 10,000 Envoy 算例中，1,000 个 Pod 60 s 滚动产生 2,000 次事件（33.33 次/s）；无裁剪 SotW 单份 EDS 快照 3.0 MB，即便开 `PILOT_DEBOUNCE_MAX=10s` 把波次压低 99.70% 至 6 波，单波仍须广播 30.0 GB（持续 24.0 Gbps，发满 10G 网卡需 24.0 s > 10 s）[[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) [[9]](https://istio.io/latest/docs/reference/commands/pilot-discovery/)。配合 `EndpointSlice`（扇出降 98.0%）[[10]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)、`Sidecar` 裁剪出口至 40 个服务并启用 Delta xDS，持续带宽降至 1.6 Mbps（降 15,000 倍）[[11]](https://istio.io/latest/docs/reference/config/networking/sidecar/) [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
+- **缓存策略与准入校验决定了瞬态抖动或错配置是否演变为全局级联黑洞**。CoreDNS 默认 30 s 缓存面对 120 s 上游故障会暴露 90 s（75.0%）报错窗，开启 RFC 8767 `serve_stale 300s` 可把已缓存记录的黑洞时长压至 0 s [[13]](https://coredns.io/plugins/cache/) [[14]](https://datatracker.ietf.org/doc/html/rfc8767)；关闭负缓存（RFC 2308）则会撞上 AWS Route 53 Resolver 单 ENI 1,024 PPS 配额（算例中每 Pod 达 120,000 PPS，超限 117.2 倍）[[15]](https://datatracker.ietf.org/doc/html/rfc2308) [[16]](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)。控制面侧，10,000 个 Envoy 无退避 NACK 洪峰可达 20,000 req/s，必须经准入 Webhook 拦截并配指数退避 [[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。
 
 本文按四个网络运维维度剖析大规模集群服务发现：连通与寻址理清 `resolv.conf` 搜索域拼接、FQDN 尾点与 `EndpointSlice` 分片；容量与排队建立 CoreDNS QPS、节点 `conntrack` 槽位、云 VPC 1,024 PPS 配额与 Istiod 出口带宽四组算式；故障域与收敛权衡防抖参数、作用域隔离与 `serve_stale` 边界；可观测与校验通过 `conntrack -S`、`istioctl proxy-status` 与 NACK 计数建立 12 步值班清单。
 
@@ -41,7 +41,7 @@ options ndots:5
 
 为何必须是 5？因为 Kubernetes 的有状态服务与 Headless Service 支持形如 `<pod-name>.<svc>.<ns>.svc.cluster.local` 或 `<port>.<proto>.<svc>.<ns>.svc` 的深层相对名，其中 `<svc>.<ns>.svc.cluster` 已经包含 3–4 个点号；如果保持 `ndots:1`，凡是带 1 个点号的跨命名空间短名 `orders.pay` 都会跳过 `search` 列表直接去查根域并返回 `NXDOMAIN` [[1]](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) [[3]](https://pracucci.com/kubernetes-dns-resolution-ndots-options-and-why-it-may-affect-application-performances.html)。
 
-然而 `ndots:5` 带来的工程代价极其高昂。按 RFC 1035 与 `resolv.conf(5)` 规范 [[2]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html) [[14]](https://datatracker.ietf.org/doc/html/rfc1035)，只要待解析域名末尾没有根点号 `.` 且内部点号数严格小于 `ndots`（$`d < 5`$），解析器必须先依次拼接 `search` 列表中的每一条后缀尝试解析，全部返回 `NXDOMAIN` 后才把原始域名作为绝对域名查询。以最常见的外部域名 `api.stripe.com`（$`d = 2 < 5`$）为例，在开启 IPv4/IPv6 双栈（`AF_UNSPEC`，同时查询 `A` 与 `AAAA`）的现代容器运行时中，解析器实际向 `10.96.0.10:53` 发出的完整查询序列如下：
+然而 `ndots:5` 带来的工程代价极其高昂。按 RFC 1035 与 `resolv.conf(5)` 规范 [[2]](https://man7.org/linux/man-pages/man5/resolv.conf.5.html) [[17]](https://datatracker.ietf.org/doc/html/rfc1035)，只要待解析域名末尾没有根点号 `.` 且内部点号数严格小于 `ndots`（$`d < 5`$），解析器必须先依次拼接 `search` 列表中的每一条后缀尝试解析，全部返回 `NXDOMAIN` 后才把原始域名作为绝对域名查询。以最常见的外部域名 `api.stripe.com`（$`d = 2 < 5`$）为例，在开启 IPv4/IPv6 双栈（`AF_UNSPEC`，同时查询 `A` 与 `AAAA`）的现代容器运行时中，解析器实际向 `10.96.0.10:53` 发出的完整查询序列如下：
 
 1. `api.stripe.com.prod.svc.cluster.local.`（`A` + `AAAA` → 2× `NXDOMAIN`）
 2. `api.stripe.com.svc.cluster.local.`（`A` + `AAAA` → 2× `NXDOMAIN`）
@@ -93,7 +93,7 @@ SELFTEST PASS: all 4 NET-23 models verified.
 ### 1.3 `ndots:2` 与 FQDN 尾点的工程落地边界
 
 推进集群 DNS 减负需避开两类常见误区：
-- **贸然把 `ndots` 降为 1 破坏跨命名空间短名**：若业务仍依赖 `<svc>.<ns>`（1 个点号），`ndots:1` 会跳过 `svc.cluster.local` 直接查根域返回 `NXDOMAIN`。通用安全值为 `ndots:2`，仅对外部 API 与固定微服务域名采用带尾点 FQDN（如 `api.stripe.com.`）——按 RFC 1035 尾点强制跳过全部 `search` 列表 [[14]](https://datatracker.ietf.org/doc/html/rfc1035)，但须先在测试环境核验旧版 HTTP/TLS 客户端是否会因保留 `Host`/SNI 尾点导致证书校验失败。
+- **贸然把 `ndots` 降为 1 破坏跨命名空间短名**：若业务仍依赖 `<svc>.<ns>`（1 个点号），`ndots:1` 会跳过 `svc.cluster.local` 直接查根域返回 `NXDOMAIN`。通用安全值为 `ndots:2`，仅对外部 API 与固定微服务域名采用带尾点 FQDN（如 `api.stripe.com.`）——按 RFC 1035 尾点强制跳过全部 `search` 列表 [[17]](https://datatracker.ietf.org/doc/html/rfc1035)，但须先在测试环境核验旧版 HTTP/TLS 客户端是否会因保留 `Host`/SNI 尾点导致证书校验失败。
 - **CoreDNS 副本固定为默认的 2 个**：千节点集群下 2 副本既易 CPU 饱和，重启单副本又会瞬失一半容量。生产应部署 `cluster-proportional-autoscaler` 按节点数和核数自动扩缩 CoreDNS，并用准入变更 Webhook 按命名空间灰度注入 `ndots:2`。
 
 ---
@@ -162,19 +162,19 @@ Linux 5.6 合入了 `nf_ct_resolve_clash_harder`（`IPS_NAT_CLASH` 标志），�
 
 ## 第 3 章 · Envoy xDS 与 EDS 全量推送 $`O(N \times M)`$ 风暴：防抖权衡、`Sidecar` 裁剪与 Delta xDS
 
-如果说 CoreDNS 是「拉模式（Pull）」服务发现的放大器，那么基于 Envoy xDS 协议的服务网格（如 Istio）与云原生七层网关则是「推模式（Push）」服务发现的放大器 [[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。一旦集群迈入数千服务、上万 Envoy 代理的规模，一次常规的业务滚动发布或 HPA 弹性扩容，就能通过 `API Server -> Istiod -> Envoy` 三级放大链在数秒内耗尽控制面 CPU、内存与网卡带宽。
+如果说 CoreDNS 是「拉模式（Pull）」服务发现的放大器，那么基于 Envoy xDS 协议的服务网格（如 Istio）与云原生七层网关则是「推模式（Push）」服务发现的放大器 [[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。一旦集群迈入数千服务、上万 Envoy 代理的规模，一次常规的业务滚动发布或 HPA 弹性扩容，就能通过 `API Server -> Istiod -> Envoy` 三级放大链在数秒内耗尽控制面 CPU、内存与网卡带宽。
 
 ### 3.1 第一级放大消除：从单体 `Endpoints` 到 `EndpointSlice`（扇出压低 98.0%）
 
-在 Kubernetes 引入 `EndpointSlice` 之前，每个 `Service` 的全部就绪 Pod IP 都塞在单一 `Endpoints` 对象中。只要其中任意 1 个 Pod 发生重启、就绪探针抖动或滚动替换，API Server 就必须将整份完整的 `Endpoints` 对象重新序列化，并通过 Watch 长连接推送给集群内全部监听该资源的客户端（所有节点的 `kube-proxy`、CoreDNS 与 Istiod 副本）[[8]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)。
+在 Kubernetes 引入 `EndpointSlice` 之前，每个 `Service` 的全部就绪 Pod IP 都塞在单一 `Endpoints` 对象中。只要其中任意 1 个 Pod 发生重启、就绪探针抖动或滚动替换，API Server 就必须将整份完整的 `Endpoints` 对象重新序列化，并通过 Watch 长连接推送给集群内全部监听该资源的客户端（所有节点的 `kube-proxy`、CoreDNS 与 Istiod 副本）[[10]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)。
 
 按 `calc/23.py` Model 3 对一个 5,000 Pod 大型共享服务（每端点约 300 B JSON）在 5,000 节点集群中的 Watch 扇出进行复算：
 - **传统单体 `Endpoints`**：单个对象体积达 1.50 MB；滚动期间任意 1 个 Pod 变更，API Server 需向 5,000 个节点广播 $`1.50\text{ MB} \times 5{,}000 = 7.50\text{ GB}`$ 数据；若该服务 5,000 个 Pod 全量滚动（10,000 次状态事件），API Server 仅这一项服务就要承受数个 TB 级的序列化与网络扇出，迅速导致 etcd 与 API Server 内存暴涨。
-- **`EndpointSlice` 分片（默认上限 100 端点/片）**：同一服务被切分为 50 个切片，每片体积仅 30.0 KB；任意 1 个 Pod 变更只修改所属的那 1 片，单次全节点 Watch 扇出骤降至 150.0 MB，削减幅度高达 98.0% [[8]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)。因此在大规模集群中，任何自定义控制器或早期 CNI 插件都必须确认已彻底切换至监听 `discovery.k8s.io/v1` `EndpointSlice`，严禁残留对 `v1/Endpoints` 的全集群 Watch。
+- **`EndpointSlice` 分片（默认上限 100 端点/片）**：同一服务被切分为 50 个切片，每片体积仅 30.0 KB；任意 1 个 Pod 变更只修改所属的那 1 片，单次全节点 Watch 扇出骤降至 150.0 MB，削减幅度高达 98.0% [[10]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)。因此在大规模集群中，任何自定义控制器或早期 CNI 插件都必须确认已彻底切换至监听 `discovery.k8s.io/v1` `EndpointSlice`，严禁残留对 `v1/Endpoints` 的全集群 Watch。
 
 ### 3.2 第二级放大核心：SotW 全量 EDS 的 $`O(N \times M)`$ 带宽与防抖权衡
 
-即便 API Server 侧完成了 `EndpointSlice` 瘦身，真正的流量炸弹依然埋在控制面（如 Istiod）向数据面 Envoy 推送 xDS 配置的协议机制里。Envoy xDS 支持两种传输语义 [[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)：
+即便 API Server 侧完成了 `EndpointSlice` 瘦身，真正的流量炸弹依然埋在控制面（如 Istiod）向数据面 Envoy 推送 xDS 配置的协议机制里。Envoy xDS 支持两种传输语义 [[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)：
 - **SotW（State of the World，全量状态协议）**：每次向某个 Envoy 推送某类资源（如 `EDS`，即 `ClusterLoadAssignment`）的 `DiscoveryResponse` 时，协议要求响应体内必须包含该 Envoy 当前订阅的该类型全部资源全集，哪怕全集群只有 1 个 Pod 的 IP 发生了变化。
 - **Delta xDS（Incremental，增量协议）**：只下发发生新增、修改或删除的单个资源条目（`removed_resources` 与变更后的 `resources`），其余未变更集群保持静默。
 
@@ -187,16 +187,16 @@ $$B_{\text{wave}} = N \times (M \times E \times b)$$
 ![Pod 滚动如何经控制面放大为全量 xDS 推送风暴](assets/23-cluster-dns-xds-storms/fig-05.svg)
 
 1. **无防抖直接推送（物理上不可行）**：在 $`N = 10{,}000`$ 个 Envoy 规模下，33.33 次/s × 10,000 代理 × 3.0 MB = 8,000.0 Gbps 出口带宽（5,000 代理需 4,000.0 Gbps，20,000 代理需 16,000.0 Gbps），瞬间打崩控制面。
-2. **Istiod 防抖合并（`PILOT_DEBOUNCE_AFTER` 与 `PILOT_DEBOUNCE_MAX`）**：Istiod 收到端点变更后不会立刻推送，而是启动防抖定时器：默认 `PILOT_DEBOUNCE_AFTER = 100ms`（等待 100 ms 看是否还有新事件到来，若有则重置定时器），直至累积等待达到硬上限 `PILOT_DEBOUNCE_MAX = 10s` 才强制触发一次合并推送 [[12]](https://istio.io/latest/docs/reference/commands/pilot-discovery/)。在 33.33 次/s（平均间隔 30 ms < 100 ms）的连续滚动期，定时器会被不断推迟直到每 10 s 才触发 1 次，从而把 60 s 内的 2,000 次原始事件压缩为仅 6 波推送（波次削减 99.70%）。
+2. **Istiod 防抖合并（`PILOT_DEBOUNCE_AFTER` 与 `PILOT_DEBOUNCE_MAX`）**：Istiod 收到端点变更后不会立刻推送，而是启动防抖定时器：默认 `PILOT_DEBOUNCE_AFTER = 100ms`（等待 100 ms 看是否还有新事件到来，若有则重置定时器），直至累积等待达到硬上限 `PILOT_DEBOUNCE_MAX = 10s` 才强制触发一次合并推送 [[9]](https://istio.io/latest/docs/reference/commands/pilot-discovery/)。在 33.33 次/s（平均间隔 30 ms < 100 ms）的连续滚动期，定时器会被不断推迟直到每 10 s 才触发 1 次，从而把 60 s 内的 2,000 次原始事件压缩为仅 6 波推送（波次削减 99.70%）。
 3. **防抖背后的两重代价——陈旧窗口与 10G 网卡发包倒挂**：
    - **陈旧端点窗口**：由于强制推迟到 `debounce_max = 10 s` 才下发，已进入 `Terminating` 的旧 Pod 最长会有 `10 s + 推送耗时` 的窗口仍留在远端 Envoy 的负载均衡池里；如果业务 Pod 的 `preStop` 优雅停机宽限期短于 15 s，滚动期间就会持续冒出 `503 UF/UC`（见 [NET-16](./16-gateway-service-mesh.md)）。
    - **无裁剪 SotW 依然超出单机网卡线速**：即便每 10 s 只推 1 波，10,000 个 Envoy × 3.0 MB = 单波 30.0 GB（240 Gbit），等效持续出口带宽高达 24.0 Gbps（5,000 代理为 12.0 Gbps，20,000 代理为 48.0 Gbps）。单台 Istiod 配备 10G 网卡时，发完单波 30.0 GB 需要 24.0 s——已远超 10 s 周期。按每代理推送耗 2.0 ms CPU（序列化、TLS 与 gRPC 写入）算，单波需 20.0 CPU 秒（8 vCPU 满载 2.50 s）；叠加网络阻塞，未发完的快照在内存中堆积，最终触发 Istiod OOMKilled。
 
-控制面还会配置 `PILOT_PUSH_THROTTLE`（默认按核数动态设定，常设为 100 并发推送协程）[[12]](https://istio.io/latest/docs/reference/commands/pilot-discovery/) 防止 Istiod 被瞬时并发压垮：调小会拉长 10,000 代理收敛时间并放大旧 Pod 报错，调大会推高 Go 内存与调度开销。在无裁剪 SotW 下调参只能在「控制面过载」和「路由长期陈旧」间折中。
+控制面还会配置 `PILOT_PUSH_THROTTLE`（默认按核数动态设定，常设为 100 并发推送协程）[[9]](https://istio.io/latest/docs/reference/commands/pilot-discovery/) 防止 Istiod 被瞬时并发压垮：调小会拉长 10,000 代理收敛时间并放大旧 Pod 报错，调大会推高 Go 内存与调度开销。在无裁剪 SotW 下调参只能在「控制面过载」和「路由长期陈旧」间折中。
 
 ### 3.3 治本组合：`Sidecar` 作用域隔离 + Delta xDS 压低四个数量级
 
-打破 $`O(N \times M)`$ 魔咒必须同时从乘数的两端下刀：用 `Sidecar` CRD 裁剪每个 Envoy 的依赖集合（压低 $`M`$ 与受影响扇出 $`N`$），再用 Delta xDS 把每次推送从「全集」变为「差集」[[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) [[10]](https://istio.io/latest/docs/reference/config/networking/sidecar/)。
+打破 $`O(N \times M)`$ 魔咒必须同时从乘数的两端下刀：用 `Sidecar` CRD 裁剪每个 Envoy 的依赖集合（压低 $`M`$ 与受影响扇出 $`N`$），再用 Delta xDS 把每次推送从「全集」变为「差集」[[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) [[11]](https://istio.io/latest/docs/reference/config/networking/sidecar/)。
 
 按 `calc/23.py` Model 3 在 5,000 / 10,000 / 20,000 Envoy 三个规模下横向对比四种推送架构（均保留 10 s 防抖；`Sidecar` 裁剪假设每个代理仅依赖 40 个上游服务即 400 端点 = 60.0 KB，且每波变更仅波及 10% 的订阅代理；Delta xDS 假设 10 s 波次内有 10 个服务发生变更，每服务增量 2.0 KB）：
 
@@ -209,11 +209,11 @@ $$B_{\text{wave}} = N \times (M \times E \times b)$$
 ![Sidecar 裁剪配增量 xDS 把控制面带宽压低四个量级](assets/23-cluster-dns-xds-storms/fig-06.svg)
 
 以 10,000 Envoy 规模为准，演进收益极为直观：
-- **单独开启 Delta xDS**（在 Istio 代理环境变量中启用 `ISTIO_DELTA_XDS=true`）：持续出口带宽从 24.00 Gbps 骤降至 160.0 Mbps（降低 150 倍），但 Envoy 启动冷拉全量配置时的内存占用仍与全集群 2,000 个 Service 成正比 [[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) [[11]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
-- **单独部署 `Sidecar` CRD 出口隔离**：不仅把持续推送带宽从 24.00 Gbps 降至 48.0 Mbps（降低 500 倍），还一并削减了每个 Envoy 自身的内存占用（见 [NET-16](./16-gateway-service-mesh.md)）[[10]](https://istio.io/latest/docs/reference/config/networking/sidecar/)。
+- **单独开启 Delta xDS**（在 Istio 代理环境变量中启用 `ISTIO_DELTA_XDS=true`）：持续出口带宽从 24.00 Gbps 骤降至 160.0 Mbps（降低 150 倍），但 Envoy 启动冷拉全量配置时的内存占用仍与全集群 2,000 个 Service 成正比 [[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
+- **单独部署 `Sidecar` CRD 出口隔离**：不仅把持续推送带宽从 24.00 Gbps 降至 48.0 Mbps（降低 500 倍），还一并削减了每个 Envoy 自身的内存占用（见 [NET-16](./16-gateway-service-mesh.md)）[[11]](https://istio.io/latest/docs/reference/config/networking/sidecar/)。
 - **`Sidecar` 裁剪 + Delta xDS 双管齐下**：单波推送数据量从 30.0 GB 骤降至 2.0 MB，持续出口带宽压低至 1.6 Mbps（相对无裁剪 SotW 降低 15,000 倍），单波 CPU 耗时仅 0.050 s，即便集群扩至 20,000 Envoy 也仅占 3.2 Mbps，使控制面得以在 100 ms–1 s 内完成亚秒级收敛，无需再靠拉长 `debounce_max` 牺牲流量无损性。
 
-生产中推荐在根命名空间（`istio-system`）下发全局默认 `Sidecar` 策略，先将默认出口收紧至同命名空间与控制面自身，再由各业务命名空间按实际调用拓扑显式声明依赖的白名单命名空间 [[10]](https://istio.io/latest/docs/reference/config/networking/sidecar/)：
+生产中推荐在根命名空间（`istio-system`）下发全局默认 `Sidecar` 策略，先将默认出口收紧至同命名空间与控制面自身，再由各业务命名空间按实际调用拓扑显式声明依赖的白名单命名空间 [[11]](https://istio.io/latest/docs/reference/config/networking/sidecar/)：
 
 ```yaml
 apiVersion: networking.istio.io/v1
@@ -228,7 +228,7 @@ spec:
     - "istio-system/*"
 ```
 
-此外，在 Istio `MeshConfig` 中配合 `discoverySelectors` 按标签过滤完全不需要进入网格的命名空间（如离线批处理、CI 构建与监控存储命名空间），可以连 API Server 到 Istiod 的源头 Informer 监听一并削减 [[11]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
+此外，在 Istio `MeshConfig` 中配合 `discoverySelectors` 按标签过滤完全不需要进入网格的命名空间（如离线批处理、CI 构建与监控存储命名空间），可以连 API Server 到 Istiod 的源头 Informer 监听一并削减 [[12]](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)。
 
 ---
 
@@ -241,9 +241,9 @@ spec:
 审视大规模集群的 CoreDNS `Corefile`，以下四个插件配置直接决定故障边界 [[13]](https://coredns.io/plugins/cache/)：
 
 1. **`autopath` 插件的内存陷阱**：早期社区常推荐开启 `autopath @kubernetes` 让 CoreDNS 在服务端代 Pod 一次性走完 `search` 列表以节省客户端往返。但 `autopath` 为识别请求来自哪个命名空间，必须全量 Watch 集群内所有 Pod 的 IP 与命名空间映射表；在 100,000 Pod 集群中，这会让每个 CoreDNS 副本额外背负数百 MiB 到数 GiB 内存并加重 API Server 负载，遇到 Pod 批量重建时极易引发 CoreDNS OOM。在已部署 `ndots:2` 与 `NodeLocal DNSCache` 的集群中应明确禁用 `autopath`。
-2. **负缓存（RFC 2308 `denial`）与云 VPC 解析器 1,024 PPS 配额红线**：CoreDNS 的 `cache` 插件默认缓存正记录与负记录（`NXDOMAIN`/`NODATA`）[[13]](https://coredns.io/plugins/cache/) [[15]](https://datatracker.ietf.org/doc/html/rfc2308)。如果运维人员为追求「域名刚上线立即生效」而贸然关闭负缓存（或把 `denial` 设为 0），在 `ndots:5` 集群里大量无效外部后缀查询会直穿 CoreDNS 打向上游云 VPC DNS 解析器。以 AWS Route 53 Resolver 为例，其官方文档明确规定单张弹性网卡（ENI）发往 Amazon DNS Server 的硬配额为 1,024 PPS（packets per second），超出即静默丢包 [[17]](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)。按 `calc/23.py` Model 4 核算：若 10 个 CoreDNS Pod 在无负缓存且未调优 `ndots:5` 时直接向上游转发 1,200,000 QPS 外部查询，单 Pod 所在 ENI 需承受 120,000 PPS，超出 1,024 PPS 上限 117.2 倍，瞬间触发云平台侧静默限流；而在落实 `ndots:2` + `NodeLocal`（90% 命中）+ CoreDNS 缓存（90% 命中）后，集群向外转发量压低至 2,400 QPS，单 Pod 仅 240 PPS，留有 76.56% 的安全余量。
+2. **负缓存（RFC 2308 `denial`）与云 VPC 解析器 1,024 PPS 配额红线**：CoreDNS 的 `cache` 插件默认缓存正记录与负记录（`NXDOMAIN`/`NODATA`）[[13]](https://coredns.io/plugins/cache/) [[15]](https://datatracker.ietf.org/doc/html/rfc2308)。如果运维人员为追求「域名刚上线立即生效」而贸然关闭负缓存（或把 `denial` 设为 0），在 `ndots:5` 集群里大量无效外部后缀查询会直穿 CoreDNS 打向上游云 VPC DNS 解析器。以 AWS Route 53 Resolver 为例，其官方文档明确规定单张弹性网卡（ENI）发往 Amazon DNS Server 的硬配额为 1,024 PPS（packets per second），超出即静默丢包 [[16]](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)。按 `calc/23.py` Model 4 核算：若 10 个 CoreDNS Pod 在无负缓存且未调优 `ndots:5` 时直接向上游转发 1,200,000 QPS 外部查询，单 Pod 所在 ENI 需承受 120,000 PPS，超出 1,024 PPS 上限 117.2 倍，瞬间触发云平台侧静默限流；而在落实 `ndots:2` + `NodeLocal`（90% 命中）+ CoreDNS 缓存（90% 命中）后，集群向外转发量压低至 2,400 QPS，单 Pod 仅 240 PPS，留有 76.56% 的安全余量。
 3. **`bufsize 1232` 防 EDNS0 分片黑洞**：EDNS0 允许 UDP DNS 报文突破传统 512 字节限制（默认常协商至 4,096 字节），但云环境 Overlay 隧道（VXLAN/GENEVE，见 [NET-01](./01-l2-l3-mtu.md)、[NET-08](./08-overlay-evpn-dpu.md)）常导致路径 MTU 缩至 1,450 字节以下，超大 DNS 响应（如携带几十个 SRV 记录或 DNSSEC 签名）在 UDP 层发生 IP 分片后极易被中间安全组丢弃。遵循 DNS Flag Day 2020 建议，在 Corefile 中显式配置 `bufsize 1232` 可确保 IPv4/IPv6 双栈下均不触发底层分片，超长响应则规范打标 `TC=1` 触发客户端平滑回退至 TCP。
-4. **`serve_stale`（RFC 8767）遮蔽上游中断窗口**：CoreDNS 默认 `cache 30` 将集群内外的缓存 TTL 上限压在 30 s 以保证服务发现新鲜度 [[13]](https://coredns.io/plugins/cache/)。但当上游 DNS、VPC 专线或 kube-apiserver 发生 120 s 瞬态中断时，未开启陈旧续命的 CoreDNS 会在第 30 s 缓存全部过期后，在剩余的 90 s（占整个故障窗口的 75.0%）内向全集群返回 `SERVFAIL`，把短暂的控制面抖动放大为全站业务中断。依据 RFC 8767 在 `cache` 插件中开启 `serve_stale 300s verify`（或 `immediate`），允许缓存过期后在上游失联时继续返回陈旧记录并在后台异步刷新，可把这 120 s 上游故障对已缓存域名的黑洞时长压缩至 0 s（`calc/23.py` Model 4）[[13]](https://coredns.io/plugins/cache/) [[16]](https://datatracker.ietf.org/doc/html/rfc8767)。
+4. **`serve_stale`（RFC 8767）遮蔽上游中断窗口**：CoreDNS 默认 `cache 30` 将集群内外的缓存 TTL 上限压在 30 s 以保证服务发现新鲜度 [[13]](https://coredns.io/plugins/cache/)。但当上游 DNS、VPC 专线或 kube-apiserver 发生 120 s 瞬态中断时，未开启陈旧续命的 CoreDNS 会在第 30 s 缓存全部过期后，在剩余的 90 s（占整个故障窗口的 75.0%）内向全集群返回 `SERVFAIL`，把短暂的控制面抖动放大为全站业务中断。依据 RFC 8767 在 `cache` 插件中开启 `serve_stale 300s verify`（或 `immediate`），允许缓存过期后在上游失联时继续返回陈旧记录并在后台异步刷新，可把这 120 s 上游故障对已缓存域名的黑洞时长压缩至 0 s（`calc/23.py` Model 4）[[13]](https://coredns.io/plugins/cache/) [[14]](https://datatracker.ietf.org/doc/html/rfc8767)。
 
 一份面向大规模生产集群的推荐 `Corefile` 核心片段如下：
 
@@ -280,7 +280,7 @@ spec:
 
 ### 4.2 Istiod OOM 与 xDS NACK 重试风暴
 
-在 Envoy xDS 协议规范中，当 Envoy 收到一份无法解析或语义冲突的 `DiscoveryResponse`（例如错误的正则重写、非法 `EnvoyFilter` Lua/Wasm 补丁、重复监听端口或未知集群引用）时，Envoy 会丢弃该次更新、继续保留上一份合法快照以维持数据面转发，并向控制面回传一个携带 `error_detail` 与旧 `version_info` 的 `DiscoveryRequest`——即 NACK [[9]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。
+在 Envoy xDS 协议规范中，当 Envoy 收到一份无法解析或语义冲突的 `DiscoveryResponse`（例如错误的正则重写、非法 `EnvoyFilter` Lua/Wasm 补丁、重复监听端口或未知集群引用）时，Envoy 会丢弃该次更新、继续保留上一份合法快照以维持数据面转发，并向控制面回传一个携带 `error_detail` 与旧 `version_info` 的 `DiscoveryRequest`——即 NACK [[8]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。
 
 问题在于 NACK 往往伴随规模化重试放大：如果控制面未能正确识别 NACK 原因并在下一次防抖周期或流重连时反复把同一份非法快照重新推给所有 Envoy，或者 Envoy 因控制面 OOM 重启发生全量断连重连，便会演变为惊群式的 NACK / Reconnect 风暴：
 
@@ -305,7 +305,7 @@ spec:
 
 ### 5.2 【公开复盘】OpenAI 扩展至 7,500 节点集群的服务发现与控制面瓶颈
 
-2021 年，OpenAI 在 *Scaling Kubernetes to 7,500 Nodes* 中披露了单集群从 2,500 节点扩至 7,500 节点时暴露的服务发现与控制面教训 [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)：第一，数千节点下传统 `Endpoints` 与 `kube-proxy` 规则同步会给 API Server 和节点网络栈带来沉重扇出压力，必须切至 `EndpointSlice` 并评估轻量转发数据面 [[8]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)；第二，大批量工作负载并发调度启动时，集群 DNS 与 API Server Watch 会产生叠加潮汐，需靠本地缓存、分离高频负载与客户端退避削峰 [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)；第三，API Server 延迟、Watch 队列与 etcd 吞吐必须在扩容前完成压测标定，而非在数千节点线上期被动触顶 [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)。
+2021 年，OpenAI 在 *Scaling Kubernetes to 7,500 Nodes* 中披露了单集群从 2,500 节点扩至 7,500 节点时暴露的服务发现与控制面教训 [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)：第一，数千节点下传统 `Endpoints` 与 `kube-proxy` 规则同步会给 API Server 和节点网络栈带来沉重扇出压力，必须切至 `EndpointSlice` 并评估轻量转发数据面 [[10]](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)；第二，大批量工作负载并发调度启动时，集群 DNS 与 API Server Watch 会产生叠加潮汐，需靠本地缓存、分离高频负载与客户端退避削峰 [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)；第三，API Server 延迟、Watch 队列与 etcd 吞吐必须在扩容前完成压测标定，而非在数千节点线上期被动触顶 [[18]](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)。
 
 ### 5.3 控制面与 DNS 循环自依赖引发的级联黑洞模式
 
@@ -358,25 +358,25 @@ DNS 与 xDS 控制面之间存在一条隐蔽的循环自依赖链：Sidecar 启
 
 [7] Cilium Documentation. Kubernetes Without kube-proxy (eBPF Socket-Level Load Balancing) [https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
 
-[8] Kubernetes Documentation. EndpointSlices — Scaling Service Endpoints [https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
+[8] Envoy Proxy Documentation. xDS REST and gRPC Protocol — State of the World vs Delta xDS and NACK Semantics [https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)
 
-[9] Envoy Proxy Documentation. xDS REST and gRPC Protocol — State of the World vs Delta xDS and NACK Semantics [https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)
+[9] Istio Documentation. pilot-discovery Command Reference — PILOT_DEBOUNCE_AFTER, PILOT_DEBOUNCE_MAX and PILOT_PUSH_THROTTLE [https://istio.io/latest/docs/reference/commands/pilot-discovery/](https://istio.io/latest/docs/reference/commands/pilot-discovery/)
 
-[10] Istio Documentation. Sidecar Configuration Resource — Limiting Egress Scope [https://istio.io/latest/docs/reference/config/networking/sidecar/](https://istio.io/latest/docs/reference/config/networking/sidecar/)
+[10] Kubernetes Documentation. EndpointSlices — Scaling Service Endpoints [https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 
-[11] Istio Documentation. Performance and Scalability — Control Plane Push Latency and Proxy Footprint [https://istio.io/latest/docs/ops/deployment/performance-and-scalability/](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)
+[11] Istio Documentation. Sidecar Configuration Resource — Limiting Egress Scope [https://istio.io/latest/docs/reference/config/networking/sidecar/](https://istio.io/latest/docs/reference/config/networking/sidecar/)
 
-[12] Istio Documentation. pilot-discovery Command Reference — PILOT_DEBOUNCE_AFTER, PILOT_DEBOUNCE_MAX and PILOT_PUSH_THROTTLE [https://istio.io/latest/docs/reference/commands/pilot-discovery/](https://istio.io/latest/docs/reference/commands/pilot-discovery/)
+[12] Istio Documentation. Performance and Scalability — Control Plane Push Latency and Proxy Footprint [https://istio.io/latest/docs/ops/deployment/performance-and-scalability/](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)
 
 [13] CoreDNS Documentation. cache Plugin — Positive/Negative Caching and serve_stale [https://coredns.io/plugins/cache/](https://coredns.io/plugins/cache/)
 
-[14] P. Mockapetris. RFC 1035: Domain Names — Implementation and Specification (IETF, 1987) [https://datatracker.ietf.org/doc/html/rfc1035](https://datatracker.ietf.org/doc/html/rfc1035)
+[14] D. Lawrence, W. Kumari & P. Sood. RFC 8767: Serving Stale Data to Improve DNS Resiliency (IETF, 2020) [https://datatracker.ietf.org/doc/html/rfc8767](https://datatracker.ietf.org/doc/html/rfc8767)
 
 [15] M. Andrews. RFC 2308: Negative Caching of DNS Queries (DNS NCACHE) (IETF, 1998) [https://datatracker.ietf.org/doc/html/rfc2308](https://datatracker.ietf.org/doc/html/rfc2308)
 
-[16] D. Lawrence, W. Kumari & P. Sood. RFC 8767: Serving Stale Data to Improve DNS Resiliency (IETF, 2020) [https://datatracker.ietf.org/doc/html/rfc8767](https://datatracker.ietf.org/doc/html/rfc8767)
+[16] AWS Documentation. DNS Attributes for Your VPC — Amazon DNS Server 1,024 Packets per Second per Network Interface Quota [https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)
 
-[17] AWS Documentation. DNS Attributes for Your VPC — Amazon DNS Server 1,024 Packets per Second per Network Interface Quota [https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)
+[17] P. Mockapetris. RFC 1035: Domain Names — Implementation and Specification (IETF, 1987) [https://datatracker.ietf.org/doc/html/rfc1035](https://datatracker.ietf.org/doc/html/rfc1035)
 
 [18] OpenAI Engineering. Scaling Kubernetes to 7,500 Nodes (2021) [https://openai.com/index/scaling-kubernetes-to-7500-nodes/](https://openai.com/index/scaling-kubernetes-to-7500-nodes/)
 

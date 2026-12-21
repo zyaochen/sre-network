@@ -7,10 +7,10 @@
 ## 核心结论
 
 - **公网 BGP 反映商业合同，选路只看本地权重与 AS 跳数，对 8% 丢包和跨洋绕远无感知**。RFC 4271 决策链按 `LOCAL_PREF > AS_PATH > ORIGIN > MED > eBGP 优于 iBGP > IGP 开销` 决胜[[1]](https://datatracker.ietf.org/doc/html/rfc4271)。出向流量在本网边界改 `LOCAL_PREF`（`300 PNI > 200 IXP > 100 Transit`）即可把 `70%–90%` 流量卸到免结算链路；入向流量只能靠拆分 `/24` 明细（256 个 IPv4 地址）、`AS_PATH` Prepend 或 BGP Community 请求对端配合，最终裁决权仍握在对端 AS 手中。
-- **最长前缀匹配（LPM）优先于所有 BGP 属性，ROA 的 `maxLength` 放宽一格就会给子前缀劫持留后门**。无论合法源站路径多短，未加过滤并扩散的更细 `/24` 或 `/21` 前缀都会借 LPM 压倒原有聚合前缀、截走流量[[6]](https://datatracker.ietf.org/doc/html/rfc7908) [[15]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/) [[16]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。签发 RPKI ROA（RFC 6480 / RFC 6811）须遵守 RFC 9319 最小权限原则：只宣告 `/22` 时，`maxLength` 严禁填成 24[[3]](https://datatracker.ietf.org/doc/html/rfc6480) [[4]](https://datatracker.ietf.org/doc/html/rfc6811) [[10]](https://datatracker.ietf.org/doc/html/rfc9319)。同时叠加 IRR 入站白名单、`max-prefix` 熔断与 ASPA 无谷路径校验，才能拦住路由泄露[[11]](https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification) [[18]](https://www.manrs.org/netops/guide/)。
-- **Anycast 利于摊平 DDoS 与免除 DNS 缓存拖延，但须配机房内一致性哈希代转与 GSLB 纠偏**。BGP Anycast（RFC 4786）按拓扑跳数吸流，跨洲互联稀少时易走出 `14,000 km`（137.11 ms RTT）的长号绕远[[2]](https://datatracker.ietf.org/doc/html/rfc4786)。机房内需部署 Cloudflare Unimog 或 Google Maglev 代转收敛期存量 TCP 包、辅以 QUIC Connection ID 迁移[[13]](https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/) [[14]](https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/) [[20]](https://datatracker.ietf.org/doc/html/rfc9000)；外层则用 GeoDNS + ECS（`/24` 子网）结合终端 RUM 拨测与 EPE 出向工程绕开拥塞口[[5]](https://datatracker.ietf.org/doc/html/rfc7871) [[12]](https://dl.acm.org/doi/10.1145/3098822.3098854) [[17]](https://dl.acm.org/doi/10.1145/3098822.3098853)。
-- **远端运营商黑洞时源站监控仍显示 100% 正常，公网可观测性必须建在机房外部**。被劫持或被错误 ROA 判 `Invalid` 丢弃的 `SYN` 包到不了边界网卡；必须把 RIPE RIS、RouteViews、BGPStream、`bgp.tools`、RIPE Atlas 探针及提前 14 天的 ROA 到期告警接入值班台[[19]](https://stat.ripe.net/docs/data_api)。
-- **公网故障逃生切忌盲目硬撤前缀，自动化摘流必须保留最少 75% 活跃 PoP 防自锁底线**。晚高峰对等口 8% 丢包会把 60 ms RTT 的单流 TCP 吞吐压低至 0.69 Mbps。切流前先核验备选链路余量，出向降 `LOCAL_PREF`、入向挂降权 Community 并调 GSLB 权重，严禁将 `65535:666` 黑洞标签误用于 `/24` 生产网段[[7]](https://datatracker.ietf.org/doc/html/rfc7999) [[8]](https://datatracker.ietf.org/doc/html/rfc8326)，并硬编码最少在线 PoP 比例防止连锁失效。
+- **最长前缀匹配（LPM）优先于所有 BGP 属性，ROA 的 `maxLength` 放宽一格就会给子前缀劫持留后门**。无论合法源站路径多短，未加过滤并扩散的更细 `/24` 或 `/21` 前缀都会借 LPM 压倒原有聚合前缀、截走流量[[2]](https://datatracker.ietf.org/doc/html/rfc7908) [[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/) [[4]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。签发 RPKI ROA（RFC 6480 / RFC 6811）须遵守 RFC 9319 最小权限原则：只宣告 `/22` 时，`maxLength` 严禁填成 24[[5]](https://datatracker.ietf.org/doc/html/rfc6480) [[6]](https://datatracker.ietf.org/doc/html/rfc6811) [[7]](https://datatracker.ietf.org/doc/html/rfc9319)。同时叠加 IRR 入站白名单、`max-prefix` 熔断与 ASPA 无谷路径校验，才能拦住路由泄露[[8]](https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification) [[9]](https://www.manrs.org/netops/guide/)。
+- **Anycast 利于摊平 DDoS 与免除 DNS 缓存拖延，但须配机房内一致性哈希代转与 GSLB 纠偏**。BGP Anycast（RFC 4786）按拓扑跳数吸流，跨洲互联稀少时易走出 `14,000 km`（137.11 ms RTT）的长号绕远[[10]](https://datatracker.ietf.org/doc/html/rfc4786)。机房内需部署 Cloudflare Unimog 或 Google Maglev 代转收敛期存量 TCP 包、辅以 QUIC Connection ID 迁移[[11]](https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/) [[12]](https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/) [[13]](https://datatracker.ietf.org/doc/html/rfc9000)；外层则用 GeoDNS + ECS（`/24` 子网）结合终端 RUM 拨测与 EPE 出向工程绕开拥塞口[[14]](https://datatracker.ietf.org/doc/html/rfc7871) [[15]](https://dl.acm.org/doi/10.1145/3098822.3098854) [[16]](https://dl.acm.org/doi/10.1145/3098822.3098853)。
+- **远端运营商黑洞时源站监控仍显示 100% 正常，公网可观测性必须建在机房外部**。被劫持或被错误 ROA 判 `Invalid` 丢弃的 `SYN` 包到不了边界网卡；必须把 RIPE RIS、RouteViews、BGPStream、`bgp.tools`、RIPE Atlas 探针及提前 14 天的 ROA 到期告警接入值班台[[17]](https://stat.ripe.net/docs/data_api)。
+- **公网故障逃生切忌盲目硬撤前缀，自动化摘流必须保留最少 75% 活跃 PoP 防自锁底线**。晚高峰对等口 8% 丢包会把 60 ms RTT 的单流 TCP 吞吐压低至 0.69 Mbps。切流前先核验备选链路余量，出向降 `LOCAL_PREF`、入向挂降权 Community 并调 GSLB 权重，严禁将 `65535:666` 黑洞标签误用于 `/24` 生产网段[[18]](https://datatracker.ietf.org/doc/html/rfc7999) [[19]](https://datatracker.ietf.org/doc/html/rfc8326)，并硬编码最少在线 PoP 比例防止连锁失效。
 
 本文承接 [NET-10](./10-dci-backbone-srv6.md)，按四个网络运维维度剖析全球公网边界。连通与寻址拆解 75,000+ 公网 AS、全球 DFZ `100 万+` 条 IPv4 路由、`/24` 最小通告粒度与 Anycast/ECS 寻址；容量与排队量化 95 峰值计费、100 Gbps / 400 Gbps PNI 卸载比及 8% 跨网丢包对长肥管道吞吐的压制；故障域与收敛对比子前缀劫持、无谷路由泄露、90 s DNS 切换窗口与 Anycast 重收敛保活；可观测与检查落地外部路由采集器、RPKI ROA / IRR / `max-prefix` 校验机制及防全局自锁熔断器。
 
@@ -83,13 +83,13 @@ RFC 4271 诞生于早期学术互信网，本身不含任何起源归属或路�
 BGP 劫持（Prefix Hijack）指未获授权擅自宣告他网前缀，按掩码长短分为两级：
 
 - **同长源站劫持（Origin Hijack）**：合法源 `AS_A` 发 198.51.100.0/24，异常源 `AS_X` 也发同长 `/24`；全球各 AS 按 `AS_PATH` 跳数就近分流，离 `AS_X` 拓扑更近的区域流量被截走。
-- **子前缀劫持（Sub-Prefix Hijack）**：借 LPM 最长前缀匹配实施全量截留。2008 年 2 月 24 日 `18:47 UTC`，巴基斯坦电信（`AS17557`）在境内屏蔽 YouTube 时向公网发出了未经授权的 `/24` 前缀宣告（208.65.153.0/24，256 个 IP），经上游 PCCW Global（`AS3491`）扩散[[16]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。当时 YouTube（`AS36561`）对外宣告的是更宽的汇总块 208.65.152.0/22（1,024 个 IP）。因 `/24` 更长，两分钟内该路由扩散至 RIPE RIS 观测到的最大范围（但未覆盖与 `/22` 同样多的对等体），将大量流量重定向至巴基斯坦。YouTube 于 `20:07 UTC` 宣告同长 `/24`、并于 `20:18 UTC` 进一步宣告两个 `/25` 夺回流量，直至 `21:01 UTC` PCCW 撤回 `AS17557` 全部前缀，主要事件历时约两小时[[16]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。
+- **子前缀劫持（Sub-Prefix Hijack）**：借 LPM 最长前缀匹配实施全量截留。2008 年 2 月 24 日 `18:47 UTC`，巴基斯坦电信（`AS17557`）在境内屏蔽 YouTube 时向公网发出了未经授权的 `/24` 前缀宣告（208.65.153.0/24，256 个 IP），经上游 PCCW Global（`AS3491`）扩散[[4]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。当时 YouTube（`AS36561`）对外宣告的是更宽的汇总块 208.65.152.0/22（1,024 个 IP）。因 `/24` 更长，两分钟内该路由扩散至 RIPE RIS 观测到的最大范围（但未覆盖与 `/22` 同样多的对等体），将大量流量重定向至巴基斯坦。YouTube 于 `20:07 UTC` 宣告同长 `/24`、并于 `20:18 UTC` 进一步宣告两个 `/25` 夺回流量，直至 `21:01 UTC` PCCW 撤回 `AS17557` 全部前缀，主要事件历时约两小时[[4]](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)。
 
 ### 2.2 【公开事故】无谷路由原则（RFC 7908）与 2019 年 Verizon / BGP 优化器泄露事故
 
-比劫持更频发的是违背 RFC 7908 无谷路由原则（Valley-Free Routing）的路由泄露（Route Leak）[[6]](https://datatracker.ietf.org/doc/html/rfc7908)。商业链路分上坡（Customer $`\to`$ Provider）、平走（Peer $`\leftrightarrow`$ Peer，至多 1 跳）与下坡（Provider $`\to`$ Customer）：合法路径只能呈倒 V 字峰形，严禁把从上游 Transit 或免费 Peer 学到的外部路由，再通告给另一家上游 Transit 或 Peer。
+比劫持更频发的是违背 RFC 7908 无谷路由原则（Valley-Free Routing）的路由泄露（Route Leak）[[2]](https://datatracker.ietf.org/doc/html/rfc7908)。商业链路分上坡（Customer $`\to`$ Provider）、平走（Peer $`\leftrightarrow`$ Peer，至多 1 跳）与下坡（Provider $`\to`$ Customer）：合法路径只能呈倒 V 字峰形，严禁把从上游 Transit 或免费 Peer 学到的外部路由，再通告给另一家上游 Transit 或 Peer。
 
-2019-06-24 `10:30 UTC` 起 Cloudflare 全球掉流峰值约 15% 的事故，就是无谷违例叠加明细拆解的典型案例[[15]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。美国宾夕法尼亚区域 ISP DQE Communications（`AS33154`）使用 Noction BGP 优化器将收到的前缀拆分成更细路由：例如把 Cloudflare（`AS13335`）的 104.20.0.0/20 拆为 104.20.0.0/21 与 104.20.8.0/21（每块 2,048 个 IP），并通告给客户 Allegheny Technologies（`AS396531`）。该客户又将这些明细传给了另一家上游转接商 Verizon（`AS701`）。`AS701` 未做有效过滤便广播至全球 DFZ，`/21` 借 LPM 压制合法 `/20`，大量流量经 Verizon 涌入容量不足的链路，导致 Cloudflare 峰值损失约 15% 全球流量，持续近两小时[[15]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。
+2019-06-24 `10:30 UTC` 起 Cloudflare 全球掉流峰值约 15% 的事故，就是无谷违例叠加明细拆解的典型案例[[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。美国宾夕法尼亚区域 ISP DQE Communications（`AS33154`）使用 Noction BGP 优化器将收到的前缀拆分成更细路由：例如把 Cloudflare（`AS13335`）的 104.20.0.0/20 拆为 104.20.0.0/21 与 104.20.8.0/21（每块 2,048 个 IP），并通告给客户 Allegheny Technologies（`AS396531`）。该客户又将这些明细传给了另一家上游转接商 Verizon（`AS701`）。`AS701` 未做有效过滤便广播至全球 DFZ，`/21` 借 LPM 压制合法 `/20`，大量流量经 Verizon 涌入容量不足的链路，导致 Cloudflare 峰值损失约 15% 全球流量，持续近两小时[[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。
 
 ![2019 年路由泄露借 /21 明细前缀吸干 Cloudflare 15% 流量](assets/11-internet-bgp-anycast/fig-04.svg)
 
@@ -97,9 +97,9 @@ BGP 劫持（Prefix Hijack）指未获授权擅自宣告他网前缀，按掩码
 
 现代公网边界依靠三层防线阻断路由污染：
 
-1. **RPKI ROA 与源站验证 ROV（RFC 6480 / RFC 6811）**：地址持有者在五大 RIR 签发绑定 `{Prefix, maxLength, Origin AS}` 的密码学 ROA[[3]](https://datatracker.ietf.org/doc/html/rfc6480)。运营商通过 `Routinator` 等校验器经 RTR 协议（[RFC 8210](https://datatracker.ietf.org/doc/html/rfc8210) 标准端口 323，常见非特权监听端口如 3323 或 GoRTR 的 8282）下发边界路由器执行 ROV[[4]](https://datatracker.ietf.org/doc/html/rfc6811)：前缀与源 AS 匹配且长度 $`\le \text{maxLength}`$ 判 `Valid`；无 ROA 判 `NotFound`；源 AS 不符或超 `maxLength` 判 `Invalid` 并直接丢弃。需警惕 RFC 9319 `maxLength` 过宽陷阱[[10]](https://datatracker.ietf.org/doc/html/rfc9319)：若线上只宣告 198.51.100.0/22 却把 ROA 签成 `maxLength = 24`，攻击者伪造末尾含合法源 AS 的 1 跳假路径宣告 `/24` 子块，就能通过 ROV 拿到 `Valid` 截走流量。因此实际宣告 `/22` 时，`maxLength` 必须严格设为 22。
-2. **ASPA 无谷路径验签**：不拆细掩码的路由泄露保留了合法源 AS，单靠 ROA 会判 `Valid` 放行。IETF ASPA（`draft-ietf-sidrops-aspa-verification`）[[11]](https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification)让客户 AS 签发授权上游 Provider 列表，路由器离线比对整条 `AS_PATH` 的上下坡相容性，无需在线计算 BGPsec 签名即可拦截违背无谷原则的泄露。
-3. **RFC 8212、IRR 白名单与 `max-prefix` 熔断**[[9]](https://datatracker.ietf.org/doc/html/rfc8212) [[18]](https://www.manrs.org/netops/guide/)：开启 RFC 8212 `bgp ebgp-requires-policy`（未绑策略默认全拒）；每日用 `bgpq4` 拉取 IRR 生成对等口严格 `prefix-list`；配置 `maximum-prefix 300 80 restart 15` 防止对端误灌 `100 万+` 全表耗尽 FIB。
+1. **RPKI ROA 与源站验证 ROV（RFC 6480 / RFC 6811）**：地址持有者在五大 RIR 签发绑定 `{Prefix, maxLength, Origin AS}` 的密码学 ROA[[5]](https://datatracker.ietf.org/doc/html/rfc6480)。运营商通过 `Routinator` 等校验器经 RTR 协议（[RFC 8210](https://datatracker.ietf.org/doc/html/rfc8210) 标准端口 323，常见非特权监听端口如 3323 或 GoRTR 的 8282）下发边界路由器执行 ROV[[6]](https://datatracker.ietf.org/doc/html/rfc6811)：前缀与源 AS 匹配且长度 $`\le \text{maxLength}`$ 判 `Valid`；无 ROA 判 `NotFound`；源 AS 不符或超 `maxLength` 判 `Invalid` 并直接丢弃。需警惕 RFC 9319 `maxLength` 过宽陷阱[[7]](https://datatracker.ietf.org/doc/html/rfc9319)：若线上只宣告 198.51.100.0/22 却把 ROA 签成 `maxLength = 24`，攻击者伪造末尾含合法源 AS 的 1 跳假路径宣告 `/24` 子块，就能通过 ROV 拿到 `Valid` 截走流量。因此实际宣告 `/22` 时，`maxLength` 必须严格设为 22。
+2. **ASPA 无谷路径验签**：不拆细掩码的路由泄露保留了合法源 AS，单靠 ROA 会判 `Valid` 放行。IETF ASPA（`draft-ietf-sidrops-aspa-verification`）[[8]](https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification)让客户 AS 签发授权上游 Provider 列表，路由器离线比对整条 `AS_PATH` 的上下坡相容性，无需在线计算 BGPsec 签名即可拦截违背无谷原则的泄露。
+3. **RFC 8212、IRR 白名单与 `max-prefix` 熔断**[[20]](https://datatracker.ietf.org/doc/html/rfc8212) [[9]](https://www.manrs.org/netops/guide/)：开启 RFC 8212 `bgp ebgp-requires-policy`（未绑策略默认全拒）；每日用 `bgpq4` 拉取 IRR 生成对等口严格 `prefix-list`；配置 `maximum-prefix 300 80 restart 15` 防止对端误灌 `100 万+` 全表耗尽 FIB。
 
 ![RPKI ROA 能拦伪造源站，防路由泄露须叠加前缀过滤与 ASPA](assets/11-internet-bgp-anycast/fig-05.svg)
 
@@ -111,7 +111,7 @@ BGP 劫持（Prefix Hijack）指未获授权擅自宣告他网前缀，按掩码
 
 ### 3.1 BGP Anycast（RFC 4786）的运行机理与「长号绕远（Trombone Routing）」陷阱
 
-按 RFC 4786，全球数十座 PoP 同时向当地上游宣告相同的 `/24` IPv4（如 198.51.100.0/24）与 `/48` IPv6 前缀[[2]](https://datatracker.ietf.org/doc/html/rfc4786)，全球 AS 按 BGP 拓扑跳数自动将报文送往拓扑最近的 PoP（如 1.1.1.1、8.8.8.8）。Anycast 具备两项优势：一是把数 `Tbps` 的 DDoS 洪水在源头切碎摊平到数十座机房就地吸收（见 [NET-13](./13-edge-ddos-outages.md)）；二是免受客户端 DNS 缓存拖累。相比之下，单播 DNS 故障切换受探测周期与 TTL 制约（`python3 tools/arith.py dnswait 10 3 60` 得 `10 s × 3 + 60 s = 90 s` 合规下限，见 [NET-04](./04-udp-quic-dns-tls.md)），而 Anycast 机房断电撤路由后上游数秒即可重收敛。
+按 RFC 4786，全球数十座 PoP 同时向当地上游宣告相同的 `/24` IPv4（如 198.51.100.0/24）与 `/48` IPv6 前缀[[10]](https://datatracker.ietf.org/doc/html/rfc4786)，全球 AS 按 BGP 拓扑跳数自动将报文送往拓扑最近的 PoP（如 1.1.1.1、8.8.8.8）。Anycast 具备两项优势：一是把数 `Tbps` 的 DDoS 洪水在源头切碎摊平到数十座机房就地吸收（见 [NET-13](./13-edge-ddos-outages.md)）；二是免受客户端 DNS 缓存拖累。相比之下，单播 DNS 故障切换受探测周期与 TTL 制约（`python3 tools/arith.py dnswait 10 3 60` 得 `10 s × 3 + 60 s = 90 s` 合规下限，见 [NET-04](./04-udp-quic-dns-tls.md)），而 Anycast 机房断电撤路由后上游数秒即可重收敛。
 
 但裸跑 Anycast 会遇到长号绕远（Trombone Routing）与容量盲区。设新加坡访客距本地 PoP 仅 `5 km`（本地 PNI 直连 8 ms RTT），但其小运营商在新加坡未接入 IXP/PNI，国际出口拉回美国洛杉矶才与本网对等。数据包被迫往返太平洋海缆 `14,000 km`。按 `python3 tools/arith.py fiber 14000` 计算，仅单模光纤传播延迟就达单向 68.55 ms、往返 137.11 ms RTT，比本地节点慢近二十倍。同时 BGP 不感知机房负载，小型 PoP 过载时仍会持续吸流。
 
@@ -119,15 +119,15 @@ BGP 劫持（Prefix Hijack）指未获授权擅自宣告他网前缀，按掩码
 
 上游 BGP 或机房 ECMP 轻微抖动时，同一条连接的后续包漂移到无该四元组 Socket 的服务器会触发 `TCP RST` 断连。现代边缘靠两级状态保持化解：
 
-1. **机房内一致性哈希与 XDP 旧流代转（Google Maglev & Cloudflare Unimog）**：Google Maglev（NSDI 2016）[[13]](https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/)用 65537 槽位置换表做四层一致性哈希，配合连接表减少重排冲击。Cloudflare Unimog[[14]](https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/)在每台边缘主机网卡挂载 XDP 执行四层负载均衡（见 [NET-09](./09-microburst-kernel-bypass.md)）：入口主机查 2 的幂次转发表（每桶含当前 first-hop 与前任 second-hop 两槽位），经 GUE 封装发往 first-hop 主机并携带 second-hop 地址。目标主机上挂载在 Linux TC 的 `cls-redirect` 若未匹配本机活跃 TCP Socket，就代转至 second-hop，在后端变更期尽量保住存量连接，实测走第二跳的包通常低于 1%。
-2. **跨 PoP 漂移与 QUIC Connection ID（RFC 9000）迁移**：客户端切换 Wi-Fi/5G 或跨节点重路由时，QUIC（RFC 9000）[[20]](https://datatracker.ietf.org/doc/html/rfc9000)在明文包头携带独立于四元组的 `Connection ID`（CID），边缘网关将原宿主实例 ID 编码进服务端 CID，直接经内部骨干网（[NET-10](./10-dci-backbone-srv6.md)）把包摆渡回原进程不断流。
+1. **机房内一致性哈希与 XDP 旧流代转（Google Maglev & Cloudflare Unimog）**：Google Maglev（NSDI 2016）[[11]](https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/)用 65537 槽位置换表做四层一致性哈希，配合连接表减少重排冲击。Cloudflare Unimog[[12]](https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/)在每台边缘主机网卡挂载 XDP 执行四层负载均衡（见 [NET-09](./09-microburst-kernel-bypass.md)）：入口主机查 2 的幂次转发表（每桶含当前 first-hop 与前任 second-hop 两槽位），经 GUE 封装发往 first-hop 主机并携带 second-hop 地址。目标主机上挂载在 Linux TC 的 `cls-redirect` 若未匹配本机活跃 TCP Socket，就代转至 second-hop，在后端变更期尽量保住存量连接，实测走第二跳的包通常低于 1%。
+2. **跨 PoP 漂移与 QUIC Connection ID（RFC 9000）迁移**：客户端切换 Wi-Fi/5G 或跨节点重路由时，QUIC（RFC 9000）[[13]](https://datatracker.ietf.org/doc/html/rfc9000)在明文包头携带独立于四元组的 `Connection ID`（CID），边缘网关将原宿主实例 ID 编码进服务端 CID，直接经内部骨干网（[NET-10](./10-dci-backbone-srv6.md)）把包摆渡回原进程不断流。
 
 ### 3.3 GeoDNS + EDNS Client Subnet（RFC 7871）与 RUM / EPE 动态调优
 
 为纠正绕远与过载，平台为各 PoP 额外配置专属单播（或区域受限）VIP 池，由权威 GeoDNS 结合两项机制调度：
 
-- **EDNS Client Subnet（ECS，RFC 7871，Option Code 8）**[[5]](https://datatracker.ietf.org/doc/html/rfc7871)：传统权威 DNS 只能看见公共递归解析器（如 8.8.8.8）出口 IP。开启 ECS 后，递归解析器透传截断后的客户端子网（IPv4 `/24`、IPv6 `/56`），权威 GeoDNS 据此识别新加坡宽带段并返回本地 8 ms VIP，同时回写 `scope prefix-length = 24` 分桶缓存。
-- **终端 RUM 拨测 + SDN 出向工程（Meta Cartographer / Citrix Radar & Google Espresso）**：静态 GeoIP 库常滞后于路由变化。入向侧，Meta Cartographer、Citrix Radar 等系统采集客户端拨测周边 PoP 的真实 `RTT` 与丢包，结合机房水位动态调整 GeoDNS 结果绕开 137.11 ms 慢路。出向侧，Google Espresso（SIGCOMM 2017）[[12]](https://dl.acm.org/doi/10.1145/3098822.3098854)与 Facebook Edge Fabric（SIGCOMM 2017）[[17]](https://dl.acm.org/doi/10.1145/3098822.3098853)用 SDN 控制器依据边缘实时性能与容量调整出向对等路径，在对等口晚高峰劣化时将回程导向备选出口。
+- **EDNS Client Subnet（ECS，RFC 7871，Option Code 8）**[[14]](https://datatracker.ietf.org/doc/html/rfc7871)：传统权威 DNS 只能看见公共递归解析器（如 8.8.8.8）出口 IP。开启 ECS 后，递归解析器透传截断后的客户端子网（IPv4 `/24`、IPv6 `/56`），权威 GeoDNS 据此识别新加坡宽带段并返回本地 8 ms VIP，同时回写 `scope prefix-length = 24` 分桶缓存。
+- **终端 RUM 拨测 + SDN 出向工程（Meta Cartographer / Citrix Radar & Google Espresso）**：静态 GeoIP 库常滞后于路由变化。入向侧，Meta Cartographer、Citrix Radar 等系统采集客户端拨测周边 PoP 的真实 `RTT` 与丢包，结合机房水位动态调整 GeoDNS 结果绕开 137.11 ms 慢路。出向侧，Google Espresso（SIGCOMM 2017）[[15]](https://dl.acm.org/doi/10.1145/3098822.3098854)与 Facebook Edge Fabric（SIGCOMM 2017）[[16]](https://dl.acm.org/doi/10.1145/3098822.3098853)用 SDN 控制器依据边缘实时性能与容量调整出向对等路径，在对等口晚高峰劣化时将回程导向备选出口。
 
 ![Anycast 抗洪配 Unimog 保连接，GSLB 借 RUM 绕开绕远与拥塞](assets/11-internet-bgp-anycast/fig-06.svg)
 
@@ -145,9 +145,9 @@ BGP 劫持（Prefix Hijack）指未获授权擅自宣告他网前缀，按掩码
 
 要想知道此刻柏林、圣保罗、孟买和东京的运营商看到的去往本网 198.51.100.0/24 的最优路径是什么、起源 AS 是否合法，需要依靠两大非营利全球路由观测设施：
 
-- **RIPE RIS（Routing Information Service）与俄勒冈大学 RouteViews**[[19]](https://stat.ripe.net/docs/data_api)：它们在全球核心 IXP（DE-CIX、LINX、AMS-IX、Equinix 等）部署了数十台只收不发的路由收集器（Route Collectors，如 `rrc00`–`rrc26`），与全球逾千家 Tier-1、Tier-2 和区域 ISP 建立多跳 eBGP 观测会话，实时归档全量 RIB 快照与 `UPDATE` / `WITHDRAW` 报文流。
+- **RIPE RIS（Routing Information Service）与俄勒冈大学 RouteViews**[[17]](https://stat.ripe.net/docs/data_api)：它们在全球核心 IXP（DE-CIX、LINX、AMS-IX、Equinix 等）部署了数十台只收不发的路由收集器（Route Collectors，如 `rrc00`–`rrc26`），与全球逾千家 Tier-1、Tier-2 和区域 ISP 建立多跳 eBGP 观测会话，实时归档全量 RIB 快照与 `UPDATE` / `WITHDRAW` 报文流。
 - **CAIDA BGPStream 与 RIPE RIS Live**：将上述收集器的原始 MRT 数据封装为秒级延迟的实时 WebSocket / Python 事件流。守护进程订阅本网全部自有前缀与 ASN 后，只要任意收集器看到陌生 ASN 宣告了本网 `/24`（或在 `/22` 内拆出未授权 `/24`），10 秒内即可触发告警。
-- **命令行工具 `bgp.tools` 与 RIPE Stat API**：排障现场可直接用标准 `whois` 或 `curl` 在终端拉出全球可见性、起源 AS、上游邻接图与 RPKI 验签结论[[19]](https://stat.ripe.net/docs/data_api)：
+- **命令行工具 `bgp.tools` 与 RIPE Stat API**：排障现场可直接用标准 `whois` 或 `curl` 在终端拉出全球可见性、起源 AS、上游邻接图与 RPKI 验签结论[[17]](https://stat.ripe.net/docs/data_api)：
 
 ```bash
 # 1. 用 bgp.tools WHOIS 接口秒查某 IP 归属前缀、当前公网可见 Origin AS 与持有机构
@@ -192,7 +192,7 @@ HOST: probe-sg-eyeball              Loss%   Snt   Last   Avg  Best  Wrst StDev
 
 配置失误导致的自建黑洞在公开故障史上屡见不鲜：
 - **ROA 证书静默过期或改 ASN 漏更 ROA**：RIR 签发的 RPKI 资源证书与 ROA 对象都带有截止时间（`notAfter`）。此外，并购迁移启用新 ASN 发路由时，若旧 ASN 的老 ROA 未同步补签，新宣告会被全球 ROV 判为 `Invalid`。所有开启严格校验的 Tier-1 与 IXP 会在几分钟内拒收路由，造成大范围中断。监控系统须每日核验全量自有前缀的 RPKI 状态，并对距离到期不足 14 天的 ROA 触发高优告警。
-- **误挂 `65535:666`（RFC 7999 BLACKHOLE）标签**[[7]](https://datatracker.ietf.org/doc/html/rfc7999)：抗 DDoS 脚本只应对受攻击的单个 IP（`/32`）打上黑洞社区标签 `65535:666` 通知上游在源头丢弃。一旦缺少掩码校验误挂到核心业务 `/24` 前缀，上游路由器会把整个生产网段直接指向 `Null0` 黑洞接口。
+- **误挂 `65535:666`（RFC 7999 BLACKHOLE）标签**[[18]](https://datatracker.ietf.org/doc/html/rfc7999)：抗 DDoS 脚本只应对受攻击的单个 IP（`/32`）打上黑洞社区标签 `65535:666` 通知上游在源头丢弃。一旦缺少掩码校验误挂到核心业务 `/24` 前缀，上游路由器会把整个生产网段直接指向 `Null0` 黑洞接口。
 
 ---
 
@@ -250,9 +250,9 @@ do clear bgp ipv4 unicast 192.0.2.25 soft in
 
 | 社区标签名称 | 标准编码与出处 | 精确协议语义 | 适用逃生场景与禁用红线 |
 |---|---|---|---|
-| `GSHUT`（优雅停机） | `65535:0`（RFC 8326） | 通知对端将本条路径的 `LOCAL_PREF` 设为低值（常见做法为 0）[[8]](https://datatracker.ietf.org/doc/html/rfc8326) | 首选排空手段：在计划维护或拥塞绕行时保留备用保障可达，待流量降至 < 1% 后再断会话 |
+| `GSHUT`（优雅停机） | `65535:0`（RFC 8326） | 通知对端将本条路径的 `LOCAL_PREF` 设为低值（常见做法为 0）[[19]](https://datatracker.ietf.org/doc/html/rfc8326) | 首选排空手段：在计划维护或拥塞绕行时保留备用保障可达，待流量降至 < 1% 后再断会话 |
 | `NO_EXPORT` | `65535:65281`（RFC 1997） | 允许直连邻居 AS 本网自用，严禁再向任何第三方 AS 传播 | 控制区域对等范围、防本网明细路由被对等体二次泄露至全球 DFZ |
-| `BLACKHOLE`（远程黑洞） | `65535:666`（RFC 7999） | 请求上游路由器在入网第一跳将发往该目标的包直接全部丢弃[[7]](https://datatracker.ietf.org/doc/html/rfc7999) | 仅限单 IP（`/32`）抗超大 DDoS 止损。严禁挂在 `/24` 生产业务段上（见 [NET-13](./13-edge-ddos-outages.md)） |
+| `BLACKHOLE`（远程黑洞） | `65535:666`（RFC 7999） | 请求上游路由器在入网第一跳将发往该目标的包直接全部丢弃[[18]](https://datatracker.ietf.org/doc/html/rfc7999) | 仅限单 IP（`/32`）抗超大 DDoS 止损。严禁挂在 `/24` 生产业务段上（见 [NET-13](./13-edge-ddos-outages.md)） |
 
 实操排空入向流量时，先在权威 GSLB 上将该拥塞入口专属单播 VIP 的权重下调至 0，等待 90 s DNS 窗口自然迁走合规客户端。同时在故障 PNI 的出站 `route-map` 上挂载 `65535:0`（`GSHUT`）加 3 次 `AS_PATH` Prepend，并触发 `clear bgp ipv4 unicast 192.0.2.25 soft out`。待接口入向流量回落、RIPE Atlas 探针确认端到端丢包率恢复至 < 0.1% 后，再决定是否临时挂起会话报修光路。
 
@@ -305,45 +305,44 @@ do clear bgp ipv4 unicast 192.0.2.25 soft in
 
 [1] Yakov Rekhter, Tony Li & Susan Hares (Eds.). A Border Gateway Protocol 4 (BGP-4). RFC 4271 (2006) [https://datatracker.ietf.org/doc/html/rfc4271](https://datatracker.ietf.org/doc/html/rfc4271)
 
-[2] Joe Abley & Kurtis Lindqvist. Operation of Anycast Services. RFC 4786 (2006) [https://datatracker.ietf.org/doc/html/rfc4786](https://datatracker.ietf.org/doc/html/rfc4786)
+[2] Kotikalapudi Sriram, Doug Montgomery, Danny McPherson, Eric Osterweil & Brian Dickson. Problem Definition and Classification of BGP Route Leaks. RFC 7908 (2016) [https://datatracker.ietf.org/doc/html/rfc7908](https://datatracker.ietf.org/doc/html/rfc7908)
 
-[3] Matt Lepinski & Stephen Kent. An Infrastructure to Support Secure Internet Routing. RFC 6480 (2012) [https://datatracker.ietf.org/doc/html/rfc6480](https://datatracker.ietf.org/doc/html/rfc6480)
+[3] Tom Strickx. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
 
-[4] Pradosh Mohapatra et al. BGP Prefix Origin Validation. RFC 6811 (2013) [https://datatracker.ietf.org/doc/html/rfc6811](https://datatracker.ietf.org/doc/html/rfc6811)
+[4] RIPE NCC. YouTube Hijacking: A RIPE NCC RIS Case Study (2008) [https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)
 
-[5] Carlo Contavalli, Wilmer van der Gaast, David Lawrence & Warren Kumari. Client Subnet in DNS Queries. RFC 7871 (2016) [https://datatracker.ietf.org/doc/html/rfc7871](https://datatracker.ietf.org/doc/html/rfc7871)
+[5] Matt Lepinski & Stephen Kent. An Infrastructure to Support Secure Internet Routing. RFC 6480 (2012) [https://datatracker.ietf.org/doc/html/rfc6480](https://datatracker.ietf.org/doc/html/rfc6480)
 
-[6] Kotikalapudi Sriram, Doug Montgomery, Danny McPherson, Eric Osterweil & Brian Dickson. Problem Definition and Classification of BGP Route Leaks. RFC 7908 (2016) [https://datatracker.ietf.org/doc/html/rfc7908](https://datatracker.ietf.org/doc/html/rfc7908)
+[6] Pradosh Mohapatra et al. BGP Prefix Origin Validation. RFC 6811 (2013) [https://datatracker.ietf.org/doc/html/rfc6811](https://datatracker.ietf.org/doc/html/rfc6811)
 
-[7] Thomas King, Christoph Dietzel, Job Snijders, Gert Doering & Greg Hankins. BLACKHOLE Community. RFC 7999 (2016) [https://datatracker.ietf.org/doc/html/rfc7999](https://datatracker.ietf.org/doc/html/rfc7999)
+[7] Yossi Gilad, Sharon Goldberg, Kotikalapudi Sriram, Job Snijders & Ben Maddison. The Use of maxLength in the Resource Public Key Infrastructure (RPKI). RFC 9319 (2022) [https://datatracker.ietf.org/doc/html/rfc9319](https://datatracker.ietf.org/doc/html/rfc9319)
 
-[8] Pierre Francois, Bruno Decraene, Cristel Pelsser, Keyur Patel & Clarence Filsfils. Graceful BGP Session Shutdown. RFC 8326 (2018) [https://datatracker.ietf.org/doc/html/rfc8326](https://datatracker.ietf.org/doc/html/rfc8326)
+[8] Alexander Azimov, Eugene Bogomazov, Randy Bush, Keyur Patel, Job Snijders & Kotikalapudi Sriram. BGP AS_PATH Validation Based on Autonomous System Provider Authorization (ASPA) Objects. IETF Internet-Draft (Active) [https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification](https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification)
 
-[9] Jared Mauch, Job Snijders & Greg Hankins. Default External BGP (EBGP) Route Propagation Behavior without Policies. RFC 8212 (2017) [https://datatracker.ietf.org/doc/html/rfc8212](https://datatracker.ietf.org/doc/html/rfc8212)
+[9] Internet Society / MANRS. MANRS Implementation Guide for Network Operators [https://www.manrs.org/netops/guide/](https://www.manrs.org/netops/guide/)
 
-[10] Yossi Gilad, Sharon Goldberg, Kotikalapudi Sriram, Job Snijders & Ben Maddison. The Use of maxLength in the Resource Public Key Infrastructure (RPKI). RFC 9319 (2022) [https://datatracker.ietf.org/doc/html/rfc9319](https://datatracker.ietf.org/doc/html/rfc9319)
+[10] Joe Abley & Kurtis Lindqvist. Operation of Anycast Services. RFC 4786 (2006) [https://datatracker.ietf.org/doc/html/rfc4786](https://datatracker.ietf.org/doc/html/rfc4786)
 
-[11] Alexander Azimov, Eugene Bogomazov, Randy Bush, Keyur Patel, Job Snijders & Kotikalapudi Sriram. BGP AS_PATH Validation Based on Autonomous System Provider Authorization (ASPA) Objects. IETF Internet-Draft (Active) [https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification](https://datatracker.ietf.org/doc/html/draft-ietf-sidrops-aspa-verification)
+[11] Danielle E. Eisenbud et al. Maglev: A Fast and Reliable Software Network Load Balancer. USENIX NSDI (2016) [https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/](https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/)
 
-[12] Kok-Kiong Yap et al. Taking the Edge off with Espresso: Scale, Reliability and Programmability for Global Internet Peering. ACM SIGCOMM (2017) [https://dl.acm.org/doi/10.1145/3098822.3098854](https://dl.acm.org/doi/10.1145/3098822.3098854)
+[12] David Wragg. Unimog - Cloudflare's edge load balancer. Cloudflare Blog (2020) [https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/](https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/)
 
-[13] Danielle E. Eisenbud et al. Maglev: A Fast and Reliable Software Network Load Balancer. USENIX NSDI (2016) [https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/](https://research.google/pubs/maglev-a-fast-and-reliable-software-network-load-balancer/)
+[13] Jana Iyengar & Martin Thomson (Eds.). QUIC: A UDP-Based Multiplexed and Secure Transport. RFC 9000 (2021) [https://datatracker.ietf.org/doc/html/rfc9000](https://datatracker.ietf.org/doc/html/rfc9000)
 
-[14] David Wragg. Unimog - Cloudflare's edge load balancer. Cloudflare Blog (2020) [https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/](https://blog.cloudflare.com/unimog-cloudflares-edge-load-balancer/)
+[14] Carlo Contavalli, Wilmer van der Gaast, David Lawrence & Warren Kumari. Client Subnet in DNS Queries. RFC 7871 (2016) [https://datatracker.ietf.org/doc/html/rfc7871](https://datatracker.ietf.org/doc/html/rfc7871)
 
-[15] Tom Strickx. How Verizon and a BGP Optimizer Knocked Large Parts of the Internet Offline Today. Cloudflare Blog (2019) [https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)
+[15] Kok-Kiong Yap et al. Taking the Edge off with Espresso: Scale, Reliability and Programmability for Global Internet Peering. ACM SIGCOMM (2017) [https://dl.acm.org/doi/10.1145/3098822.3098854](https://dl.acm.org/doi/10.1145/3098822.3098854)
 
-[16] RIPE NCC. YouTube Hijacking: A RIPE NCC RIS Case Study (2008) [https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/](https://www.ripe.net/publications/news/youtube-hijacking-a-ripe-ncc-ris-case-study/)
+[16] Brandon Schlinker et al. Engineering Egress with Edge Fabric: Steering Oceans of Content to the World. ACM SIGCOMM (2017) [https://dl.acm.org/doi/10.1145/3098822.3098853](https://dl.acm.org/doi/10.1145/3098822.3098853)
 
-[17] Brandon Schlinker et al. Engineering Egress with Edge Fabric: Steering Oceans of Content to the World. ACM SIGCOMM (2017) [https://dl.acm.org/doi/10.1145/3098822.3098853](https://dl.acm.org/doi/10.1145/3098822.3098853)
+[17] RIPE NCC. RIPEstat Data API Documentation [https://stat.ripe.net/docs/data_api](https://stat.ripe.net/docs/data_api)
 
-[18] Internet Society / MANRS. MANRS Implementation Guide for Network Operators [https://www.manrs.org/netops/guide/](https://www.manrs.org/netops/guide/)
+[18] Thomas King, Christoph Dietzel, Job Snijders, Gert Doering & Greg Hankins. BLACKHOLE Community. RFC 7999 (2016) [https://datatracker.ietf.org/doc/html/rfc7999](https://datatracker.ietf.org/doc/html/rfc7999)
 
-[19] RIPE NCC. RIPEstat Data API Documentation [https://stat.ripe.net/docs/data_api](https://stat.ripe.net/docs/data_api)
-[20] Jana Iyengar & Martin Thomson (Eds.). QUIC: A UDP-Based Multiplexed and Secure Transport. RFC 9000 (2021) [https://datatracker.ietf.org/doc/html/rfc9000](https://datatracker.ietf.org/doc/html/rfc9000)
+[19] Pierre Francois, Bruno Decraene, Cristel Pelsser, Keyur Patel & Clarence Filsfils. Graceful BGP Session Shutdown. RFC 8326 (2018) [https://datatracker.ietf.org/doc/html/rfc8326](https://datatracker.ietf.org/doc/html/rfc8326)
+
+[20] Jared Mauch, Job Snijders & Greg Hankins. Default External BGP (EBGP) Route Propagation Behavior without Policies. RFC 8212 (2017) [https://datatracker.ietf.org/doc/html/rfc8212](https://datatracker.ietf.org/doc/html/rfc8212)
 
 ---
 
 上一篇：[NET-10｜多数据中心｜跨机房互联与骨干网：光层 DWDM、专线、MPLS TE 与 SRv6](./10-dci-backbone-srv6.md) · [目录](./README.md) · 下一篇：[NET-12｜多数据中心｜多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md)
-
-

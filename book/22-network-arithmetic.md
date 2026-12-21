@@ -7,12 +7,12 @@
 ## 核心结论
 
 - **物理光速与帧头开销划定延迟下限与载荷上限**。符合 ITU-T G.652[[1]](https://www.itu.int/rec/T-REC-G.652) 的商用单模光纤典型有效群折射率约 $`1.468`$，传播速度约 $`204,218\text{ km/s}`$，1,000 km 光纤理想 RTT 为 9.79 ms；10 Gbps × 50 ms 管道需 59.60 MiB 飞行窗口；1500 B 帧加 50 B VXLAN 封装后内层 MTU 降为 `1450 B`、MSS 降为 `1410 B`，线速有效载荷率 91.68%。
-- **单流 TCP 常先撞上丢包与 RTT 的乘积墙，而非物理带宽**。按 Mathis 上界[[4]](https://dl.acm.org/doi/10.1145/263932.264023)，`MSS = 1460 B`、`RTT = 50 ms` 遇 0.1% 随机丢包时，丢包驱动型单流上限跌至 7.39 Mbps，除非改用 BBR、消除丢包或拆多流并行。
-- **利用率逼近 100% 时排队非线性发散，同步突发会破坏统计复用前提**。M/M/1 在 90% 利用率下驻留放大 10 倍、99% 放大 100 倍[[7]](https://www.win.tue.nl/~iadan/queueing.pdf)；万条独立长流靠去同步把缓冲压到 $`\text{BDP}/\sqrt{N}`$（610.4 KiB），但 `16×25G→100G` 同步突发 50 μs 即堆出 1.79 MiB 净积压。
-- **Clos 幂律撑起万口无阻塞规模，静态 ECMP 却困于生日悖论**。沿用 Clos 多级交换思想[[10]](https://ieeexplore.ieee.org/document/6770468)构造的折叠 Clos（Fat-Tree）下，端口基数 $`k = 64`$ 在两级提供 2,048 口、三级提供 65,536 口；但 16 条等价路径跑 8 条大象流时碰撞概率高达 87.92%。
-- **存活域日常水位决定能否切得动，最慢环节决定多久切干净**。3-AZ 静态稳定上限为 $`(3-1)/3 = 66.7\%`$[[12]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。机房内 BFD（`50 ms × 3`）在 150 ms 内检出断链，远快于 BGP 常见实现默认的 180 s（RFC 4271 建议 90 s）Hold Timer；公网 DNS（`30 s × 3 + 60 s` TTL）合规切换下限仍需 150 s。
-- **云原生节点受子网保留扣减与内核状态表内存双重限制**。`/24` 子网按 RFC 可用 254 IP、云 VPC 留 4 个剩 252 IP，`/28` 前缀委派每块 16 IP。按 Little 定律[[15]](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)，`50,000 flows/s × 120 s` 常驻 6,000,000 条 `conntrack`，按 `320 B` 计耗费 1831.1 MiB Slab 内存。
-- **AI 网络算术不要混用比特线速（Gbps）与总线字节带宽（GB/s）**。400 Gbps 端口在 `100 m` 光纤上单优先级 PFC XOFF 水线需 114.7 KiB[[17]](https://standards.ieee.org/ieee/802.1Qbb/4361/)。8 卡 1 GiB Ring AllReduce 搬运 1.750 GiB，在 400 GB/s 互联上耗时 4.77 ms；同在 400 Gbps 网卡上，MoE `EP = 64` 双向分发（441.00 MiB）需 9.25 ms，单序列 4096 Token KV 搬运（1280.00 MiB）需 26.84 ms。
+- **单流 TCP 常先撞上丢包与 RTT 的乘积墙，而非物理带宽**。按 Mathis 上界[[2]](https://dl.acm.org/doi/10.1145/263932.264023)，`MSS = 1460 B`、`RTT = 50 ms` 遇 0.1% 随机丢包时，丢包驱动型单流上限跌至 7.39 Mbps，除非改用 BBR、消除丢包或拆多流并行。
+- **利用率逼近 100% 时排队非线性发散，同步突发会破坏统计复用前提**。M/M/1 在 90% 利用率下驻留放大 10 倍、99% 放大 100 倍[[3]](https://www.win.tue.nl/~iadan/queueing.pdf)；万条独立长流靠去同步把缓冲压到 $`\text{BDP}/\sqrt{N}`$（610.4 KiB），但 `16×25G→100G` 同步突发 50 μs 即堆出 1.79 MiB 净积压。
+- **Clos 幂律撑起万口无阻塞规模，静态 ECMP 却困于生日悖论**。沿用 Clos 多级交换思想[[4]](https://ieeexplore.ieee.org/document/6770468)构造的折叠 Clos（Fat-Tree）下，端口基数 $`k = 64`$ 在两级提供 2,048 口、三级提供 65,536 口；但 16 条等价路径跑 8 条大象流时碰撞概率高达 87.92%。
+- **存活域日常水位决定能否切得动，最慢环节决定多久切干净**。3-AZ 静态稳定上限为 $`(3-1)/3 = 66.7\%`$[[5]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)。机房内 BFD（`50 ms × 3`）在 150 ms 内检出断链，远快于 BGP 常见实现默认的 180 s（RFC 4271 建议 90 s）Hold Timer；公网 DNS（`30 s × 3 + 60 s` TTL）合规切换下限仍需 150 s。
+- **云原生节点受子网保留扣减与内核状态表内存双重限制**。`/24` 子网按 RFC 可用 254 IP、云 VPC 留 4 个剩 252 IP，`/28` 前缀委派每块 16 IP。按 Little 定律[[6]](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)，`50,000 flows/s × 120 s` 常驻 6,000,000 条 `conntrack`，按 `320 B` 计耗费 1831.1 MiB Slab 内存。
+- **AI 网络算术不要混用比特线速（Gbps）与总线字节带宽（GB/s）**。400 Gbps 端口在 `100 m` 光纤上单优先级 PFC XOFF 水线需 114.7 KiB[[7]](https://standards.ieee.org/ieee/802.1Qbb/4361/)。8 卡 1 GiB Ring AllReduce 搬运 1.750 GiB，在 400 GB/s 互联上耗时 4.77 ms；同在 400 Gbps 网卡上，MoE `EP = 64` 双向分发（441.00 MiB）需 9.25 ms，单序列 4096 Token KV 搬运（1280.00 MiB）需 26.84 ms。
 
 ![网络工程算术分七组，每组对应一类高频误算](assets/22-network-arithmetic/fig-01.svg)
 
@@ -60,11 +60,11 @@ PHY 把 $`P_{\text{bytes}}`$ 字节推上速率 $`B_{\text{Gbps}}`$ 介质的耗
 
 $$\text{BDP}_{\text{bytes}} = \frac{B_{\text{Gbps}} \times 10^9}{8} \times \frac{\text{RTT}_{\text{ms}}}{1000}$$
 
-管道在一个 RTT 内的最大未确认飞行字节数[[2]](https://datatracker.ietf.org/doc/html/rfc7323)，受 $`\min(\text{cwnd}, \text{rwnd})`$ 制约。
+管道在一个 RTT 内的最大未确认飞行字节数[[8]](https://datatracker.ietf.org/doc/html/rfc7323)，受 $`\min(\text{cwnd}, \text{rwnd})`$ 制约。
 
 ![10 Gbps 链路 RTT 从 0.1 ms 到 150 ms，满速窗口涨 1,500 倍](assets/22-network-arithmetic/fig-02.svg)
 
-固定 10 Gbps（$`1\text{ MiB} = 1,048,576\text{ B}`$），RTT 依次取 0.1 ms、2 ms、10 ms、50 ms 和 150 ms 时，BDP 分别为 `125,000 B`（0.12 MiB）、`2,500,000 B`（2.38 MiB）、`12,500,000 B`（11.92 MiB）、`62,500,000 B`（59.60 MiB，[NET-03](./03-tcp-congestion.md) 算例）和 `187,500,000 B`（178.81 MiB），满速窗口涨了 1,500 倍。若 `wscale` 缺失导致接收窗口锁在 64 KiB（`65,535 B`），50 ms 下单流上限仅 10.49 Mbps（用 `sysctl net.ipv4.tcp_rmem` 与 `ss -tni` 核查）。失效边界：应代入空载 `min_rtt` 免助长 Bufferbloat[[5]](https://queue.acm.org/detail.cfm?id=3022184)；手工设 `SO_RCVBUF` 会关闭自动调优。
+固定 10 Gbps（$`1\text{ MiB} = 1,048,576\text{ B}`$），RTT 依次取 0.1 ms、2 ms、10 ms、50 ms 和 150 ms 时，BDP 分别为 `125,000 B`（0.12 MiB）、`2,500,000 B`（2.38 MiB）、`12,500,000 B`（11.92 MiB）、`62,500,000 B`（59.60 MiB，[NET-03](./03-tcp-congestion.md) 算例）和 `187,500,000 B`（178.81 MiB），满速窗口涨了 1,500 倍。若 `wscale` 缺失导致接收窗口锁在 64 KiB（`65,535 B`），50 ms 下单流上限仅 10.49 Mbps（用 `sysctl net.ipv4.tcp_rmem` 与 `ss -tni` 核查）。失效边界：应代入空载 `min_rtt` 免助长 Bufferbloat[[9]](https://queue.acm.org/detail.cfm?id=3022184)；手工设 `SO_RCVBUF` 会关闭自动调优。
 
 复算：`python3 tools/arith.py bdp 10 50` → `BDP 62,500,000 B (59.60 MiB)`。
 
@@ -72,7 +72,7 @@ $$\text{BDP}_{\text{bytes}} = \frac{B_{\text{Gbps}} \times 10^9}{8} \times \frac
 
 $$\text{MTU}_{\text{inner}} = \text{MTU}_{\text{wire}} - H_{\text{encap}}, \qquad \text{MSS} = \text{MTU}_{\text{inner}} - H_{\text{TCP/IP}}, \qquad \eta = \frac{\text{MSS}}{\text{MTU}_{\text{wire}} + H_{\text{L2}}}$$
 
-标准头 $`H_{\text{TCP/IP}} = 40\text{ B}`$，成帧开销 $`H_{\text{L2}} = 38\text{ B}`$（`14 B` L2 + `4 B` FCS + `8 B` 前导码 + `12 B` IFG）。[NET-01](./01-l2-l3-mtu.md) 与 [NET-08](./08-overlay-evpn-dpu.md) 中 VXLAN $`H_{\text{encap}} = 50\text{ B}`$[[3]](https://datatracker.ietf.org/doc/html/rfc7348)：`1500 B` 下内层 MTU `1450 B`、MSS `1410 B`、效率 91.68%；`9000 B` 巨型帧下升至 `8950 B`、`8910 B` 与 98.58%。失效边界：TCP Timestamps 再占 `12 B`，GENEVE TLV、IPv6（多 `20 B`）或 WireGuard（`60/80 B`）须按实长扣减；误拦 `ICMP Type 3 Code 4` 且 `DF = 1` 会造成 PMTU 黑洞（用 `ping -M do -s 1422 <dst>` 验证）。
+标准头 $`H_{\text{TCP/IP}} = 40\text{ B}`$，成帧开销 $`H_{\text{L2}} = 38\text{ B}`$（`14 B` L2 + `4 B` FCS + `8 B` 前导码 + `12 B` IFG）。[NET-01](./01-l2-l3-mtu.md) 与 [NET-08](./08-overlay-evpn-dpu.md) 中 VXLAN $`H_{\text{encap}} = 50\text{ B}`$[[10]](https://datatracker.ietf.org/doc/html/rfc7348)：`1500 B` 下内层 MTU `1450 B`、MSS `1410 B`、效率 91.68%；`9000 B` 巨型帧下升至 `8950 B`、`8910 B` 与 98.58%。失效边界：TCP Timestamps 再占 `12 B`，GENEVE TLV、IPv6（多 `20 B`）或 WireGuard（`60/80 B`）须按实长扣减；误拦 `ICMP Type 3 Code 4` 且 `DF = 1` 会造成 PMTU 黑洞（用 `ping -M do -s 1422 <dst>` 验证）。
 
 复算：`python3 tools/arith.py mtu 1500 50` → `inner MTU 1450 B, TCP MSS 1410 B, wire payload efficiency 91.68%`。
 
@@ -84,7 +84,7 @@ $$\text{MTU}_{\text{inner}} = \text{MTU}_{\text{wire}} - H_{\text{encap}}, \qqua
 
 $$\text{BW}_{\max} \le C \cdot \frac{\text{MSS} \times 8}{\text{RTT} \times \sqrt{p}}$$
 
-Mathis 等人由 AIMD 锯齿周期（约每发 $`\frac{3}{8}W^2`$ 包遇一次丢包减半）导出单流稳态上界[[4]](https://dl.acm.org/doi/10.1145/263932.264023)，`tools/arith.py` 取工程基准常数 $`C = 1`$。
+Mathis 等人由 AIMD 锯齿周期（约每发 $`\frac{3}{8}W^2`$ 包遇一次丢包减半）导出单流稳态上界[[2]](https://dl.acm.org/doi/10.1145/263932.264023)，`tools/arith.py` 取工程基准常数 $`C = 1`$。
 
 ![50 ms 长肥管道遇 0.1% 丢包，单流吞吐上限跌至 7.39 Mbps](assets/22-network-arithmetic/fig-03.svg)
 
@@ -100,7 +100,7 @@ Mathis 等人由 AIMD 锯齿周期（约每发 $`\frac{3}{8}W^2`$ 包遇一次�
 | 1.0% | 11.68 Mbps | 2.34 Mbps |
 | 2.0% | 8.26 Mbps | 1.65 Mbps |
 
-书中算例：[NET-03](./03-tcp-congestion.md) 中 10 Gbps、50 ms 专线因入口限速器 0.1% 随机丢包，单流上限跌至 7.39 Mbps（10 ms 下也仅 36.94 Mbps）。失效边界有三点：（1）BBR 按瓶颈带宽与 `min_rtt` 发包[[5]](https://queue.acm.org/detail.cfm?id=3022184)，不受此式约束；（2）高丢包区（$`p > 2\%`$）触发 RTO 超时退避（Linux 默认 `TCP_RTO_MIN = 200 ms`，RFC 6298 建议 1 s），真实吞吐远低于此上界；（3）极低丢包区先受物理线速或 `rwnd / RTT` 限制。
+书中算例：[NET-03](./03-tcp-congestion.md) 中 10 Gbps、50 ms 专线因入口限速器 0.1% 随机丢包，单流上限跌至 7.39 Mbps（10 ms 下也仅 36.94 Mbps）。失效边界有三点：（1）BBR 按瓶颈带宽与 `min_rtt` 发包[[9]](https://queue.acm.org/detail.cfm?id=3022184)，不受此式约束；（2）高丢包区（$`p > 2\%`$）触发 RTO 超时退避（Linux 默认 `TCP_RTO_MIN = 200 ms`，RFC 6298 建议 1 s），真实吞吐远低于此上界；（3）极低丢包区先受物理线速或 `rwnd / RTT` 限制。
 
 复算：`python3 tools/arith.py mathis 1460 50 0.1` → `Mathis TCP upper bound 7.39 Mbps`。
 
@@ -108,7 +108,7 @@ Mathis 等人由 AIMD 锯齿周期（约每发 $`\frac{3}{8}W^2`$ 包遇一次�
 
 $$W_0 = N_{\text{initcwnd}} \times \text{MSS}$$
 
-握手后首个数据 RTT 最大可发字节数。RFC 6928（实验性标准）建议将 `initcwnd` 提至 10[[6]](https://datatracker.ietf.org/doc/html/rfc6928)，现代 Linux 内核已采纳为默认。`MSS = 1460 B` 下首轮窗口为 `14,600 B`（14.3 KiB，[NET-03](./03-tcp-congestion.md)、[NET-04](./04-udp-quic-dns-tls.md) 算例），超出即多等一轮 RTT，可按路由 `ip route change ... initcwnd 20` 调优。失效边界：受对端 `initrwnd` 与隧道 `1410 B` MSS 截断；无 `fq` Pacing 时盲调 32+ 段易触发接入网尾丢包；QUIC 0-RTT 受 3 倍防放大上限约束。
+握手后首个数据 RTT 最大可发字节数。RFC 6928（实验性标准）建议将 `initcwnd` 提至 10[[11]](https://datatracker.ietf.org/doc/html/rfc6928)，现代 Linux 内核已采纳为默认。`MSS = 1460 B` 下首轮窗口为 `14,600 B`（14.3 KiB，[NET-03](./03-tcp-congestion.md)、[NET-04](./04-udp-quic-dns-tls.md) 算例），超出即多等一轮 RTT，可按路由 `ip route change ... initcwnd 20` 调优。失效边界：受对端 `initrwnd` 与隧道 `1410 B` MSS 截断；无 `fq` Pacing 时盲调 32+ 段易触发接入网尾丢包；QUIC 0-RTT 受 3 倍防放大上限约束。
 
 复算：`python3 tools/arith.py initcwnd 10 1460` → `first-RTT window 14,600 B (14.3 KiB)`。
 
@@ -120,7 +120,7 @@ $$W_0 = N_{\text{initcwnd}} \times \text{MSS}$$
 
 $$R = \frac{S}{1 - \rho}, \qquad W_q = \frac{\rho}{1 - \rho} S$$
 
-泊松到达、指数服务时间（均值 $`S`$）单队列在利用率 $`\rho \in [0, 1)`$ 下平均驻留为 $`S/(1-\rho)`$[[7]](https://www.win.tue.nl/~iadan/queueing.pdf)。$`S = 10\text{ μs}`$ 时，10%、30%、50%、70%、80%、90%、95%、99% 利用率依次对应 11.1、14.3、20.0、33.3、50.0（5×）、100.0（10×）、200.0（20×）与 1000.0 μs（100×）（[NET-05](./05-linux-netstack.md)、[NET-09](./09-microburst-kernel-bypass.md)）。失效边界：成批突发方差系数 $`C_a^2 > 1`$ 使拐点提前至 `60%–70%`；有限队列满载即转化为尾丢包或 ECN 标记。
+泊松到达、指数服务时间（均值 $`S`$）单队列在利用率 $`\rho \in [0, 1)`$ 下平均驻留为 $`S/(1-\rho)`$[[3]](https://www.win.tue.nl/~iadan/queueing.pdf)。$`S = 10\text{ μs}`$ 时，10%、30%、50%、70%、80%、90%、95%、99% 利用率依次对应 11.1、14.3、20.0、33.3、50.0（5×）、100.0（10×）、200.0（20×）与 1000.0 μs（100×）（[NET-05](./05-linux-netstack.md)、[NET-09](./09-microburst-kernel-bypass.md)）。失效边界：成批突发方差系数 $`C_a^2 > 1`$ 使拐点提前至 `60%–70%`；有限队列满载即转化为尾丢包或 ECN 标记。
 
 复算：`python3 tools/arith.py mm1 10 90` → `mean sojourn 100.0 (unit of S)`。
 
@@ -136,7 +136,7 @@ $`F`$ 个速率 $`B_{\text{in}}`$ 入端口在 $`\Delta t`$ 内同步灌向单�
 
 $$B_{\text{Villamizar}} = \text{BDP}, \qquad B_{\text{Appenzeller}} = \frac{\text{BDP}}{\sqrt{N}}$$
 
-Villamizar（1994）针对少量同步长流给出全 `BDP` 缓冲准则[[8]](https://dl.acm.org/doi/10.1145/205511.205520)；Appenzeller 等人（SIGCOMM 2004）证明 $`N`$ 条独立去同步长流复用时，总窗口波动按中心极限定理缩小，缓冲仅需 $`\text{BDP}/\sqrt{N}`$[[9]](https://dl.acm.org/doi/10.1145/1015467.1015499)。
+Villamizar（1994）针对少量同步长流给出全 `BDP` 缓冲准则[[12]](https://dl.acm.org/doi/10.1145/205511.205520)；Appenzeller 等人（SIGCOMM 2004）证明 $`N`$ 条独立去同步长流复用时，总窗口波动按中心极限定理缩小，缓冲仅需 $`\text{BDP}/\sqrt{N}`$[[13]](https://dl.acm.org/doi/10.1145/1015467.1015499)。
 
 ![统计复用把缓冲压到 610.4 KiB，同步微突发却瞬间堆出 1.79 MiB](assets/22-network-arithmetic/fig-04.svg)
 
@@ -152,7 +152,7 @@ Villamizar（1994）针对少量同步长流给出全 `BDP` 缓冲准则[[8]](ht
 
 $$N_{\text{2-tier}} = \frac{k^2}{2}, \qquad N_{\text{3-tier}} = \frac{k^3}{4}$$
 
-以太网折叠 Clos（Fat-Tree，Al-Fares 等人 SIGCOMM 2008，详见 [NET-06](./06-clos-topology.md)）基于 Clos 多级无阻塞交换理论[[10]](https://ieeexplore.ieee.org/document/6770468)对折构造。当全部交换机采用偶数端口基数（Radix）$`k`$ 的同速芯片时：两级 Leaf-Spine 含 $`k`$ 台 Leaf 与 $`k/2`$ 台 Spine，提供 $`k^2/2`$ 个 `1:1` 对分带宽（可重排无阻塞）口；三级折叠 Clos 含 $`k`$ 个 Pod 与 $`k^2/4`$ 台 Super-Spine，提供 $`k^3/4`$ 个 `1:1` 对分带宽口。
+以太网折叠 Clos（Fat-Tree，Al-Fares 等人 SIGCOMM 2008，详见 [NET-06](./06-clos-topology.md)）基于 Clos 多级无阻塞交换理论[[4]](https://ieeexplore.ieee.org/document/6770468)对折构造。当全部交换机采用偶数端口基数（Radix）$`k`$ 的同速芯片时：两级 Leaf-Spine 含 $`k`$ 台 Leaf 与 $`k/2`$ 台 Spine，提供 $`k^2/2`$ 个 `1:1` 对分带宽（可重排无阻塞）口；三级折叠 Clos 含 $`k`$ 个 Pod 与 $`k^2/4`$ 台 Super-Spine，提供 $`k^3/4`$ 个 `1:1` 对分带宽口。
 
 | 芯片端口基数 $`k`$ | 典型芯片形态（示意） | 两级无阻塞口 | 三级无阻塞口 |
 |---|---|---|---|
@@ -168,7 +168,7 @@ $$N_{\text{2-tier}} = \frac{k^2}{2}, \qquad N_{\text{3-tier}} = \frac{k^3}{4}$$
 
 $$P(\text{至少两条流碰撞}) = 1 - \prod_{i=0}^{k-1} \frac{M - i}{M}$$
 
-$`M`$ 条等价路径上均匀随机哈希 $`k`$ 条大象流（$`2 \le k \le M`$）时，至少两条流落入同一物理链路的概率遵循生日悖论[[11]](https://www.usenix.org/legacy/event/nsdi10/tech/full_papers/al-fares.pdf)（$`k > M`$ 时必为 100%）。
+$`M`$ 条等价路径上均匀随机哈希 $`k`$ 条大象流（$`2 \le k \le M`$）时，至少两条流落入同一物理链路的概率遵循生日悖论[[14]](https://www.usenix.org/legacy/event/nsdi10/tech/full_papers/al-fares.pdf)（$`k > M`$ 时必为 100%）。
 
 ![16 条等价路径仅跑 8 条大象流，哈希碰撞概率高达 87.92%](assets/22-network-arithmetic/fig-05.svg)
 
@@ -191,7 +191,7 @@ $`M`$ 条等价路径上均匀随机哈希 $`k`$ 条大象流（$`2 \le k \le M`
 
 $$U_{\max} = \frac{Z - 1}{Z}$$
 
-流量均摊在 $`Z`$ 个独立故障域（AZ 或 Spine 平面，$`Z \ge 2`$）且单域离线时不靠临时扩容（Static Stability）备用保障，日常负载硬上限为 $`(Z-1)/Z`$[[12]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)：`Z = 2, 3, 4, 5, 6, 8` 分别对应 50.0%、66.7%、75.0%、80.0%、83.3% 与 87.5%。
+流量均摊在 $`Z`$ 个独立故障域（AZ 或 Spine 平面，$`Z \ge 2`$）且单域离线时不靠临时扩容（Static Stability）备用保障，日常负载硬上限为 $`(Z-1)/Z`$[[5]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)：`Z = 2, 3, 4, 5, 6, 8` 分别对应 50.0%、66.7%、75.0%、80.0%、83.3% 与 87.5%。
 
 书中算例：[NET-06](./06-clos-topology.md) 与 [NET-12](./12-multi-dc-ha.md) 中 3-AZ 硬上限 66.7%、4 平面 Spine 硬上限 75.0%；叠加第 3.1 节 80% 排队安全拐点后，3-AZ 日常水位应压在 $`80\% \times 2/3 \approx 53.3\%`$（4 平面 60.0%，本文推算）。失效边界：同沟光缆共因可能同时中断两域；切流重连风暴与缓存穿透会把瞬态负载放大 1.3–2.0 倍。
 
@@ -213,7 +213,7 @@ GSLB 探测间隔 $`I_{\text{probe}}`$ 秒、连续失败 $`K_{\text{fail}}`$ �
 
 $$T_{\text{detect}} = T_{\text{tx,eff}} \times M_{\text{mult}}$$
 
-BFD（RFC 5880）以有效发送间隔乘检测倍数判失联[[13]](https://datatracker.ietf.org/doc/html/rfc5880)。[NET-07](./07-dc-bgp-bfd.md) 与 [NET-10](./10-dci-backbone-srv6.md) 算例：`50 ms × 3 = 150 ms` 联动撤路由，比 RFC 4271 建议的 30 s Keepalive / 90 s Hold Timer[[14]](https://datatracker.ietf.org/doc/html/rfc4271) 快 600 倍，比常见路由器实现默认 60 s / 180 s 快 1,200 倍（执行 `vtysh -c "show bfd peers brief"` 核验）。失效边界：纯软件 `bfdd` 压到 `10 ms × 3` 易被调度毛刺误触发导致路由震荡，软件部署应守在 `50–100 ms × 3`，亚 50 ms 检测交由硬件卸载；端到端恢复还需加 BGP 算路与 FIB 刷表时间（大表需开 BGP PIC）。
+BFD（RFC 5880）以有效发送间隔乘检测倍数判失联[[15]](https://datatracker.ietf.org/doc/html/rfc5880)。[NET-07](./07-dc-bgp-bfd.md) 与 [NET-10](./10-dci-backbone-srv6.md) 算例：`50 ms × 3 = 150 ms` 联动撤路由，比 RFC 4271 建议的 30 s Keepalive / 90 s Hold Timer[[16]](https://datatracker.ietf.org/doc/html/rfc4271) 快 600 倍，比常见路由器实现默认 60 s / 180 s 快 1,200 倍（执行 `vtysh -c "show bfd peers brief"` 核验）。失效边界：纯软件 `bfdd` 压到 `10 ms × 3` 易被调度毛刺误触发导致路由震荡，软件部署应守在 `50–100 ms × 3`，亚 50 ms 检测交由硬件卸载；端到端恢复还需加 BGP 算路与 FIB 刷表时间（大表需开 BGP PIC）。
 
 复算：`python3 tools/arith.py bfd 50 3` → `BFD detection 150 ms`。
 
@@ -242,11 +242,11 @@ $$N_{\text{total}} = 2^{32 - p}, \qquad N_{\text{usable}} = \max\!\left(0,\; 2^{
 
 $$L_{\text{entries}} = \lambda_{\text{new}} \times T_{\text{timeout}}, \qquad M_{\text{slab}} = L_{\text{entries}} \times B_{\text{entry}}$$
 
-由 Little 定律 $`L = \lambda W`$[[15]](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)，稳态条目数等于每秒新流数乘平均驻留时间，再乘单条 Slab 开销（常见 64 位内核约 `320 B`，可在目标机 `slabtop` 核实；相关内核参数见[[16]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)）。
+由 Little 定律 $`L = \lambda W`$[[6]](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)，稳态条目数等于每秒新流数乘平均驻留时间，再乘单条 Slab 开销（常见 64 位内核约 `320 B`，可在目标机 `slabtop` 核实；相关内核参数见[[17]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)）。
 
 ![新建流速率与子网颗粒度共同决定云原生节点的容量天花板](assets/22-network-arithmetic/fig-07.svg)
 
-书中算例：[NET-05](./05-linux-netstack.md) 与 [NET-15](./15-k8s-service-ebpf.md) 中，`50,000 flows/s × 120 s` 常驻 6,000,000 条，耗 `1,920,000,000 B`（1831.1 MiB）Slab 内存。在 4 GiB 以上内存的现代 Linux 内核上，默认 `nf_conntrack_buckets = nf_conntrack_max = 262,144`（1:1 比例，见[[16]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)，80% 告警），`50,000 flows/s` 下约 5.2 秒即满表丢包（用 `conntrack -S` 核查）。失效边界：默认 `nf_conntrack_tcp_timeout_established = 432,000 s`（5 天）会让僵死连接占满表，生产宜调至 600–3,600 s。扩容 `max` 时应同步调大 `buckets`：现代内核默认 1:1 对应满表平均链长 2，旧版 4:1（即 `max / 4`）会把平均链长拉长到 8；高频无状态流可配 `NOTRACK` 或切 Cilium eBPF Socket LB。
+书中算例：[NET-05](./05-linux-netstack.md) 与 [NET-15](./15-k8s-service-ebpf.md) 中，`50,000 flows/s × 120 s` 常驻 6,000,000 条，耗 `1,920,000,000 B`（1831.1 MiB）Slab 内存。在 4 GiB 以上内存的现代 Linux 内核上，默认 `nf_conntrack_buckets = nf_conntrack_max = 262,144`（1:1 比例，见[[17]](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)，80% 告警），`50,000 flows/s` 下约 5.2 秒即满表丢包（用 `conntrack -S` 核查）。失效边界：默认 `nf_conntrack_tcp_timeout_established = 432,000 s`（5 天）会让僵死连接占满表，生产宜调至 600–3,600 s。扩容 `max` 时应同步调大 `buckets`：现代内核默认 1:1 对应满表平均链长 2，旧版 4:1（即 `max / 4`）会把平均链长拉长到 8；高频无状态流可配 `NOTRACK` 或切 Cilium eBPF Socket LB。
 
 复算：`python3 tools/arith.py conntrack 50000 120 320` → `entries 6,000,000, slab memory 1831.1 MiB`。
 
@@ -258,7 +258,7 @@ AI 集群算术需把光纤往返纳秒、集合通信环路系数与注意力�
 
 $$B_{\text{headroom}} = \frac{B_{\text{line}} \times \left(\text{RTT}_{\text{cable}} + T_{\text{device}}\right)}{8} + 2 \times \text{MTU}$$
 
-入端口触发 IEEE 802.1Qbb `XOFF` 后[[17]](https://standards.ieee.org/ieee/802.1Qbb/4361/)，上游停发前仍在涌入的字节包括：双程光纤传播时延 $`\text{RTT}_{\text{cable}}`$ 内的飞行数据、两端 MAC/PHY 反应延迟 $`T_{\text{device}}`$ 内的飞行数据，以及两端正在串行化的 `2 × MTU` 滑行帧。
+入端口触发 IEEE 802.1Qbb `XOFF` 后[[7]](https://standards.ieee.org/ieee/802.1Qbb/4361/)，上游停发前仍在涌入的字节包括：双程光纤传播时延 $`\text{RTT}_{\text{cable}}`$ 内的飞行数据、两端 MAC/PHY 反应延迟 $`T_{\text{device}}`$ 内的飞行数据，以及两端正在串行化的 `2 × MTU` 滑行帧。
 
 书中算例：[NET-19](./19-rdma-rocev2-pfc.md) 按 400 Gbps、`100 m` 光纤（979.3 ns）、`T_device = 1,200 ns`、`MTU = 4,224 B` 算出飞行字节 `108,967 B` 加 `8,448 B`，单口单优先级需预留 `117,415 B`（114.7 KiB），64 口共锁走约 7.17 MiB。在 [NET-19](./19-rdma-rocev2-pfc.md) 含 10% 尾超时的经典 Go-Back-N 模型下，0.01% 丢包就会使有效吞吐降至 65.2%，0.1% 丢包跌至 15.7%。失效边界：`10 km` 城域光纤单口水线升至 4.74 MiB（`4,965,169 B`）会超出交换 ASIC 片上缓冲；无损优先级宜限制在 1–2 个。
 
@@ -421,37 +421,37 @@ KV cache 1280.00 MiB, wire transfer 26.84 ms
 
 [1] ITU-T. Recommendation G.652: Characteristics of a single-mode optical fibre and cable (2016) [https://www.itu.int/rec/T-REC-G.652](https://www.itu.int/rec/T-REC-G.652)
 
-[2] Borman, D.; Braden, B.; Jacobson, V.; Scheffenegger, R. RFC 7323: TCP Extensions for High Performance (2014) [https://datatracker.ietf.org/doc/html/rfc7323](https://datatracker.ietf.org/doc/html/rfc7323)
+[2] Mathis, M.; Semke, J.; Mahdavi, J.; Ott, T. The Macroscopic Behavior of the TCP Congestion Avoidance Algorithm. ACM SIGCOMM CCR 27(3) (1997) [https://dl.acm.org/doi/10.1145/263932.264023](https://dl.acm.org/doi/10.1145/263932.264023)
 
-[3] Mahalingam, M. et al. RFC 7348: Virtual eXtensible Local Area Network (VXLAN) (2014) [https://datatracker.ietf.org/doc/html/rfc7348](https://datatracker.ietf.org/doc/html/rfc7348)
+[3] Adan, I.; Resing, J. Queueing Systems. Eindhoven University of Technology (2015) [https://www.win.tue.nl/~iadan/queueing.pdf](https://www.win.tue.nl/~iadan/queueing.pdf)
 
-[4] Mathis, M.; Semke, J.; Mahdavi, J.; Ott, T. The Macroscopic Behavior of the TCP Congestion Avoidance Algorithm. ACM SIGCOMM CCR 27(3) (1997) [https://dl.acm.org/doi/10.1145/263932.264023](https://dl.acm.org/doi/10.1145/263932.264023)
+[4] Clos, C. A Study of Non-Blocking Switching Networks. Bell System Technical Journal 32(2) (1953) [https://ieeexplore.ieee.org/document/6770468](https://ieeexplore.ieee.org/document/6770468)
 
-[5] Cardwell, N.; Cheng, Y.; Gunn, C. S.; Yeganeh, S. H.; Jacobson, V. BBR: Congestion-Based Congestion Control. ACM Queue 14(5) (2016) [https://queue.acm.org/detail.cfm?id=3022184](https://queue.acm.org/detail.cfm?id=3022184)
+[5] Furr, M. Static stability using Availability Zones. AWS Builders' Library (2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
 
-[6] Chu, J.; Dukkipati, N.; Cheng, Y.; Mathis, M. RFC 6928: Increasing TCP's Initial Window (2013) [https://datatracker.ietf.org/doc/html/rfc6928](https://datatracker.ietf.org/doc/html/rfc6928)
+[6] Little, J. D. C. A Proof for the Queuing Formula: L = λW. Operations Research 9(3) (1961) [https://pubsonline.informs.org/doi/10.1287/opre.9.3.383](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)
 
-[7] Adan, I.; Resing, J. Queueing Systems. Eindhoven University of Technology (2015) [https://www.win.tue.nl/~iadan/queueing.pdf](https://www.win.tue.nl/~iadan/queueing.pdf)
+[7] IEEE. IEEE Std 802.1Qbb-2011: Priority-based Flow Control (2011) [https://standards.ieee.org/ieee/802.1Qbb/4361/](https://standards.ieee.org/ieee/802.1Qbb/4361/)
 
-[8] Villamizar, C.; Song, C. High Performance TCP in ANSNET. ACM SIGCOMM CCR 24(5) (1994) [https://dl.acm.org/doi/10.1145/205511.205520](https://dl.acm.org/doi/10.1145/205511.205520)
+[8] Borman, D.; Braden, B.; Jacobson, V.; Scheffenegger, R. RFC 7323: TCP Extensions for High Performance (2014) [https://datatracker.ietf.org/doc/html/rfc7323](https://datatracker.ietf.org/doc/html/rfc7323)
 
-[9] Appenzeller, G.; Keslassy, I.; McKeown, N. Sizing Router Buffers. ACM SIGCOMM (2004) [https://dl.acm.org/doi/10.1145/1015467.1015499](https://dl.acm.org/doi/10.1145/1015467.1015499)
+[9] Cardwell, N.; Cheng, Y.; Gunn, C. S.; Yeganeh, S. H.; Jacobson, V. BBR: Congestion-Based Congestion Control. ACM Queue 14(5) (2016) [https://queue.acm.org/detail.cfm?id=3022184](https://queue.acm.org/detail.cfm?id=3022184)
 
-[10] Clos, C. A Study of Non-Blocking Switching Networks. Bell System Technical Journal 32(2) (1953) [https://ieeexplore.ieee.org/document/6770468](https://ieeexplore.ieee.org/document/6770468)
+[10] Mahalingam, M. et al. RFC 7348: Virtual eXtensible Local Area Network (VXLAN) (2014) [https://datatracker.ietf.org/doc/html/rfc7348](https://datatracker.ietf.org/doc/html/rfc7348)
 
-[11] Al-Fares, M. et al. Hedera: Dynamic Flow Scheduling for Data Center Networks. USENIX NSDI (2010) [https://www.usenix.org/legacy/event/nsdi10/tech/full_papers/al-fares.pdf](https://www.usenix.org/legacy/event/nsdi10/tech/full_papers/al-fares.pdf)
+[11] Chu, J.; Dukkipati, N.; Cheng, Y.; Mathis, M. RFC 6928: Increasing TCP's Initial Window (2013) [https://datatracker.ietf.org/doc/html/rfc6928](https://datatracker.ietf.org/doc/html/rfc6928)
 
-[12] Furr, M. Static stability using Availability Zones. AWS Builders' Library (2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
+[12] Villamizar, C.; Song, C. High Performance TCP in ANSNET. ACM SIGCOMM CCR 24(5) (1994) [https://dl.acm.org/doi/10.1145/205511.205520](https://dl.acm.org/doi/10.1145/205511.205520)
 
-[13] Katz, D.; Ward, D. RFC 5880: Bidirectional Forwarding Detection (BFD) (2010) [https://datatracker.ietf.org/doc/html/rfc5880](https://datatracker.ietf.org/doc/html/rfc5880)
+[13] Appenzeller, G.; Keslassy, I.; McKeown, N. Sizing Router Buffers. ACM SIGCOMM (2004) [https://dl.acm.org/doi/10.1145/1015467.1015499](https://dl.acm.org/doi/10.1145/1015467.1015499)
 
-[14] Rekhter, Y.; Li, T.; Hares, S. RFC 4271: A Border Gateway Protocol 4 (BGP-4) (2006) [https://datatracker.ietf.org/doc/html/rfc4271](https://datatracker.ietf.org/doc/html/rfc4271)
+[14] Al-Fares, M. et al. Hedera: Dynamic Flow Scheduling for Data Center Networks. USENIX NSDI (2010) [https://www.usenix.org/legacy/event/nsdi10/tech/full_papers/al-fares.pdf](https://www.usenix.org/legacy/event/nsdi10/tech/full_papers/al-fares.pdf)
 
-[15] Little, J. D. C. A Proof for the Queuing Formula: L = λW. Operations Research 9(3) (1961) [https://pubsonline.informs.org/doi/10.1287/opre.9.3.383](https://pubsonline.informs.org/doi/10.1287/opre.9.3.383)
+[15] Katz, D.; Ward, D. RFC 5880: Bidirectional Forwarding Detection (BFD) (2010) [https://datatracker.ietf.org/doc/html/rfc5880](https://datatracker.ietf.org/doc/html/rfc5880)
 
-[16] Linux Kernel Documentation. Netfilter Conntrack Sysfs Variables (nf_conntrack-sysctl) (2024) [https://docs.kernel.org/networking/nf_conntrack-sysctl.html](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
+[16] Rekhter, Y.; Li, T.; Hares, S. RFC 4271: A Border Gateway Protocol 4 (BGP-4) (2006) [https://datatracker.ietf.org/doc/html/rfc4271](https://datatracker.ietf.org/doc/html/rfc4271)
 
-[17] IEEE. IEEE Std 802.1Qbb-2011: Priority-based Flow Control (2011) [https://standards.ieee.org/ieee/802.1Qbb/4361/](https://standards.ieee.org/ieee/802.1Qbb/4361/)
+[17] Linux Kernel Documentation. Netfilter Conntrack Sysfs Variables (nf_conntrack-sysctl) (2024) [https://docs.kernel.org/networking/nf_conntrack-sysctl.html](https://docs.kernel.org/networking/nf_conntrack-sysctl.html)
 
 [18] Patarasuk, P.; Yuan, X. Bandwidth Optimal All-reduce Algorithms for Clusters of Workstations. Journal of Parallel and Distributed Computing 69(2) (2009) [https://www.cs.fsu.edu/~xyuan/paper/09jpdc.pdf](https://www.cs.fsu.edu/~xyuan/paper/09jpdc.pdf)
 
@@ -462,4 +462,3 @@ KV cache 1280.00 MiB, wire transfer 26.84 ms
 ---
 
 上一篇：[NET-21｜索引｜网络排障 Runbook 总表与公开网络事故案例库](./21-runbook-outage-index.md) · [目录](./README.md)
-
