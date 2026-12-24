@@ -179,7 +179,7 @@ Actor Churn State: none
 
 ### 4.2 四级物理故障域与共识集群（etcd / Raft）反亲和红线
 
-SRE 编排服务时须将数据中心切分为四级物理故障域（系统级容灾对照见 SRE-RunBook 第 03 篇）：单端口/光模块（25G–400G 单链路，ECMP 自动吸收）、机架级 ToR/Rack（单柜 32–48 台服务器）、汇聚单元级 Pod（典型单 Pod 含数十个机架、约 512–2,048 台节点，例如 Meta F4 标准 Pod 固定为 48 个服务器机架 [[1]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)），以及带外与可用区级（OOB / AZ）。
+SRE 编排服务时须将数据中心切分为四级物理故障域：单端口/光模块（25G–400G 单链路，ECMP 自动吸收）、机架级 ToR/Rack（单柜 32–48 台服务器）、汇聚单元级 Pod（典型单 Pod 含数十个机架、约 512–2,048 台节点，例如 Meta F4 标准 Pod 固定为 48 个服务器机架 [[1]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)），以及带外与可用区级（OOB / AZ）。
 
 对依赖 Raft / Paxos 多数派仲裁的有状态组件（Kubernetes etcd、ZooKeeper、存储元数据集群），$`N`$ 副本至少需 $`Q = \lfloor N/2 \rfloor + 1`$ 个副本存活才能提交写入 [[9]](https://raft.github.io/raft.pdf)。常见 3 副本集群法定仲裁数为 2（2/3 存活），最多容忍 1 个副本离线。若只配宿主机反亲和而漏配机架标签，使 2 个 etcd 副本落在同一 ToR 机架内，一次例行 ToR 重启就会打掉 2/3 副本，令上千节点控制面陷入只读中断。因此核心共识组应通过 LLDP 采集为节点注入自定义机架与 Pod 拓扑标签（如 `topology.example.com/rack` 与 `pod`；Kubernetes 内置的 `topology.kubernetes.io/*` 仅含 `region` 与 `zone`），以硬反亲和（`DoNotSchedule`）约束同机架最多 1 个副本，大型集群进一步跨 3 个独立 Pod 部署。
 

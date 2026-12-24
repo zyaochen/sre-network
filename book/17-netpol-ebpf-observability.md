@@ -259,7 +259,7 @@ Dec  2 07:14:22.418: prod/checkout-api-6d8f9b-x2k:54190 (ID:42108) -> 169.254.16
 
 ## 第 4 章 · 云原生可观测性的高基数问题（High Cardinality）：Pod IP 与源端口耗尽时序库内存
 
-拿到 eBPF 采集的精细五元组网络遥测后，常见的架构误区是把 `src_pod_ip`、`dst_pod_ip`、`pod_name` 甚至临时源端口 `src_port` 原封不动塞进 Prometheus 指标标签（Labels），结果在集群第一次大促扩容或全量滚动发版时就把监控系统内存耗尽并触发 OOM [[10]](https://prometheus.io/docs/practices/naming/)。相关时序建模规范亦可对照 SRE-RunBook SRE-05 / SRE-21。
+拿到 eBPF 采集的精细五元组网络遥测后，常见的架构误区是把 `src_pod_ip`、`dst_pod_ip`、`pod_name` 甚至临时源端口 `src_port` 原封不动塞进 Prometheus 指标标签（Labels），结果在集群第一次大促扩容或全量滚动发版时就把监控系统内存耗尽并触发 OOM [[10]](https://prometheus.io/docs/practices/naming/)。
 
 ### 4.1 平方级笛卡尔积膨胀：为什么 `pod_ip` 与滚动发版会快速耗尽 TSDB 内存
 
