@@ -272,7 +272,7 @@ IPv6 选路有三处高频差异。一是 OSPFv3、RA 与无编号 BGP 普遍以
 
 ### 5.2 【公开事故】故障复盘一：2019 年更细前缀路由泄露劫持全球大面积互联网流量
 
-2019 年 6 月 24 日 Verizon / BGP 优化器路由泄露（完整经过与无谷路由分析见 [NET-11 §2.2](./11-internet-bgp-anycast.md)）展示了最长前缀匹配的破坏力。优化器把 Cloudflare 的 104.20.0.0/20 拆成 `/21` 更细前缀并经未过滤上游传播至全球骨干后，FIB 按最长前缀匹配直接压过原聚合路由，令 Cloudflare 全球流量峰值下跌约 15%、持续近两小时 [[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。边界策略须拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断（另见 [SRE-RunBook 第 13 章](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
+2019 年 6 月 24 日 Verizon / BGP 优化器路由泄露（完整经过与无谷路由分析见 [NET-11 §2.2](./11-internet-bgp-anycast.md)）展示了最长前缀匹配的破坏力。优化器把 Cloudflare 的 104.20.0.0/20 拆成 `/21` 更细前缀并经未过滤上游传播至全球骨干后，FIB 按最长前缀匹配直接压过原聚合路由，令 Cloudflare 全球流量峰值下跌约 15%、持续近两小时 [[3]](https://blog.cloudflare.com/how-verizon-and-a-bgp-optimizer-knocked-large-parts-of-the-internet-offline-today/)。边界策略须拒收超长前缀（公网拒长于 `/24` IPv4 与 `/48` IPv6）、强制 RPKI `INVALID` 丢弃并配 `max-prefix` 熔断。
 
 ### 5.3 【示意】故障复盘二：主机新增第二块网卡触发 `max(all, iface)` 半壁机房单通
 
@@ -307,7 +307,6 @@ IPv6 选路有三处高频差异。一是 OSPFv3、RA 与无编号 BGP 普遍以
 - [NET-06｜数据中心｜数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md)：16 路与 64 路 ECMP 背后的两层/三层 Clos 无阻塞拓扑算术。
 - [NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](./07-dc-bgp-bfd.md)：机房内 eBGP 选路、RFC 8950 无编号互联、跨层 Hash Seed 去极化与 BFD 毫秒级摘流。
 - [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md)：全球 DFZ 路由泄露防御、RPKI 起源验证与 Anycast 流量工程。
-- [NET-14｜云原生｜容器网络基础设施：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) 与 [SRE-RunBook · 流量调度与故障切换](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)：宿主机策略路由在 CNI 中的落地，以及多活切流防护实践。
 
 ## 参考文献
 

@@ -261,10 +261,6 @@ export TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=600     # 守护线程心跳超时阈值
 - [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md)：Verbs 单边直写、Go-Back-N 丢包降速、PFC 缓冲算术与轨道优化拓扑。
 - [NET-21｜索引｜网络排障 Runbook 总表与公开网络事故案例库](./21-runbook-outage-index.md)：汇总全书排障决策树与历年公开重大网络故障复盘索引。
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)：收录 `tools/arith.py ecmp` 与 `tools/arith.py kvtransfer` 在内的全部工程公式速查。
-- [从 0 开始 GPU 优化 · 第 20 篇：万卡集群可靠性、静默数据损坏（SDC）与容错训练](https://zyaochen.github.io/zero-to-gpu/20-reliability/)：从 GPU 计算单元、HBM ECC 到异步秒级 Checkpoint 的算力侧容错体系。
-- [从 0 开始 vLLM · 第 15 篇：Prefill-Decode 分离架构与 KV Cache 路由实战](https://zyaochen.github.io/zero-to-vllm/15-pd-disagg/)：推理引擎内部 Paged KV 块调度、前缀缓存复用与 PD 配比算术。
-- [SRE-RunBook · 第 23 篇：AI 基础设施可靠性工程与慢节点治理](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：从集群级 SLO、热备池水位到自动化巡检自愈系统的平台侧实践。
-- [CTL-19｜训练作业控制](https://zyaochen.github.io/sre-control/19-training-job-control/)（SRE-Control）：训练作业侧的慢节点检测、隔离与重启预算
 
 ## 参考文献
 

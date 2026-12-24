@@ -88,7 +88,7 @@ nstat -az TcpExtTCPReqQFullDoCookies TcpExtSyncookiesSent TcpExtSyncookiesRecv T
 
 ![HTTP/2 Rapid Reset 靠秒发 RST_STREAM 绕开并发上限](assets/13-edge-ddos-outages/fig-04.svg)
 
-攻击者在 1 条已建连 TLS 通道内连续打包成千上万对 `HEADERS` + `RST_STREAM`。前端代理读到 `HEADERS` 立即解压并异步派发后端，微秒后读到 `RST_STREAM` 便将流置为 `closed` 释放 100 并发配额，上游协程却仍在空转消耗 CPU。Cloudflare 观测到仅约 20,000 台机器就打出 `201M rps`[[8]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)，Google Cloud 同类攻击峰值更突破 `398M rps`[[9]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。边缘网关（见 [NET-16](./16-gateway-service-mesh.md) 与 [nginx 系列](https://zyaochen.github.io/nginx-devops/ops/08-tls-http2-http3/)）须叠加三项防御：
+攻击者在 1 条已建连 TLS 通道内连续打包成千上万对 `HEADERS` + `RST_STREAM`。前端代理读到 `HEADERS` 立即解压并异步派发后端，微秒后读到 `RST_STREAM` 便将流置为 `closed` 释放 100 并发配额，上游协程却仍在空转消耗 CPU。Cloudflare 观测到仅约 20,000 台机器就打出 `201M rps`[[8]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)，Google Cloud 同类攻击峰值更突破 `398M rps`[[9]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。边缘网关（见 [NET-16](./16-gateway-service-mesh.md) 与 nginx 系列）须叠加三项防御：
 1. 限制单连接总请求数（如 Nginx `keepalive_requests 1000`，旧版 `http2_max_requests` 自 1.19.7 起已废弃），并按连接取消率处置；例如 Google 给出的示例阈值是累计请求 > 100 且 `RST_STREAM` 取消比例 > 50% 时发 `GOAWAY` 或断开 TCP 连接[[9]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。
 2. 提取 `JA3/JA4` TLS 指纹与 `HTTP/2 SETTINGS` 指纹，对压测工具特征实施限流。
 3. 向后端同步传播上下文取消信号。
@@ -225,7 +225,7 @@ assert bf.q.detectLoops().answer(snapshot="candidate").frame().empty
 - [ ] **8. 执行 Batfish 离线全网配置仿真与空条件静态扫描**：涉及 BGP `route-map` / `policy-statement`、`prefix-list` 或 ACL 的变更合并前，在 CI 运行 `PyBatfish` 全量快照建模。判据：`undefinedReferences` 与 `detectLoops` 结果集严格为 0 行，无任何缺失 `from` 匹配条件的裸 `accept` 策略项，且外部 eBGP 导出前缀与白名单完全吻合。
 - [ ] **9. 审计 `BGP Flowspec` 下发规则的掩码下限与控制面端口禁区**：下发 RFC 8955 Flowspec 规则前执行静态策略校验与 `vtysh -c "show bgp ipv4 flowspec detail"` 复核。判据：目的前缀掩码长度必须 `>= 24`（全丢弃规则强制 `/32`），不包含匹配 `TCP 179`、权威 `UDP/TCP 53` 或内部管理网段的通配条目，且目标路由器硬件 TCAM 空闲表项 > 30%。
 - [ ] **10. 强制启用单设备 `commit confirmed 5` 超时自动回滚（Dead-Man's Switch）**：核查核心与边界路由器配置提交指令语法。判据：100% 采用 `commit confirmed 5`（或等效 5 min 自动回滚事务定时器），严禁直接执行永久 `commit`；待新配置生效后重新探测管理会话、BGP `Established` 邻居数与转发延迟均无异常，再下发二次确认固化。
-- [ ] **11. 严格执行 `1 台 → 1 PoP → 单区` 分波次金丝雀观察**：核查路由策略、WAF 规则与边缘配置分发流水线的波次编排（见 [SRE-RunBook · 变更管理](https://zyaochen.github.io/sre-runbook/09-change-management/)）。判据：严禁跳过灰度秒级直推全球 100% 节点；单台设备与首个边缘 PoP 观察时长 `>= 15 min`，期间 `HTTP 5xx` 波动 < 0.05%、进程 `coredump = 0` 方可推进下一波次。
+- [ ] **11. 严格执行 `1 台 → 1 PoP → 单区` 分波次金丝雀观察**：核查路由策略、WAF 规则与边缘配置分发流水线的波次编排。判据：严禁跳过灰度秒级直推全球 100% 节点；单台设备与首个边缘 PoP 观察时长 `>= 15 min`，期间 `HTTP 5xx` 波动 < 0.05%、进程 `coredump = 0` 方可推进下一波次。
 - [ ] **12. 校验全局 Anycast 与权威 DNS 的 75% 最小活跃 PoP 硬底线**：巡检边缘 BGP 健康检查守护进程与中心 GSLB 自动摘流配置。判据：权威 DNS 节点的 BGP 宣告仅绑定本机网卡与本机进程健康，零远端核心机房或中心数据库依赖；全局控制器已硬锁最少 75% 活跃 PoP 在线阈值，超限立即冻结 `WITHDRAW` 转入 `Fail-Open`。
 - [ ] **13. 定期盲测物理、ASN 与鉴权三独立的带外（OOB）应急通道**：每季度模拟切断某核心机房全部生产上联与内部承载网，演练通过独立 OOB ASN（经独立运营商 / 4G·5G LTE / 卫星链路）直连设备串口服务器。判据：不依赖任何生产 DNS、中心 SSO 或内部聊天与文档系统，值班工程师凭离线手册与本地应急凭据可在 10 min 内打开串口终端并验证机房离线校验机制开启流程。
 
@@ -237,9 +237,6 @@ assert bf.q.detectLoops().answer(snapshot="candidate").frame().empty
 - [NET-09｜数据中心｜微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md)：网卡驱动层 `XDP_DROP` / `XDP_TX` 零拷贝数据面的运行原理，以及单核处理千万级 pps 线速报文的底层性能边界。
 - [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md)：DFZ `/24` 最小通告粒度、RPKI ROA 路由防劫持验签，以及 Anycast 机房内连接保持（Unimog / Maglev）的完整实现。
 - [NET-21｜索引｜网络排障 Runbook 总表与公开网络事故案例库](./21-runbook-outage-index.md)：横向汇总全书从物理光模块、数据中心 Clos、跨洲骨干到云原生与 GPU 集群的标准排障决策树及公开故障时间线索引。
-- [SRE-RunBook · 变更管理与渐进式发布](https://zyaochen.github.io/sre-runbook/09-change-management/)：生产事故为何多源于自身变更，以及如何将配置视同代码、分波次灰度观察与自动回滚校验机制落成工程流程。
-- [SRE-RunBook · 应急排障 Runbook 总索引](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：跨网络、计算、存储与控制面级联过载的通用止血总表与值班指挥协同规范。
-
 ---
 
 ## 参考文献

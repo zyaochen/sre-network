@@ -332,7 +332,6 @@ srv := grpc.NewServer(grpc.KeepaliveParams(keepalive.ServerParameters{
 - [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md)：四层 `Service` 之上，七层 Gateway API、Envoy 与无 Sidecar 网格如何接管 HTTP/2 请求级均衡与灰度治理。
 - [NET-17｜云原生｜云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md)：CoreDNS 五秒超时竞态源码剖析、NetworkPolicy 与 Service DNAT 的先后交互及 `pwru`/Hubble 排障实战。
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)：连接跟踪容量、吞吐排队与扇出算术公式汇总及 `tools/arith.py` 复算工具。
-- [SRE-RunBook｜第 18 章：Kubernetes 集群稳定性与滚动发布工程保护机制](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：应用探针、PDB、HPA 冷却窗口与控制面限流保护的跨层稳定性实践。
 
 ## 参考文献
 

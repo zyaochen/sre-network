@@ -167,7 +167,7 @@ IPv6 用基于 ICMPv6 的 NDP 取代了广播 ARP，包含邻居请求 NS（类�
 
 两端网卡都是 1500B 却在半路丢包，根源多为隧道封装外层头占用了内层预算：
 
-- **GRE（24 B）**：外层 IPv4（20B）+ GRE（4B）= 24B，常用于跨机房隧道与 L4 DSR 回包（见 `SRE-RunBook` [流量调度与故障切换](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)）。
+- **GRE（24 B）**：外层 IPv4（20B）+ GRE（4B）= 24B，常用于跨机房隧道与 L4 DSR 回包。
 - **VXLAN（50 B，RFC 7348）**：外层 IPv4（20B）+ 外层 UDP（8B）+ VXLAN 头（8B）+ 内层以太网头（14B）= 50B [[8]](https://datatracker.ietf.org/doc/html/rfc7348)。在 IPv6 底网下开销为 70B（详见 [NET-08](./08-overlay-evpn-dpu.md)）。
 - **WireGuard over IPv4（60 B）**：外层 IPv4（20B）+ UDP（8B）+ WG 头（16B）+ Poly1305 认证尾（16B）= 60B。IPv6 底网下为 80B，因此默认接口 MTU 取 1420B。
 

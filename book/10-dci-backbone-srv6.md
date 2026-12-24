@@ -310,7 +310,6 @@ inner MTU 8920 B, TCP MSS 8880 B, wire payload efficiency 98.25%
 
 - [NET-03｜基础｜TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](./03-tcp-congestion.md)：长肥管道带宽时延积（BDP）、窗口缩放因子、Mathis 吞吐上界以及丢包型 CUBIC 与模型驱动型 BBR 的行为差异。
 - [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md)：流量走出自有骨干网进入公网时，如何用多线 Peering/Transit、RPKI、Anycast 与权威 DNS GSLB 调度南北向入口。
-- [NET-12｜多数据中心｜多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md)：`4.90 ms / 1000 km` 光纤时延对存储同步复制半径、两地三中心与异地多活切流的影响，应用层切流协同见 [SRE-RunBook 第 13 篇](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)。
 - [NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md)：跨地域骨干网在自动流量工程与 BGP 路由变更时如何设置熔断校验机制，防止错误策略引发级联断网。
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)：光纤传播时延 `fiber`、长肥管道 `bdp`、隧道有效载荷 `mtu`、Mathis 吞吐上限 `mathis` 与 `bfd` 检测窗口的复算参考。
 

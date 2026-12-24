@@ -297,8 +297,6 @@ do clear bgp ipv4 unicast 192.0.2.25 soft in
 - [NET-10｜多数据中心｜跨机房互联与骨干网：光层 DWDM、专线、MPLS TE 与 SRv6](./10-dci-backbone-srv6.md)：流量进入边缘 Anycast PoP 后，如何借自建海陆光缆与 SRv6 流量工程低延迟回源至核心数据中心。
 - [NET-12｜多数据中心｜多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md)：在 GSLB 与网关层之上，业务数据与有状态会话如何完成跨地域单元化切流与容灾演练。
 - [NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md)：Anycast 清洗中心应对 Tbps 级攻击的数据面实现，以及公开全球级 BGP 配置撤空事故复盘。
-- [SRE-RunBook · 流量调度与故障切换](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)：跨层流量逃逸决策框架、止血切换剧本与防过载容量校验机制。
-
 ---
 
 ## 参考文献

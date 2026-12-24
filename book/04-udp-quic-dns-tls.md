@@ -300,7 +300,6 @@ OCSP Response Status: successful (0x0)
 - [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md)：南北向边缘网关终止 HTTP/3 与 TLS 1.3、东西向服务网格 mTLS 证书轮换的工程落地。
 - [NET-17｜云原生｜云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md)：Kubernetes Pod `ndots:5` 搜索风暴、同源端口 `conntrack` 插入竞态与 NodeLocal DNSCache 架构。
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)：DNS 故障切换收敛时间 `dnswait`、握手往返预算与 `tools/arith.py` 复算方法。
-- 外部参考：[nginx 系列 · TLS 1.3、HTTP/2 与 HTTP/3 网关生产配置](https://zyaochen.github.io/nginx-devops/ops/08-tls-http2-http3/)：Nginx `listen 443 quic`、`ssl_stapling` 与 `0-RTT` 防重放完整配置模板。
 
 ## 参考文献
 

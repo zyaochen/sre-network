@@ -315,10 +315,6 @@ $ sudo lspci -vvv | grep -E "^[0-9a-f]{2}:[0-9a-f]{2}\.|ACSCtl:"
 - [NET-06｜数据中心｜数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md)：复习无阻塞 Clos 交换网端口规模公式、超分收敛比与五元组 ECMP 极化的拓扑根基。
 - [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md)：顺承本篇 Scale-Out 流量特征，深入拆解 RDMA Verbs 零拷贝协议栈、PFC 水位计算、死锁预防、DCQCN 拥塞控制与 Rail-Optimized 轨道拓扑。
 - [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](./20-gpu-fabric-sre.md)：进一步探讨如何用逐包喷洒（Packet Spraying）与超级以太网联盟（UEC）解决 87.92% ECMP 碰撞，以及推理 PD 分离 KV Cache 传输与万卡慢节点定位体系。
-- [从 0 开始 GPU 优化｜第 11 篇：PCIe 拓扑、BAR 空间与 GPUDirect RDMA 硬件原理](https://zyaochen.github.io/zero-to-gpu/11-pcie-gdr/)：从 TLP 报文分片、Root Complex 仲裁到 `nvidia-peermem` 源码逐层拆解机内 PCIe 数据通路。
-- [从 0 开始 GPU 优化｜第 13 篇：NVLink、NVSwitch 与多播硬件归约（NVLS）](https://zyaochen.github.io/zero-to-gpu/13-nvlink/)：深入 H100/B200 Scale-Up 链路层协议、NVSwitch 交叉开关与硬件级树归约加速机制。
-- [从 0 开始 GPU 优化｜第 18 篇：NCCL 内部架构：Channel、Ring/Tree 图搜索与 LL/Simple 协议](https://zyaochen.github.io/zero-to-gpu/18-nccl/)：剖析 NCCL 如何占用 GPU SM 线程块驱动流水线收发，以及 `LL`、`LL128` 与 `Simple` 三种内部传输协议的延迟/带宽权衡。
-- [从 0 开始 GPU 优化｜第 22 篇：MoE 专家并行与 DeepEP 高吞吐 All-to-All 通信核函数](https://zyaochen.github.io/zero-to-gpu/22-moe-ep/)：详解混合专家模型下 `IBGDA` 跨机直发、机内 NVLink 转发重叠与专家负载倾斜治理。
 
 ## 参考文献
 

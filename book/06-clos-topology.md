@@ -179,7 +179,7 @@ Actor Churn State: none
 
 ### 4.2 四级物理故障域与共识集群（etcd / Raft）反亲和红线
 
-SRE 编排服务时须将数据中心切分为四级物理故障域（系统级容灾对照见 [SRE-RunBook 第 03 篇](https://zyaochen.github.io/sre-runbook/03-failure-domains/)）：单端口/光模块（25G–400G 单链路，ECMP 自动吸收）、机架级 ToR/Rack（单柜 32–48 台服务器）、汇聚单元级 Pod（典型单 Pod 含数十个机架、约 512–2,048 台节点，例如 Meta F4 标准 Pod 固定为 48 个服务器机架 [[1]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)），以及带外与可用区级（OOB / AZ）。
+SRE 编排服务时须将数据中心切分为四级物理故障域（系统级容灾对照见 SRE-RunBook 第 03 篇）：单端口/光模块（25G–400G 单链路，ECMP 自动吸收）、机架级 ToR/Rack（单柜 32–48 台服务器）、汇聚单元级 Pod（典型单 Pod 含数十个机架、约 512–2,048 台节点，例如 Meta F4 标准 Pod 固定为 48 个服务器机架 [[1]](https://engineering.fb.com/2014/11/14/production-engineering/introducing-data-center-fabric-the-next-generation-facebook-data-center-network/)），以及带外与可用区级（OOB / AZ）。
 
 对依赖 Raft / Paxos 多数派仲裁的有状态组件（Kubernetes etcd、ZooKeeper、存储元数据集群），$`N`$ 副本至少需 $`Q = \lfloor N/2 \rfloor + 1`$ 个副本存活才能提交写入 [[9]](https://raft.github.io/raft.pdf)。常见 3 副本集群法定仲裁数为 2（2/3 存活），最多容忍 1 个副本离线。若只配宿主机反亲和而漏配机架标签，使 2 个 etcd 副本落在同一 ToR 机架内，一次例行 ToR 重启就会打掉 2/3 副本，令上千节点控制面陷入只读中断。因此核心共识组应通过 LLDP 采集为节点注入自定义机架与 Pod 拓扑标签（如 `topology.example.com/rack` 与 `pod`；Kubernetes 内置的 `topology.kubernetes.io/*` 仅含 `region` 与 `zone`），以硬反亲和（`DoNotSchedule`）约束同机架最多 1 个副本，大型集群进一步跨 3 个独立 Pod 部署。
 
@@ -275,7 +275,6 @@ Spine-01(config)# do write memory
 - [NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md)：Meta 2021-10-04 骨干撤路与带外锁死事故完整复盘及变更防护机制。
 - [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md)：万卡 GPU 训练如何将通用 Clos 演进为轨道优化（Rail-Optimized）`1:1` 无损网络。
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)：Clos 端口算术与多平面降级余量公式汇总及 `tools/arith.py` 复算说明。
-- [SRE-RunBook 第 03 篇：故障域隔离与爆炸半径控制](https://zyaochen.github.io/sre-runbook/03-failure-domains/)：从机架、Pod 到可用区的全栈故障域切分与共识副本防雪崩设计。
 
 ## 参考文献
 

@@ -338,7 +338,6 @@ sudo nft 'add rule inet vpn_clamp forward oifname "vti0" tcp flags syn tcp optio
 - [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md)：多活架构最外层的公网 BGP 多线接入、Anycast 任播路由收敛特性以及权威 DNS GSLB 的 ECS 调度原理。
 - [NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](./13-edge-ddos-outages.md)：多数据中心入口遭遇 Tbps 级 DDoS 攻击时的 Anycast 清洗牵引，以及全网路由与配置推送的防级联中断校验机制。
 - [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md)：本篇第 2 章与第 3 章涉及的 Envoy 七层单元代转网关、拓扑感知路由以及服务网格流量染色在 Kubernetes 中的落地细节。
-- 系列外联动参考：应用层单元化数据拆分改造与端到端压测可参阅 [SRE-RunBook 第 12 篇：异地多活与单元化架构](https://zyaochen.github.io/sre-runbook/12-multi-active-cells/)；跨团队应急指挥与整机房断网切换演练剧本可对照 [SRE-RunBook 第 13 篇：流量调度与故障切流实战](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)。
 
 ## 参考文献
 
