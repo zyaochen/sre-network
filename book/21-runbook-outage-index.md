@@ -64,7 +64,7 @@
 | ② 吞吐不达标与长尾毛刺深挖 | 抓出均值掩盖的微秒微突发、竞态丢包或 MTU 黑洞 | 机房尾延迟 [NET-09](./09-microburst-kernel-bypass.md)；K8s 5000 ms 毛刺 [NET-17](./17-netpol-ebpf-observability.md)；跨洲低速 [NET-03](./03-tcp-congestion.md) | 内核队列 [NET-05](./05-linux-netstack.md)；握手拆解 [NET-04](./04-udp-quic-dns-tls.md)；隧道巨帧 [NET-08](./08-overlay-evpn-dpu.md) |
 | ③ 高危路由与安全策略变更前后 | 零自锁、零泄露，异常 5 min 自动回滚 | 边界/骨干变更 [NET-13](./13-edge-ddos-outages.md)（后 6 项）、[NET-07](./07-dc-bgp-bfd.md) | 交换机摘流 [NET-06](./06-clos-topology.md)；mTLS 灰度 [NET-16](./16-gateway-service-mesh.md)；安全策略 [NET-17](./17-netpol-ebpf-observability.md) |
 | ④ 新机房 / K8s / 万卡集群交付验收 | 放流开训前一次性拦下串线、同沟与降速硬件 | Clos 布线 [NET-06](./06-clos-topology.md)；DCI 专线 [NET-10](./10-dci-backbone-srv6.md)；AI 节点校验机制 [NET-18](./18-ai-collective-traffic.md) | CNI 规划 [NET-14](./14-container-cni.md)；无损水线 [NET-19](./19-rdma-rocev2-pfc.md)；容量复算 [NET-22](./22-network-arithmetic.md) |
-| ⑤ 跨可用区 / 整机房容灾切流演练 | 实测收敛与切流耗时达标，验证独立带外存活 | 跨 AZ/地域逃逸 [NET-12](./12-multi-dc-ha.md)；演练流程自检 NET-21 | 公网调度 [NET-11](./11-internet-bgp-anycast.md)；应用层切流协同见 SRE-RunBook 第 13 篇 |
+| ⑤ 跨可用区 / 整机房容灾切流演练 | 实测收敛与切流耗时达标，验证独立带外存活 | 跨 AZ/地域逃逸 [NET-12](./12-multi-dc-ha.md)；演练流程自检 NET-21 | 公网调度 [NET-11](./11-internet-bgp-anycast.md)；应用层切流协同见 第 13 篇 |
 
 ---
 
@@ -256,7 +256,7 @@ Llama 3 16,384 张 H100 54 天内意外中断 419 次[[6]](https://arxiv.org/abs
 
 ### 6.2 把公开事故改成团队季度混沌演练题的五步流程
 
-每季度从 18 起事故挑 1 种放大器，按以下五步流程在灰度单元做实网故障注入验收（混沌工程通用原则见 SRE-RunBook 第 16 篇）：
+每季度从 18 起事故挑 1 种放大器，按以下五步流程在灰度单元做实网故障注入验收：
 
 ![把公开网络事故改成团队混沌演练题的五步完整链路](assets/21-runbook-outage-index/fig-08.svg)
 
