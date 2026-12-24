@@ -245,7 +245,6 @@ $$K_{\min} < K_{\max} \ll \text{PFC\_XOFF\_Threshold} < \text{Port\_Max\_Buffer\
 - [NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](./18-ai-collective-traffic.md)：`AllReduce` / `All-to-All` 流量算式与同步屏障木桶效应。
 - [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](./20-gpu-fabric-sre.md)：逐包喷洒、UEC 超以太网、KV Cache 传输与光模块闪断排障。
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](./22-network-arithmetic.md)：包含 `tools/arith.py pfc` 在内的全书工程算术速查。
-- [从 0 开始 GPU 优化 · 第 17 篇：RDMA 与 GPUDirect 硬件卸载原理](https://zyaochen.github.io/zero-to-gpu/17-rdma/)：CUDA Kernel 视角下的 GPUDirect BAR1 与 IBGDA 门铃卸载。
 
 ## 参考文献
 

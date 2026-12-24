@@ -366,7 +366,6 @@ $ ip -d link show | grep -A 2 '^42:'
 - [NET-08｜数据中心｜网络虚拟化与卸载：VXLAN、GENEVE、BGP EVPN 与 SmartNIC/DPU](./08-overlay-evpn-dpu.md)：VXLAN 4789 / GENEVE 6081 帧头、硬件隧道卸载与 DPU。
 - [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md)：ClusterIP / NodePort 万级服务东西向转发演进。
 - [NET-17｜云原生｜云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md)：Hubble 与 `pwru` 追踪内核与 eBPF 策略丢包。
-- [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md) 与 [从 0 开始 GPU 优化 · RDMA](https://zyaochen.github.io/zero-to-gpu/17-rdma/)：Multus `net1` 挂载 `200/400 Gbps` SR-IOV RoCEv2 无损专网实践。
 
 ## 参考文献
 

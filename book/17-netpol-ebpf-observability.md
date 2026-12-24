@@ -259,7 +259,7 @@ Dec  2 07:14:22.418: prod/checkout-api-6d8f9b-x2k:54190 (ID:42108) -> 169.254.16
 
 ## 第 4 章 · 云原生可观测性的高基数问题（High Cardinality）：Pod IP 与源端口耗尽时序库内存
 
-拿到 eBPF 采集的精细五元组网络遥测后，常见的架构误区是把 `src_pod_ip`、`dst_pod_ip`、`pod_name` 甚至临时源端口 `src_port` 原封不动塞进 Prometheus 指标标签（Labels），结果在集群第一次大促扩容或全量滚动发版时就把监控系统内存耗尽并触发 OOM [[10]](https://prometheus.io/docs/practices/naming/)。相关时序建模规范亦可对照 [SRE-RunBook SRE-05 / SRE-21](https://zyaochen.github.io/sre-runbook/21-cloud-native-observability/)。
+拿到 eBPF 采集的精细五元组网络遥测后，常见的架构误区是把 `src_pod_ip`、`dst_pod_ip`、`pod_name` 甚至临时源端口 `src_port` 原封不动塞进 Prometheus 指标标签（Labels），结果在集群第一次大促扩容或全量滚动发版时就把监控系统内存耗尽并触发 OOM [[10]](https://prometheus.io/docs/practices/naming/)。相关时序建模规范亦可对照 SRE-RunBook SRE-05 / SRE-21。
 
 ### 4.1 平方级笛卡尔积膨胀：为什么 `pod_ip` 与滚动发版会快速耗尽 TSDB 内存
 
@@ -340,7 +340,6 @@ hubble:
 - [NET-14｜云原生｜容器网络基础设施：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md)：理解数据包在宿主机与容器网络命名空间之间穿越 `veth`、IPVLAN 或 eBPF Host-Routing 的底层路径。
 - [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md)：厘清 `ClusterIP` 随机 DNAT、`externalTrafficPolicy` 源 IP 保留及陈旧 UDP `conntrack` 条目的前因后果。
 - [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](./16-gateway-service-mesh.md)：在三/四层网络隔离之上，探讨 Gateway API、mTLS 双向身份认证与七层微服务流量治理。
-- [SRE-RunBook｜第 21 章：云原生可观测性工程与高基数治理](https://zyaochen.github.io/sre-runbook/21-cloud-native-observability/)：系统阐述 Metrics / Logs / Traces / Continuous Profiling 四大支柱的成本边界、采样率设计与 TSDB 防过载限制。
 
 ## 参考文献
 

@@ -284,7 +284,7 @@ $$V_{\text{a2a}} = 2 \cdot S_{\text{tok}} \cdot K \cdot H_{\text{bytes}} \cdot \
 
 $$V_{\text{KV}} = 2 \cdot L \cdot H_{\text{kv}} \cdot d_h \cdot b_{\text{elem}} \cdot S, \qquad T_{\text{wire}} = \frac{V_{\text{KV}} \times 8}{B_{\text{NIC}}}$$
 
-PD 分离推理中 Prefill 算完 `S` Token 后需把 `L` 层 K、V 张量传给 Decode 节点[[20]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)（参见 [从 0 开始 vLLM：PD 分离](https://zyaochen.github.io/zero-to-vllm/15-pd-disagg/)）。
+PD 分离推理中 Prefill 算完 `S` Token 后需把 `L` 层 K、V 张量传给 Decode 节点[[20]](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)。
 
 ![同样 400 Gbps 网卡，KV 缓存传输耗时是 MoE 专家分发的 2.9 倍](assets/22-network-arithmetic/fig-08.svg)
 
@@ -412,10 +412,8 @@ KV cache 1280.00 MiB, wire transfer 26.84 ms
 - [NET-06｜数据中心｜数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md)：Clos 端口幂律与多平面水位
 - [NET-09｜数据中心｜微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md)：`BDP/√N` 与微秒级扇入积压
 - [NET-14｜云原生｜容器网络基础设施：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md)：子网规划与前缀委派
-- [NET-18｜AI 基础设施｜AI 负载改写网络：集合通信原语、同步屏障与 Scale-Up/Scale-Out 双平面](./18-ai-collective-traffic.md)：AllReduce 与 All-to-All（参见 [从 0 开始 GPU 优化：NCCL](https://zyaochen.github.io/zero-to-gpu/18-nccl/)）
 - [NET-19｜AI 基础设施｜RDMA 与无损以太网：InfiniBand、RoCEv2、PFC 死锁、DCQCN 与轨道优化拓扑](./19-rdma-rocev2-pfc.md)：PFC 水线与无损死锁防护
 - [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](./20-gpu-fabric-sre.md)：包喷洒与 PD 分离 KV 流水线
-- [SRE-RunBook 第 28 篇：可靠性算术速查](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：错误预算、串并联共因与尾延迟扇出算术
 
 ## 参考文献
 

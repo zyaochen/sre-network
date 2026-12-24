@@ -286,7 +286,6 @@ $ tcpdump -ni eth0 -vvv 'udp dst port 4789 and (udp[12:4] >> 8) = 10010 and udp[
 - [NET-06｜数据中心｜数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md)：支撑 Overlay 东西向流量的物理 Clos 拓扑算术。
 - [NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](./07-dc-bgp-bfd.md)：承载 VTEP 可达性的单跳 eBGP 与 150 ms BFD 控制面。
 - [NET-09｜数据中心｜微突发与高速数据面：浅缓冲交换机、Incast、ECN、DPDK 与 XDP](./09-microburst-kernel-bypass.md)：隧道极化诱发的微突发丢包及 DPDK/XDP 内核旁路。
-- [NET-14｜云原生｜容器网络基础设施：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) 与 [SRE-RunBook · 混沌工程与故障演练](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：Cilium GENEVE Overlay 与直接路由选型及混沌演练方案。
 
 ## 参考文献
 

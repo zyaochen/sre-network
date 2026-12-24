@@ -334,7 +334,6 @@ BGP 状态机（RFC 4271 第 8.2.2 节）里的 `Active` 并非「连接正常�
 - [NET-06｜数据中心｜数据中心拓扑演进：从三层树到 Clos Spine-Leaf、收敛比与故障域](./06-clos-topology.md)：两级与三级 Clos 拓扑算术及故障域模型。
 - [NET-08｜数据中心｜网络虚拟化与卸载：VXLAN、GENEVE、BGP EVPN 与 SmartNIC/DPU](./08-overlay-evpn-dpu.md)：在 eBGP Underlay 之上叠加 BGP EVPN 与硬件卸载。
 - [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](./11-internet-bgp-anycast.md)：公网 DFZ 路由泄露防御、RPKI 与跨地域 Anycast。
-- [NET-14｜云原生｜容器网络基础设施：Netns、veth、IPVLAN 与 CNI 数据面选型](./14-container-cni.md) 与 [SRE-RunBook · 流量调度与故障切换](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)：Cilium/Calico BGP 容器网络与切流流程。
 
 ## 参考文献
 

@@ -376,9 +376,6 @@ spec:
 - [NET-12｜多数据中心｜多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](./12-multi-dc-ha.md)：多可用区 66.7% 冗余水位算术、单元化路由与全局流量逃逸切换流程。
 - [NET-15｜云原生｜Kubernetes 服务转发：从 iptables、IPVS、nftables 到 eBPF Socket LB](./15-k8s-service-ebpf.md)：四层 `ClusterIP` / `EndpointSlice` 机制、`NodePort` 丢源 IP 根因与 HTTP/2 偏斜背景。
 - [NET-17｜云原生｜云原生网络安全与可观测：NetworkPolicy、DNS 竞态与 eBPF 丢包追踪](./17-netpol-ebpf-observability.md)：四/七层 `NetworkPolicy` 差异、网格 15008 端口放行及 `pwru`/Hubble 内核丢包定位。
-- [SRE-RunBook｜第 15 章：微服务强弱依赖治理、超时阶梯与重试预算](https://zyaochen.github.io/sre-runbook/15-dependency-governance/)：端到端超时阶梯、幂等键设计与防重试放大规范。
-- [SRE-RunBook｜第 19 章：云原生南北网关与服务网格生产运维演练](https://zyaochen.github.io/sre-runbook/19-traffic-mesh-gateway/)：金丝雀切流、故障注入演练与控制面升降级预案。
-- [nginx-devops｜云原生篇 03：从 Ingress-NGINX 平滑迁移至 Kubernetes Gateway API](https://zyaochen.github.io/nginx-devops/cloud/03-gateway-api/)：存量 `nginx.ingress.kubernetes.io/*` 注解向标准 `HTTPRoute` 强类型字段的映射指南。
 
 ## 参考文献
 
