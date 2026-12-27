@@ -390,6 +390,13 @@ KV cache 1280.00 MiB, wire transfer 26.84 ms
 
 评审签字前核验三条底线：流量与故障域是否独立、峰值是否含微秒级脉冲、丢包或缓存是否跨过协议状态机边界。
 
+### 8.5 增补篇复算入口：`NET-23` 与 `NET-24`
+
+| 篇号 | 核心算术模型 | 一键复算命令 | 代表性实算拐点 |
+| --- | --- | --- | --- |
+| [NET-23](./23-cluster-dns-xds-storms.md) | `ndots:5` DNS 放大、CoreDNS 规格与 xDS 推送带宽 | `python3 tools/arith.py run 23` / `python3 calc/23.py` | 20 万逻辑查询在 `ndots:5`（4 search）下放大至 146 万 QPS（7.3 倍，72.6% 为 `NXDOMAIN`），切换 `ndots:2` 叠加 90% NodeLocal 缓存后降至 5 万 QPS（-96.58%） |
+| [NET-24](./24-ipv6-dual-stack-nat64-sre.md) | RFC 1918 枯竭、双栈税、NDP `gc_thresh` 溢出与 NAT64 端口池 | `python3 tools/arith.py nat64 120000 2500 240 70` / `python3 tools/arith.py run 24` | 默认 `gc_thresh3=1024` 且 `INCOMPLETE` 保持 3.0 s 时，扫描速率达到 342 pps 即触发邻居表溢出；双栈使 5,000 Service 的 iptables 规则从 41.5 万翻倍至 83 万 |
+
 ## 第 9 章 · Runbook：网络架构评审与容量验算核对清单
 
 - [ ] **光缆物理 RTT 下限核对**：按运营商实敷里程（缺省取球面距离 × 1.4）跑 `python3 tools/arith.py fiber <km>`。判定：空载 `ping` `min_rtt` 超出光速下限 30% 时排查绕路跳数（1.1 节）。
