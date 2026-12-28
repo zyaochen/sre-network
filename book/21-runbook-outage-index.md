@@ -281,6 +281,13 @@ ssh -i ~/.ssh/breakglass_ed25519 -o IdentitiesOnly=yes netops@198.51.100.250
 
 ---
 
+### 6.4 增补篇清单索引：`NET-23` 与 `NET-24`
+
+| 篇号 | 核心故障域 | 首条只读定界命令 | 关键检查点（各 12 项） |
+| --- | --- | --- | --- |
+| [NET-23](./23-cluster-dns-xds-storms.md) | 集群内部 DNS 与 Envoy xDS 风暴 | `conntrack -S` / `cat /etc/resolv.conf` | `ndots` 放大、UDP `conntrack` 竞态、`NodeLocal DNSCache` 与 `NOTRACK`、xDS 全量推送风暴与控制面收敛 |
+| [NET-24](./24-ipv6-dual-stack-nat64-sre.md) | IPv6-only、双栈迁移与 NAT64/DNS64 | `ip -6 neigh show \| wc -l` / `sysctl net.ipv6.neigh.default` | IPv6 CIDR/ENI 水位、双栈规则膨胀、NDP `gc_thresh1/2/3` 邻居表溢出与 NAT64 端口池容量 |
+
 ## 第 7 章 · Runbook：用好全书排障清单与建设网络故障演练库的自检清单
 
 本清单共 12 项（与正文 20 份清单 243 项及 [NET-22](./22-network-arithmetic.md) 清单 12 项合计为全书 22 份、267 项）。每季度末逐项核验：
